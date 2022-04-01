@@ -1,0 +1,114 @@
+module("quake2", package.seeall)
+
+image_cache = image_cache or {}
+
+local band = bit.band
+local bor = bit.bor
+local lshift = bit.lshift
+local rshift = bit.rshift
+
+----------------
+-- PCX LOADER --
+----------------
+PCX = {}
+PCX.Header = Struct({
+	UINT8.manufacturer,
+	UINT8.version,
+	UINT8.encoding,
+	UINT8.bits_per_pixel,
+	UINT16.box[4],
+	UINT16.res[2],
+	UINT8.palette[48],
+	UINT8.reserved,
+	UINT8.color_planes,
+	UINT16.bytes_per_line,
+	UINT16.palette_type,
+	UINT8.filler[58],
+})
+
+function PCX_Index( img, x, y )
+
+	return img.data[y * img.width + x+1] or 60
+
+end
+
+function PCX_Draw( img, sx, sy, ps )
+
+	sx = sx or 0
+	sy = sy or 0
+	ps = ps or 1
+	for y=0, img.height-1 do
+		for x=0, img.width-1 do
+			local p = PCX_Index(img, x, y)
+			surface.SetDrawColor( COLOR_PALETTE[p+1] )
+			surface.DrawRect(sx+x*ps,sy+y*ps,ps,ps)
+		end
+	end
+
+end
+
+function PCX_Load( path, pal )
+
+	if image_cache[path] then return image_cache[path] end
+
+	local stream, base, size = PAK_Open( path )
+	local head = PCX.Header.read(stream)
+	if head.version ~= 5 or 
+		head.manufacturer ~= 0x0a or
+		head.encoding ~= 1 or 
+		head.bits_per_pixel ~= 8 or
+		head.box[3] >= 640 or
+		head.box[4] >= 480 then 
+		error("Invalid PCX") 
+	end
+
+	local image = {}
+
+	local remain = size - (stream:Tell() - base)
+	image.width = head.box[3]+1
+	image.height = head.box[4]+1
+	image.path = path
+
+	local data = UINT8[remain].read(stream)
+
+	if pal then
+		print("LOAD PALETTE")
+		local palette = {}
+		local off = #data-(767)
+		for i=0, 255 do
+			local p = i*3
+			local r = data[off+p]
+			local g = data[off+p+1]
+			local b = data[off+p+2]
+			palette[#palette+1] = Color(r,g,b)
+		end
+		image.palette = palette
+	end
+
+	image.data = {}
+
+	local ptr = 1
+	local runLength = 0
+	for y=0, head.box[4] do
+		for x=0, head.box[3] do
+			local byte = data[ptr] ptr = ptr + 1
+			if band(byte, 0xC0) == 0xC0 then
+				runLength = band(byte, 0x3F)
+				byte = data[ptr] ptr = ptr + 1
+			else
+				runLength = 1
+			end
+
+			while runLength > 0 do
+				image.data[#image.data+1] = byte
+				runLength = runLength - 1
+			end
+		end
+	end
+
+	stream:Close()
+	image_cache[path] = image
+
+	return image
+
+end

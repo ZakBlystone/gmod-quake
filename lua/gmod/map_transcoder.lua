@@ -1,0 +1,555 @@
+module("gmod", package.seeall)
+
+local KNOWN = {}
+local structs = {
+	[LUMP_ENTITIES] = KNOWN,
+	[LUMP_PLANES] = BSP.Plane_t,
+	[LUMP_TEXDATA] = BSP.TexData_t,
+	[LUMP_VERTEXES] = BSP.Vertex_t,
+	[LUMP_NODES] = BSP.Node_t,
+	[LUMP_TEXINFO] = BSP.TexInfo_t,
+	[LUMP_FACES] = BSP.Face_t,
+	[LUMP_OCCLUSION] = KNOWN,
+	[LUMP_LEAFS] = BSP.Leaf_t,
+	[LUMP_FACEIDS] = UINT16,
+	[LUMP_EDGES] = BSP.Edge_t,
+	[LUMP_SURFEDGES] = BSP.SurfEdge_t,
+	[LUMP_MODELS] = BSP.Model_t,
+	[LUMP_LEAFFACES] = UINT16,
+	[LUMP_LEAFBRUSHES] = UINT16,
+	[LUMP_BRUSHES] = BSP.Brush_t,
+	[LUMP_BRUSHSIDES] = BSP.BrushSide_t,
+	[LUMP_AREAS] = BSP.Area_t,
+	[LUMP_AREAPORTALS] = BSP.AreaPortal_t,
+	[LUMP_ORIGINALFACES] = BSP.Face_t,
+	[LUMP_VERTNORMALS] = VECTOR,
+	[LUMP_VERTNORMALINDICES] = UINT16,
+	[LUMP_GAME_LUMP] = KNOWN,
+	[LUMP_PAKFILE] = KNOWN,
+	[LUMP_TEXDATA_STRING_DATA] = KNOWN,
+	[LUMP_TEXDATA_STRING_TABLE] = UINT32,
+	[LUMP_LEAFMINDISTTOWATER] = UINT16,
+	[LUMP_FACE_MACRO_TEXTURE_INFO] = UINT16, -- TexDataStringTable -> TexDataStringData
+	[LUMP_MAP_FLAGS] = UINT32,
+}
+
+local written = {}
+local versions = {}
+local can_convert = {
+	[LUMP_PLANES] = true,
+	[LUMP_TEXDATA] = true,
+	[LUMP_VERTEXES] = true,
+	[LUMP_NODES] = true,
+	[LUMP_TEXINFO] = true,
+	[LUMP_LEAFS] = true,
+	[LUMP_FACEIDS] = true,
+	[LUMP_FACES] = true,
+	[LUMP_OCCLUSION] = true,
+	[LUMP_MODELS] = true,
+	[LUMP_BRUSHES] = true,
+	[LUMP_BRUSHSIDES] = true,
+	[LUMP_EDGES] = true,
+	[LUMP_SURFEDGES] = true,
+	[LUMP_LEAFFACES] = true,
+	[LUMP_LEAFBRUSHES] = true,
+	[LUMP_AREAS] = true,
+	[LUMP_AREAPORTALS] = true,
+	[LUMP_ORIGINALFACES] = true,
+	[LUMP_VERTNORMALS] = true,
+	[LUMP_VERTNORMALINDICES] = true,
+	[LUMP_GAME_LUMP] = true,
+	[LUMP_PAKFILE] = true,
+	[LUMP_TEXDATA_STRING_TABLE] = true,
+	[LUMP_LEAFMINDISTTOWATER] = true,
+	[LUMP_FACE_MACRO_TEXTURE_INFO] = true,
+	[LUMP_MAP_FLAGS] = true,
+	[LUMP_PHYSDISP] = true,
+}
+
+
+local written = {}
+local versions = {}
+local template = nil
+local header = nil
+
+local function OpenLump( lump, write )
+
+	if lump > 60 then return nil end
+	local name = BSP.LumpNames[lump+1]
+	if not name then error("Not a valid lump: " .. lump) end
+
+	written[lump] = true
+
+	local filename = "compile_temp/lump_" .. name:lower() .. ".dat"
+	if write then file.Delete(filename) end
+	local f = file.Open(filename, write and "wb" or "rb", "DATA")
+	if not f and write then 
+        error("Failed to open: " .. filename .. " for writing") 
+    end
+	return f
+
+end
+
+local function LoadLump( lumpid, loader )
+	return BSP.Readers[lumpid]( template, header )
+end
+
+local function CopyFromTemplate( lump, dst )
+
+	local lump = header.lumps[lump+1]
+	template:Seek(lump.offset)
+	local data = template:Read(lump.length)
+	dst:Write( data )
+
+end
+
+function Transcode_Quake2( src_map, out_file )
+
+    -- TODO phase out the template
+    template = file.Open( "maps/smol.bsp", "rb", "GAME" )
+    header = BSP.Header_t.read(template)
+
+    -- taking stock of what we can and cannot do yet
+    for i=0, #header.lumps-1 do
+
+        local lump = header.lumps[i+1]
+        local name = BSP.LumpNames[i+1]
+        versions[i] = lump.version
+        if not name or lump.length == 0 then continue end
+        local struct = structs[i]
+        local desc = " " .. lump.version ..  " - " .. BSP.LumpNames[i+1] .. "[" .. lump.offset ..  "]: "
+        local cc = can_convert[i]
+        if struct == KNOWN then
+            desc = desc .. lump.length .. " bytes"
+            MsgC(cc and Color(180,255,255) or Color(200,200,100), desc .. "\n")
+        elseif struct then
+            desc = desc .. (lump.length / struct.sizeof)
+            MsgC(cc and Color(180,255,255) or Color(100,200,100), desc .. "\n")
+        else
+            desc = desc .. lump.length .. " bytes"
+            MsgC(cc and Color(180,255,255) or Color(200,100,100), desc .. "\n")
+        end
+
+    end
+
+    -- conversion steps
+
+    -- generate vertex normals
+    local normal_dict = {}
+    local normal_indices = {}
+    local function insert_normal(nrm)
+        for k,v in ipairs(normal_dict) do
+            if v:Dot(nrm) > 0.999 then return k end
+        end
+        normal_dict[#normal_dict+1] = nrm
+        return #normal_dict
+    end
+
+    for _,f in ipairs( src_map.faces ) do
+        local nrm = src_map.planes[ f.plane+1 ].normal
+        if f.side == 1 then nrm = nrm * -1 end
+
+        local idx = insert_normal(nrm)
+        normal_indices[#normal_indices+1] = idx
+    end
+
+    -- generate face 'on_node' values
+    local face_onnode = {}
+    for _,n in ipairs( src_map.nodes ) do
+
+        for i=n.first_face, n.first_face + n.num_faces - 1 do
+            face_onnode[i+1] = true
+        end
+
+    end
+
+    -- write lump data
+
+    -- write vertnormals
+    local _vnrm = OpenLump( LUMP_VERTNORMALS, true )
+    for k,v in ipairs( normal_dict ) do
+
+        _vnrm:WriteFloat( v.x )
+        _vnrm:WriteFloat( v.y )
+        _vnrm:WriteFloat( v.z )
+
+    end
+    _vnrm:Close()
+
+    -- write vertnormalindices
+    local _vnrmi = OpenLump( LUMP_VERTNORMALINDICES, true )
+    for k,f in ipairs( src_map.faces ) do
+
+        local idx = normal_indices[k]
+        assert(idx ~= nil)
+        for j=1, f.num_edges do
+            _vnrmi:WriteUShort( idx-1 )
+        end
+
+    end
+    _vnrmi:Close()
+
+    -- write planes
+    local _planes = OpenLump( LUMP_PLANES, true )
+    for _,p in ipairs( src_map.planes ) do
+
+        _planes:WriteFloat(p.normal.x)
+        _planes:WriteFloat(p.normal.y)
+        _planes:WriteFloat(p.normal.z)
+        _planes:WriteFloat(p.distance)
+        _planes:WriteULong(p.type)
+
+    end
+    _planes:Close()
+
+    -- write vertexes
+    local _verts = OpenLump( LUMP_VERTEXES, true )
+    for _,v in ipairs( src_map.verts ) do
+
+        _verts:WriteFloat(v.x)
+        _verts:WriteFloat(v.y)
+        _verts:WriteFloat(v.z)
+
+    end
+
+    _verts:Close()
+
+    -- write edges
+    local _edges = OpenLump( LUMP_EDGES, true )
+    for _,v in ipairs( src_map.edges ) do
+
+        _edges:WriteUShort(v[1])
+        _edges:WriteUShort(v[2])
+
+    end
+
+    _edges:Close()
+
+    -- write surfedges
+    local _surfedges = OpenLump( LUMP_SURFEDGES, true )
+    for _,v in ipairs( src_map.faceedges ) do
+
+        _surfedges:WriteLong( v )
+
+    end
+
+    _surfedges:Close()
+
+    -- write nodes
+    local _nodes = OpenLump( LUMP_NODES, true )
+    for _,v in ipairs( src_map.nodes ) do
+
+        _nodes:WriteLong(v.plane)
+        _nodes:WriteLong(v.front)
+        _nodes:WriteLong(v.back)
+        _nodes:WriteShort(v.bbox_min.x)
+        _nodes:WriteShort(v.bbox_min.y)
+        _nodes:WriteShort(v.bbox_min.z)
+        _nodes:WriteShort(v.bbox_max.x)
+        _nodes:WriteShort(v.bbox_max.y)
+        _nodes:WriteShort(v.bbox_max.z)
+        _nodes:WriteUShort(v.first_face)
+        _nodes:WriteUShort(v.num_faces)
+        _nodes:WriteShort(0) -- area
+        _nodes:WriteShort(0) -- pad
+
+    end
+
+    _nodes:Close()
+
+    -- write faces
+    local _faces = OpenLump( LUMP_FACES, true )
+    for k,v in ipairs( src_map.faces ) do
+
+        _faces:WriteUShort(v.plane_side == 0 and v.plane or v.plane+1)
+        _faces:WriteByte(v.plane_side)
+        _faces:WriteByte(face_onnode[k] and 1 or 0)
+        _faces:WriteLong(v.first_edge)
+        _faces:WriteShort(v.num_edges)
+        _faces:WriteShort(v.tex_info) -- (0 for now for testing purposes)
+        _faces:WriteShort(-1) -- dispinfo (none)
+        _faces:WriteShort(-1) -- surfaceFogVolume (none)
+        _faces:WriteByte(v.light_styles[1])
+        _faces:WriteByte(v.light_styles[2])
+        _faces:WriteByte(v.light_styles[3])
+        _faces:WriteByte(v.light_styles[4])
+        _faces:WriteLong(v.light_offset)
+        _faces:WriteFloat(0) -- area
+        _faces:WriteLong(0) _faces:WriteLong(0) -- lightmaptextureminsinluxels
+        _faces:WriteLong(0) _faces:WriteLong(0) -- lightmaptexturesizeinluxels
+        _faces:WriteLong(0) -- origFace
+        _faces:WriteUShort(0) -- numPrims
+        _faces:WriteUShort(0) -- firstPrimID
+        _faces:WriteULong(0) -- smoothingGroups
+
+    end
+
+    _faces:Close()
+
+    -- write faceids
+    local _faceids = OpenLump( LUMP_FACEIDS, true )
+    for _,v in ipairs( src_map.faces ) do
+        _faceids:WriteUShort(0)
+    end
+    _faceids:Close()
+
+    -- write leafs
+    local _leafs = OpenLump( LUMP_LEAFS, true )
+    for k,v in ipairs( src_map.leafs ) do
+
+        _leafs:WriteULong(v.contents)
+        _leafs:WriteUShort(v.cluster)
+
+        -- area:9 flags:7
+        _leafs:WriteUShort(k == 1 and 0 or (v.num_leaf_faces > 0 and 513 or 512))
+        _leafs:WriteShort(v.bbox_min.x)
+        _leafs:WriteShort(v.bbox_min.y)
+        _leafs:WriteShort(v.bbox_min.z)
+        _leafs:WriteShort(v.bbox_max.x)
+        _leafs:WriteShort(v.bbox_max.y)
+        _leafs:WriteShort(v.bbox_max.z)
+        _leafs:WriteUShort(v.first_leaf_face)
+        _leafs:WriteUShort(v.num_leaf_faces)
+        _leafs:WriteUShort(v.first_leaf_brush)
+        _leafs:WriteUShort(v.num_leaf_brushes)
+        _leafs:WriteShort(-1) -- leafWaterDataID
+        _leafs:WriteShort(0) -- pad
+
+    end
+    _leafs:Close()
+
+    -- write leafbrushes
+    local _leafbrushes = OpenLump( LUMP_LEAFBRUSHES, true )
+    for _,v in ipairs( src_map.leafbrushes ) do
+        _leafbrushes:WriteUShort(v)
+    end
+    _leafbrushes:Close()
+
+    -- write leaffaces
+    local _leaffaces = OpenLump( LUMP_LEAFFACES, true )
+    for _,v in ipairs( src_map.leaffaces ) do
+        _leaffaces:WriteUShort(v)
+    end
+    _leaffaces:Close()
+
+    -- write models
+    local _models = OpenLump( LUMP_MODELS, true )
+    for k,v in ipairs( src_map.models ) do
+
+        print("WM[" .. k .. "]: " .. tostring(v.bbox_min) .. " " .. tostring(v.bbox_max))
+
+        local min, max = Vector(), Vector()
+        for i=1, 3 do
+            min[i] = v.bbox_min[i]
+            max[i] = v.bbox_max[i]
+            if min[i] < -16382 then 
+                min[i] = -16382
+                print("MODEL[" .. k .. "] Bounding min[" .. i .. "] too large, clamping...")
+            end
+            if max[i] > 16382 then 
+                max[i] = 16382
+                print("MODEL[" .. k .. "] Bounding max[" .. i .. "] too large, clamping...")
+            end
+        end
+
+        _models:WriteFloat(min[1])
+        _models:WriteFloat(min[2])
+        _models:WriteFloat(min[3])
+        _models:WriteFloat(max[1])
+        _models:WriteFloat(max[2])
+        _models:WriteFloat(max[3])
+        _models:WriteFloat(v.origin.x)
+        _models:WriteFloat(v.origin.y)
+        _models:WriteFloat(v.origin.z)
+        _models:WriteLong(v.head)
+        _models:WriteLong(v.first_face)
+        _models:WriteLong(v.num_faces)
+
+    end
+    _models:Close()
+
+    -- write brushes
+    local _brushes = OpenLump( LUMP_BRUSHES, true )
+    for _,v in ipairs( src_map.brushes ) do
+
+        _brushes:WriteULong(v.first_brushside)
+        _brushes:WriteULong(v.num_brushsides)
+        _brushes:WriteULong(v.contents)
+
+    end
+    _brushes:Close()
+
+    -- write brushsides
+    local _brushsides = OpenLump( LUMP_BRUSHSIDES, true )
+    for _,v in ipairs( src_map.brushsides ) do
+
+        _brushsides:WriteUShort(v.plane)
+        _brushsides:WriteShort(0) -- v.texinfo
+        _brushsides:WriteShort(0) -- dispinfo = 0
+        _brushsides:WriteShort(0) -- bevel = 0
+
+    end
+    _brushsides:Close()
+
+    -- write occlusion
+    local _occlusion = OpenLump( LUMP_OCCLUSION, true )
+    _occlusion:WriteULong(0)
+    _occlusion:WriteULong(0)
+    _occlusion:WriteULong(0)
+    _occlusion:Close()
+
+    -- write pakfile
+    local _pakfile = OpenLump( LUMP_PAKFILE, true )
+    CopyFromTemplate( LUMP_PAKFILE, _pakfile )
+    _pakfile:Close()
+
+    -- write gamelump
+    --local _gamelump = OpenLump( LUMP_GAME_LUMP, true )
+    --_gamelump:Close()
+
+    -- write mapflags
+    local _mapflags = OpenLump( LUMP_MAP_FLAGS, true )
+    _mapflags:WriteULong(0)
+    _mapflags:Close()
+
+    -- write macrotex
+    local _macrotex = OpenLump( LUMP_FACE_MACRO_TEXTURE_INFO, true )
+    for _,v in ipairs( src_map.faces ) do
+        _macrotex:WriteUShort(65535)
+    end
+    _macrotex:Close()
+
+    -- write mindisttowater
+    local _mindist = OpenLump( LUMP_LEAFMINDISTTOWATER, true )
+    for _,v in ipairs( src_map.leafs ) do
+        _mindist:WriteUShort(0)
+    end
+    _mindist:Close()
+
+    -- write physdisp
+    local _physdisp = OpenLump( LUMP_PHYSDISP, true )
+    _physdisp:WriteUShort(0)
+    _physdisp:WriteUShort(0)
+    _physdisp:Close()
+
+    -- write physcollide
+    local _physcollide = OpenLump( LUMP_PHYSCOLLIDE, true )
+    CopyFromTemplate( LUMP_PHYSCOLLIDE, _physcollide )
+    _physcollide:Close()
+
+    -- write texdatastring
+    local _texdatastring = OpenLump( LUMP_TEXDATA_STRING_DATA, true )
+    CopyFromTemplate( LUMP_TEXDATA_STRING_DATA, _texdatastring )
+    _texdatastring:Close()
+
+    -- write texdatatable
+    local _texdatatable = OpenLump( LUMP_TEXDATA_STRING_TABLE, true )
+    CopyFromTemplate( LUMP_TEXDATA_STRING_TABLE, _texdatatable )
+    _texdatatable:Close()
+
+    -- write texinfo
+    local _texinfo = OpenLump( LUMP_TEXINFO, true )
+    for _,t in ipairs( src_map.texinfo ) do
+
+        -- emit as lightmap vecs as well
+        for i=1, 2 do
+            _texinfo:WriteFloat( t.u_axis[1] )
+            _texinfo:WriteFloat( t.u_axis[2] )
+            _texinfo:WriteFloat( t.u_axis[3] )
+            _texinfo:WriteFloat( t.u_offset )
+            _texinfo:WriteFloat( t.v_axis[1] )
+            _texinfo:WriteFloat( t.v_axis[2] )
+            _texinfo:WriteFloat( t.v_axis[3] )
+            _texinfo:WriteFloat( t.v_offset )
+        end
+        _texinfo:WriteULong(0) --flags to 0
+        _texinfo:WriteULong(0) --texdata to 0
+
+    end
+    _texinfo:Close()
+
+    -- write texdata
+    local _texdata = OpenLump( LUMP_TEXDATA, true )
+    CopyFromTemplate( LUMP_TEXDATA, _texdata )
+    _texdata:Close()
+
+    -- write areas
+    local _areas = OpenLump( LUMP_AREAS, true )
+    CopyFromTemplate( LUMP_AREAS, _areas )
+    _areas:Close()
+
+    -- write areaportals
+    local _areaportals = OpenLump( LUMP_AREAPORTALS, true )
+    CopyFromTemplate( LUMP_AREAPORTALS, _areaportals )
+    _areaportals:Close()
+
+    -- test entity data for now
+    local entity_data = [[
+    {
+    "world_maxs" "8192 8192 8192"
+    "world_mins" "-8192 -8192 -8192"
+    "detailmaterial" "detail/detailsprites"
+    "detailvbsp" "detail.vbsp"
+    "maxpropscreenwidth" "-1"
+    "skyname" "sky_day01_01"
+    "classname" "worldspawn"
+    "mapversion" "2"
+    "hammerid" "1"
+    }
+    {
+    "origin" "0 0 140"
+    "angles" "0 0 0"
+    "classname" "info_player_start"
+    "hammerid" "4"
+    }
+    ]]
+
+    -- write entities
+    local _entities = OpenLump( LUMP_ENTITIES, true )
+    _entities:Write(entity_data)
+    _entities:Close()
+
+    for k,v in pairs(can_convert) do
+
+        MsgC( written[k] and Color(100,255,100) or Color(255,100,100), BSP.LumpNames[k+1] .. "\n" )
+
+    end
+
+    template:Close()
+
+    local bsp_gen = file.Open(out_file, "wb", "DATA")
+    bsp_gen:Write("VBSP")
+    bsp_gen:WriteULong(20)
+    
+    local offset = 8 + 64 * (4+4+4+4)-- + 4
+    for i=0, 63 do
+        local _input = OpenLump(i, false)
+        local version = versions[i]
+        local length = _input and _input:Size() or 0
+        if _input then _input:Close() end
+    
+        print( (BSP.LumpNames[i+1] or "") .. " : " .. offset .. " -> " .. length )
+    
+        bsp_gen:WriteULong(offset)
+        bsp_gen:WriteULong(length)
+        bsp_gen:WriteULong(version)
+        bsp_gen:WriteULong(0)
+    
+        offset = offset + length
+    end
+    
+    print("Writing BSP Lumps")
+    for i=0, 63 do
+        local _input = OpenLump(i, false)
+        if _input then
+            print(BSP.LumpNames[i+1])
+            bsp_gen:Write( _input:Read( _input:Size() ) )
+        else
+            print("SKIP: " .. (BSP.LumpNames[i+1] or "<none>"))
+        end
+    end
+    
+    bsp_gen:Close()
+    return true
+
+end
