@@ -45,6 +45,7 @@ local function TestBSPSurfaces( mapfile, path )
 	local leaffaces = loadLump( LUMP_LEAFFACES )
 	local nodes = loadLump( LUMP_NODES )
 	local models = loadLump( LUMP_MODELS )
+    local physmodels = loadLump( LUMP_PHYSCOLLIDE )
 	local drawn = {}
 	local facenum = 0
 
@@ -68,6 +69,15 @@ local function TestBSPSurfaces( mapfile, path )
 			local v0,v1 = edge(i)
 			face.center = face.center + v0
 		end
+
+        assert(face.numedges > 1)
+		local v0,v1 = edge(face.firstedge+1)
+        local _,v2 = edge(face.firstedge+2)
+
+        local a = (v1 - v0):GetNormalized()
+        local b = (v2 - v1):GetNormalized()
+        local axb = b:Cross(a):GetNormalized()
+        face.winding_normal = axb
 		face.center = face.center / face.numedges
 	end
 
@@ -100,7 +110,8 @@ local function TestBSPSurfaces( mapfile, path )
 		end
 		mesh.End()
 
-		--render.DrawLine(f.center, f.center + planes[f.planenum+1].normal * 20)
+		--render.DrawLine(f.center, f.center + planes[f.planenum+1].normal * 20, Color(255,100,100))
+        --render.DrawLine(f.center, f.center + f.winding_normal * 20, Color(100,255,100))
 
 	end
 
@@ -147,7 +158,7 @@ local function TestBSPSurfaces( mapfile, path )
 
 		DrawNode( child(n.children[side]), pos )
 
-		--[[for i=n.firstface+1, n.firstface + n.numfaces do
+		for i=n.firstface+1, n.firstface + n.numfaces do
 			local face = faces[i]
 			if not VisitFace(face) then continue end
 
@@ -157,7 +168,7 @@ local function TestBSPSurfaces( mapfile, path )
 			if bit.bxor(face.side, surfback) ~= 0 then continue end
 
 			DrawFace(faces[i], pos)
-		end]]
+		end
 
 
 		DrawNode( child(n.children[3-side]), pos )
@@ -180,7 +191,10 @@ local function TestBSPSurfaces( mapfile, path )
 		math.randomseed(0)
 
 		render.SetMaterial( white_mat )
-		DrawModel( models[1], pos )
+		--DrawModel( models[1], pos )
+
+        local phys = physmodels[1]
+        gmod.DrawVCollide( phys )
 
 	end
 	hook.Add("PostDrawOpaqueRenderables", "mapcompiler_rendertest", RenderTest)
@@ -193,7 +207,7 @@ end
 
 concommand.Add("maptest_bsp", function(p,c,a)
 
-    TestBSPSurfaces("maps/" .. tostring(a[1]), "GAME")
+    TestBSPSurfaces("maps/" .. tostring(a[1]) .. ".bsp", "GAME")
 
 end)
 
@@ -208,3 +222,5 @@ concommand.Add("maptest_stop", function(p,c,a)
     hook.Remove("PostDrawOpaqueRenderables", "mapcompiler_rendertest")
 
 end)
+
+--TestBSPSurfaces("map_generation.dat", "DATA")

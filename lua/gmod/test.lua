@@ -9,6 +9,10 @@ function TranscoderTest()
     if src_map then print("bsp loaded") else print("bsp not found") return end
 
     gmod.Transcode_Quake2( src_map, "map_generation.dat" )
+    gmod.GMA_Write("basetest", {
+        ["maps/base1.bsp"] = GMA_DiskFile("map_generation.dat")
+    })
+    gmod.GMA_Mount("basetest")
 
 end
 
