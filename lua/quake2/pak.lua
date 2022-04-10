@@ -2,6 +2,7 @@ module("quake2", package.seeall)
 
 library = library or {}
 loaded_paks = loaded_paks or {}
+loadad_pak_streams = loadad_pak_streams or {}
 
 ----------------
 -- PAK LOADER --
@@ -31,8 +32,8 @@ function PAK_Load( path )
             size = file.size, 
             pak = path }
 	end
-	stream:Close()
-
+	--stream:Close()
+    loadad_pak_streams[path] = stream
     loaded_paks[path] = true
 
 end
@@ -41,8 +42,32 @@ function PAK_Open( path )
 
 	local entry = library[path]
 	if not entry then error("file not found in pak files: " .. path) end
-	local stream = file.Open( entry.pak, "rb", "DATA" )
+	local stream = loadad_pak_streams[entry.pak] --file.Open( entry.pak, "rb", "DATA" )
 	stream:Seek( entry.offset )
 	return stream, entry.offset, entry.size
+
+end
+
+function PAK_List( search )
+
+    local path, wild = search:match("([^%*]*)(%**.*)")
+    if wild and wild[1] == "*" then wild = wild:sub(2,-1) else wild = nil end
+    local out = {}
+    for k,v in pairs(library) do
+
+        local matched = false
+        if path and (wild and k:sub(1,#path) == path or k == path) then
+            matched = true 
+        end
+
+        if matched and wild and wild ~= "" then
+            matched = k:sub(-#wild, -1) == wild
+        end
+
+        if matched then out[#out+1] = k end
+
+    end
+    table.sort(out)
+    return out
 
 end

@@ -47,6 +47,8 @@ function PCX_Draw( img, sx, sy, ps )
 
 end
 
+function PCX_GetPalette() return COLOR_PALETTE end
+
 function PCX_Load( path, pal )
 
 	if image_cache[path] then return image_cache[path] end
@@ -59,7 +61,8 @@ function PCX_Load( path, pal )
 		head.bits_per_pixel ~= 8 or
 		head.box[3] >= 640 or
 		head.box[4] >= 480 then 
-		error("Invalid PCX") 
+		print("Invalid PCX") 
+		return nil
 	end
 
 	local image = {}
@@ -83,6 +86,7 @@ function PCX_Load( path, pal )
 			palette[#palette+1] = Color(r,g,b)
 		end
 		image.palette = palette
+		COLOR_PALETTE = palette
 	end
 
 	image.data = {}
@@ -92,6 +96,11 @@ function PCX_Load( path, pal )
 	for y=0, head.box[4] do
 		for x=0, head.box[3] do
 			local byte = data[ptr] ptr = ptr + 1
+			if not byte then 
+				print("Failed to load byte: " .. ptr .. " in " .. path)
+				byte = 0
+				return
+			end
 			if band(byte, 0xC0) == 0xC0 then
 				runLength = band(byte, 0x3F)
 				byte = data[ptr] ptr = ptr + 1

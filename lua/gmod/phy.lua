@@ -62,9 +62,38 @@ assert( PHY.IVPCompactLedge_t.sizeof == 16 )
 assert( PHY.IVPCompactTriangle_t.sizeof == 16 )
 
 --[[
+	dragAreaEpsilon = 0.25f; // 0.5in x 0.5in square
+	buildOuterConvexHull = false;
+	buildDragAxisAreas = false;
+	buildOptimizedTraceTables = false;
+	pForcedOuterHull = NULL;
+]]
+
+--[[
+	IVV_Sphere: the unit of the BVH tree:
+	has radius, center, box_sizes, number, compact_ledge*, child_1*, child_2*
+
+	IVP_SurfaceBuilder_Ledge_Soup: takes a set of ledges (convexes) and 
+	builds an IVPCompactSurface_t
+	(rec_spheres is only set when the build_root_convex_hull option is selected)
+	- ledges_to_boxes_and_spheres: creates IVV_Spheres for each ledge
+	- cluster_spheres_topdown_mediancut_recursively: builds BVH from IVV_Spheres
+	- allocate_compact_surface: estimates data size and allocates it
+	- create_compact_ledgetree: serializes sphere working-data
+	- insert_radius_in_compact_surface:
+	  computes rotational inertia, center of mass, radius, deviation, etc.
+
+
+	IVP_SurfaceBuilder_Pointsoup: takes a list of points and builds an-
+	IVPCompactLedge_t
+]]
+
+--[[
 Things to figure out:
 1. how to lay out node / ledge tree (how does it get built)
-  - TBD
+  - BVH of spheres
+  - Top-down recursive generation approach
+  - Look at IVP_SurfaceBuilder_Ledge_Soup
 2. edges have virtual, opposite members, what do these mean and how to generate
   - opposite seems to be an edge on another triangle that shares the same verts
     but is wound in reverse (edge a->b opposite is an edge that is b->a)
@@ -79,6 +108,15 @@ Things to figure out:
 5. are triangles ever virtual, are edges ever not virtual?
   - triangles are always non-virtual
   - edges are sometimes vitual sometimes not (but we can solve those now)
+
+*** Fake values below if possible, these are non-trivial to calculate ***
+
+6. IVPCompactSurface_t max surface deviation? 250 (identity)
+7. IVPCompactSurface_t upper limit radius? try 0
+8. IVPCompactSurface_t rotation_intertia? let's go with {EPSILON}
+9. IVPCompactSurface_t mass_center? probably safe to emit {0,0,0}
+10. CompactSurfaceHeader_t dragAxisAreas? {1,1,1}
+11. CompactSurfaceHeader_t axisMapSize? 0
 ]]
 
 --[[
@@ -106,6 +144,12 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 	surf.max_factor_surface_deviation = bit.band( surf.size_and_max_surface_deviation, 0xFF )
 	surf.byte_size = bit.rshift( bit.band( surf.size_and_max_surface_deviation, 0xFFFFFF00 ), 8 )
 	surf.size_and_max_surface_deviation = nil
+
+	print("MAX SURFACE DEV: " .. surf.max_factor_surface_deviation)
+	print("UPPER RADIUS: " .. surf.upper_limit_radius)
+
+	local radius_deviation = surf.max_factor_surface_deviation * (1/250) * surf.upper_limit_radius
+	print("RADIUS DEVIATION: " .. radius_deviation)
 
 	local function WalkTo( ptr, is_node )
 
@@ -147,7 +191,7 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 			num_ledges = num_ledges + 1
 
 			f:Seek(ptr + PHY.IVPCompactLedge_t.sizeof)
-			print("TRIS: " .. ledge.n_triangles, ledge.n_triangles * 3)
+			--print("TRIS: " .. ledge.n_triangles, ledge.n_triangles * 3)
 			local tri_base = f:Tell()
 			for i=1, ledge.n_triangles do
 
@@ -176,7 +220,7 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 
 					edge.opposite = edge.addr + edge.opposite * PHY.IVPCompactEdge_t.sizeof
 
-					print("\t", i, j, edge.opposite, edge.addr)
+					--print("\t", i, j, edge.opposite, edge.addr)
 		
 					edge.is_virtual = band( edge.indices, 0x10000000 ) ~= 0
 					edge.indices = nil
