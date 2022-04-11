@@ -61,7 +61,8 @@ function PCX_Load( path, pal )
 		head.bits_per_pixel ~= 8 or
 		head.box[3] >= 640 or
 		head.box[4] >= 480 then 
-		print("Invalid PCX") 
+		print("Invalid PCX: " .. path)
+		PrintTable(head)
 		return nil
 	end
 
@@ -72,7 +73,8 @@ function PCX_Load( path, pal )
 	image.height = head.box[4]+1
 	image.path = path
 
-	local data = UINT8[remain].read(stream)
+	local tobyte = string.byte
+	local data = stream:Read( remain )
 
 	if pal then
 		print("LOAD PALETTE")
@@ -80,9 +82,9 @@ function PCX_Load( path, pal )
 		local off = #data-(767)
 		for i=0, 255 do
 			local p = i*3
-			local r = data[off+p]
-			local g = data[off+p+1]
-			local b = data[off+p+2]
+			local r = tobyte(data[off+p])
+			local g = tobyte(data[off+p+1])
+			local b = tobyte(data[off+p+2])
 			palette[#palette+1] = Color(r,g,b)
 		end
 		image.palette = palette
@@ -95,7 +97,7 @@ function PCX_Load( path, pal )
 	local runLength = 0
 	for y=0, head.box[4] do
 		for x=0, head.box[3] do
-			local byte = data[ptr] ptr = ptr + 1
+			local byte = tobyte(data[ptr]) ptr = ptr + 1
 			if not byte then 
 				print("Failed to load byte: " .. ptr .. " in " .. path)
 				byte = 0
@@ -103,7 +105,7 @@ function PCX_Load( path, pal )
 			end
 			if band(byte, 0xC0) == 0xC0 then
 				runLength = band(byte, 0x3F)
-				byte = data[ptr] ptr = ptr + 1
+				byte = tobyte(data[ptr]) ptr = ptr + 1
 			else
 				runLength = 1
 			end

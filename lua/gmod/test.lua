@@ -20,7 +20,7 @@ concommand.Add("transcode_test", function(p,c,a)
     TranscoderTest()
 end)
 
-quake2.PAK_Load("quake2/pak0.pak")
+quake2.PAK_Load( "quake2/pak0.pak" )
 quake2.PCX_Load( "pics/colormap.pcx", true )
 
 local dims = {}
@@ -46,56 +46,50 @@ end]]
 
 -- PCX CONVERSION TEST
 
---[[local pal = quake2.PCX_GetPalette()
+function ConvertPCX( path, resample )
 
-local files = quake2.PAK_List("*.pcx")
-for _,f in ipairs(files) do
+    local pal = quake2.PCX_GetPalette()
+    local files = quake2.PAK_List(path)
+    for _,f in ipairs(files) do
 
-    local pcx = quake2.PCX_Load(f)
-    if not pcx then continue end
+        local pcx = quake2.PCX_Load(f)
+        if not pcx then continue end
 
-    local path = string.GetPathFromFilename(f)
-    local out_file = f:gsub("%.pcx", "") .. ".vtf"
-    out_file = out_file:gsub("%.%.", "_")
-    path = path:gsub("%.%.", "_")
+        local path = string.GetPathFromFilename(f)
+        local out_file = f:gsub("%.pcx", "") .. ".vtf"
+        out_file = out_file:gsub("%.%.", "_")
+        path = path:gsub("%.%.", "_")
 
-    file.CreateDir("quake2_tex/" .. path)
-    print(out_file .. " " .. pcx.width .. "x" .. pcx.height)
-    local pix = {}
-    for _, p in ipairs(pcx.data) do
-        local c = pal[p+1]
-        pix[#pix+1] = c.r 
-        pix[#pix+1] = c.g 
-        pix[#pix+1] = c.b 
-        pix[#pix+1] = (p == 255 and 0 or 255)
+        file.CreateDir("quake2_tex/" .. path)
+        print(out_file .. " " .. pcx.width .. "x" .. pcx.height)
+        local pix = {}
+        for _, p in ipairs(pcx.data) do
+            local c = pal[p+1]
+            pix[#pix+1] = c.r 
+            pix[#pix+1] = c.g 
+            pix[#pix+1] = c.b 
+            pix[#pix+1] = (p == 255 and 0 or 255)
+        end
+
+        VTF_Write("quake2_tex/" .. out_file, 
+            pix, pcx.width, pcx.height, resample)
+
     end
 
-    if util.IsPowerOfTwo(pcx.width) and util.IsPowerOfTwo(pcx.height) then
-        VTF_Write("quake2_tex/" .. out_file, pix, pcx.width, pcx.height)
-    else
-        print("RESAMPLE: " .. f)
-        local w, h = 
-            util.NextPowerOfTwo(pcx.width), 
-            util.NextPowerOfTwo(pcx.height)
+end
 
-        local rpix = util.ResampleTex(pix, pcx.width, pcx.height, w, h)
-        VTF_Write("quake2_tex/" .. out_file, rpix, w, h)
-    end
+function ConvertWAL( path )
 
-end]]
-
--- WAL CONVERSION TEST
-
---[[local files = quake2.PAK_List("*xsky1.wal")
-for _,f in ipairs(files) do
-
-    local path = string.GetPathFromFilename(f)
-    local out_file = f:gsub("%.wal", "") .. ".vtf"
-    print(path)
-    file.CreateDir("quake2_tex/" .. path)
-
-    local wal = quake2.WAL_Load(f)
-    if util.IsPowerOfTwo(wal.width) and util.IsPowerOfTwo(wal.height) then
+    local pal = quake2.PCX_GetPalette()
+    local files = quake2.PAK_List(path)
+    for _,f in ipairs(files) do
+    
+        local path = string.GetPathFromFilename(f)
+        local out_file = f:gsub("%.wal", "") .. ".vtf"
+        print(path)
+        file.CreateDir("quake2_tex/" .. path)
+    
+        local wal = quake2.WAL_Load(f)
         local pix = {}
         for _, p in ipairs(wal.data) do
             local c = pal[p+1]
@@ -105,7 +99,18 @@ for _,f in ipairs(files) do
             pix[#pix+1] = (p == 255 and 0 or 255)
         end
 
-        VTF_Write("quake2_tex/" .. out_file, pix, wal.width, wal.height)
+        VTF_Write("quake2_tex/" .. out_file, 
+            pix, wal.width, wal.height, true)
+    
     end
 
-end]]
+end
+
+--ConvertPCX("pics/*.pcx", false)
+--ConvertPCX("models/*.pcx", false)
+
+--ConvertWAL("*.wal")
+
+-- WAL CONVERSION TEST
+
+--[[]]

@@ -2,7 +2,6 @@ module("quake2", package.seeall)
 
 library = library or {}
 loaded_paks = loaded_paks or {}
-loadad_pak_streams = loadad_pak_streams or {}
 
 ----------------
 -- PAK LOADER --
@@ -32,8 +31,8 @@ function PAK_Load( path )
             size = file.size, 
             pak = path }
 	end
-	--stream:Close()
-    loadad_pak_streams[path] = stream
+	stream:Close()
+
     loaded_paks[path] = true
 
 end
@@ -42,7 +41,7 @@ function PAK_Open( path )
 
 	local entry = library[path]
 	if not entry then error("file not found in pak files: " .. path) end
-	local stream = loadad_pak_streams[entry.pak] --file.Open( entry.pak, "rb", "DATA" )
+	local stream = file.Open( entry.pak, "rb", "DATA" )
 	stream:Seek( entry.offset )
 	return stream, entry.offset, entry.size
 

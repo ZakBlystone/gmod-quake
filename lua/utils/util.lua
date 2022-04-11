@@ -71,3 +71,29 @@ function ResampleTex(pix, width, height, out_width, out_height)
     return out_pix
 
 end
+
+function PadTex(pix, width, height, out_width, out_height)
+
+    local out_pix = {}
+    for y=0, out_height-1 do
+        for x=0, out_width-1 do
+
+            local r,g,b,a = IndexPix( pix, x, y, width, height )
+            if x < width and y < height then
+                out_pix[#out_pix+1] = r
+                out_pix[#out_pix+1] = g
+                out_pix[#out_pix+1] = b
+                out_pix[#out_pix+1] = a
+            else
+                out_pix[#out_pix+1] = 0
+                out_pix[#out_pix+1] = 0
+                out_pix[#out_pix+1] = 0
+                out_pix[#out_pix+1] = 0                
+            end
+
+        end
+    end
+
+    return out_pix
+
+end

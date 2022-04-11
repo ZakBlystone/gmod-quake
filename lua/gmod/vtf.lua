@@ -62,7 +62,7 @@ TEXTUREFLAGS_BORDER = 0x20000000
 TEXTUREFLAGS_UNUSED_40000000 = 0x40000000
 TEXTUREFLAGS_UNUSED_80000000 = 0x80000000
 
-function VTF_Write( filename, pixels, width, height )
+function VTF_Write( filename, pixels, width, height, resample )
 
     local flags = bit.bor(TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_POINTSAMPLE)
     local frames = 1
@@ -73,7 +73,24 @@ function VTF_Write( filename, pixels, width, height )
     local lores_height = 16
     local mip_count = 1
     local depth = 1
+    local did_resample = false
 
+    if not util.IsPowerOfTwo(width) or not util.IsPowerOfTwo(height) then
+
+        local rwidth, rheight = 
+            util.NextPowerOfTwo(width), 
+            util.NextPowerOfTwo(height)
+
+        if resample then
+            pixels = util.ResampleTex(pixels, width, height, rwidth, rheight)
+        else
+            pixels = util.PadTex(pixels, width, height, rwidth, rheight)
+        end
+
+        width, height = rwidth, rheight
+        did_resample = true
+
+    end
 
     local f = file.Open(filename, "wb", "DATA")
     f:Write("VTF") f:WriteByte(0)
@@ -113,11 +130,13 @@ function VTF_Write( filename, pixels, width, height )
     f:Close()
     print("Wrote VTF")
 
+    return did_resample
+
 end
 
 if SERVER then return end
 
-local pix = {
+--[[local pix = {
     255,0,0,0,
     255,0,0,0,
     255,0,0,0,
@@ -136,4 +155,4 @@ local pix = {
     255,0,0,0,
 }
 
-VTF_Write("out.vtf", pix, 4, 4)
+VTF_Write("out.vtf", pix, 4, 4)]]

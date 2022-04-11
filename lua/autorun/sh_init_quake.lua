@@ -17,12 +17,12 @@ Load("gmod/vphys.lua")
 Load("gmod/vtf.lua")
 Load("gmod/map_transcoder.lua")
 Load("gmod/map_tester.lua")
-Load("gmod/test.lua")
 
 Load("quake2/pak.lua")
 Load("quake2/pcx.lua")
 Load("quake2/wal.lua")
 Load("quake2/bsp.lua")
+Load("quake2/md2.lua")
 
 Load("utils/util.lua")
 
@@ -33,3 +33,6 @@ AddCSLuaFile("utils/quickhull/vertex.lua")
 AddCSLuaFile("utils/quickhull/vertexlist.lua")
 
 quickHull = include("utils/quickhull/quickhull.lua")
+
+
+Load("gmod/test.lua")

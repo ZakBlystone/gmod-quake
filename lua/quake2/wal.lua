@@ -17,8 +17,9 @@ WAL.MipTex = Struct({
 
 function WAL_Load( path )
 
-	if image_cache[path] then return image_cache[path] end
+	--if image_cache[path] then return image_cache[path] end
 
+	local tobyte = string.byte
 	local stream, base, size = PAK_Open( path )
 	local wal = WAL.MipTex.read(stream)
 
@@ -26,9 +27,14 @@ function WAL_Load( path )
 	image.width = wal.width
 	image.height = wal.height
 	image.path = path
+	image.data = {}
 
 	stream:Seek(base + wal.offsets[1])
-	image.data = UINT8[ image.width * image.height ].read(stream)
+	local data = stream:Read( image.width * image.height )
+	print( #data, image.width * image.height )
+	for i=1, image.width * image.height do
+		image.data[i] = tobyte(data[i])
+	end
 
 	stream:Close()
 	image_cache[path] = image
