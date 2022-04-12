@@ -446,6 +446,7 @@ if CLIENT then
     print("MD2")
 
     local md2 = MD2_Load("models/monsters/soldier/tris.md2")
+    print(md2.num_tris)
 
     hook.Add("PostDrawOpaqueRenderables", "draw_md2", function( depth, sky )
     

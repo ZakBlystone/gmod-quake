@@ -49,6 +49,32 @@ end
 
 function PCX_GetPalette() return COLOR_PALETTE end
 
+function PCX_Info( path )
+
+	local stream, base, size = PAK_Open( path )
+	local head = PCX.Header.read(stream)
+	if head.version ~= 5 or 
+		head.manufacturer ~= 0x0a or
+		head.encoding ~= 1 or 
+		head.bits_per_pixel ~= 8 or
+		head.box[3] >= 640 or
+		head.box[4] >= 480 then 
+		print("Invalid PCX: " .. path)
+		PrintTable(head)
+		return nil
+	end
+
+	local image = {}
+	image.width = head.box[3]+1
+	image.height = head.box[4]+1
+	image.path = path
+
+	stream:Close()
+
+	return image
+
+end
+
 function PCX_Load( path, pal )
 
 	if image_cache[path] then return image_cache[path] end

@@ -62,7 +62,7 @@ TEXTUREFLAGS_BORDER = 0x20000000
 TEXTUREFLAGS_UNUSED_40000000 = 0x40000000
 TEXTUREFLAGS_UNUSED_80000000 = 0x80000000
 
-function VTF_Write( filename, pixels, width, height, resample )
+function VTF_Write( fdata, pixels, width, height, resample )
 
     local flags = bit.bor(TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_POINTSAMPLE)
     local frames = 1
@@ -92,7 +92,14 @@ function VTF_Write( filename, pixels, width, height, resample )
 
     end
 
-    local f = file.Open(filename, "wb", "DATA")
+    local f = nil
+    local opened = false
+    if type(fdata) == "string" then 
+        f = file.Open(fdata, "wb", "DATA")
+        opened = true
+    else
+        f = fdata
+    end
     f:Write("VTF") f:WriteByte(0)
     f:WriteULong(7) f:WriteULong(2)
     f:WriteULong(80)
@@ -120,14 +127,17 @@ function VTF_Write( filename, pixels, width, height, resample )
     -- hard-coded DXT1 for now
     for i=1, 16 do f:Write("\x00\xC8\x00\xC0\xAA\xAA\xAA\xAA") end
 
+    local lshift = bit.lshift
     for i=1, #pixels, 4 do
-        f:WriteByte(pixels[i])
-        f:WriteByte(pixels[i+1])
-        f:WriteByte(pixels[i+2])
-        f:WriteByte(pixels[i+3])
+        f:WriteULong( 
+            pixels[i+3] * 0x1000000 +
+            pixels[i+2] * 0x10000 +
+            pixels[i+1] * 0x100 +
+            pixels[i]
+        )
     end
 
-    f:Close()
+    if opened then f:Close() end
     print("Wrote VTF")
 
     return did_resample

@@ -18,6 +18,14 @@ function NextPowerOfTwo(x)
 
 end
 
+local function IndexPixI(x, y, width, height)
+
+    x = math.min(math.max(x, 0), width-1)
+    y = math.min(math.max(y, 0), height-1)
+    return 1 + (y * width + x) * 4
+
+end
+
 local function IndexPix(pix, x, y, width, height)
 
     x = math.min(math.max(x, 0), width-1)
@@ -95,5 +103,69 @@ function PadTex(pix, width, height, out_width, out_height)
     end
 
     return out_pix
+
+end
+
+function AllocTex(width, height)
+
+    local pix = {}
+    for i=1, width*height do
+        pix[#pix+1] = 0
+        pix[#pix+1] = 0
+        pix[#pix+1] = 0
+        pix[#pix+1] = 0
+    end
+    return pix
+
+end
+
+function BlitTex(src, src_width, src_height, dst, dst_width, dst_height, tx, ty)
+
+    for y=0, src_height-1 do
+        for x=0, src_width-1 do
+
+            local dst_i = IndexPixI( x + tx, y + ty, dst_width, dst_height )
+            local r,g,b,a = IndexPix( src, x, y, src_width, src_height )
+            dst[dst_i] = r
+            dst[dst_i+1] = g
+            dst[dst_i+2] = b
+            dst[dst_i+3] = a
+
+        end
+    end
+
+end
+
+function AtlasPacker(w, h)
+
+    local free = { x=0, y=0, w=w, h=h }
+    return function(width, height)
+
+        local node, prev = free, nil
+        while node ~= nil do
+            if width <= node.w and height <= node.h then break end
+            prev, node = node, node.next
+        end
+        if node == nil then return end
+    
+        local rwidth = node.w - width
+        local rheight = node.h - height
+        local left, right
+    
+        if rwidth >= rheight then
+            left = { x=node.x, y=node.y + height, w=width, h=rheight }
+            right = { x=node.x + width, y=node.y, w=rwidth, h=node.h }
+        else
+            left = { x=node.x + width, y=node.y, w=rwidth, h=height }
+            right = { x=node.x, y=node.y + height, w=node.w, h=rheight }
+        end
+    
+        if prev then prev.next = left else free = left end
+        left.next = right
+        right.next = node.next
+        node.w, node.h, node.next = width, height, nil
+        return node
+
+    end
 
 end
