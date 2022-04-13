@@ -1,11 +1,59 @@
 module("quake2", package.seeall)
 
 image_cache = image_cache or {}
+image_atlas = image_atlas or {}
 
 local band = bit.band
 local bor = bit.bor
 local lshift = bit.lshift
 local rshift = bit.rshift
+local atlas_draw_material = {}
+
+function PCX_LoadAtlas( key, filename )
+
+	image_atlas[key] = util.JSONToTable( file.Read("gamemodes/quake2/" .. filename, "THIRDPARTY") )
+	print("Loaded atlas for : " .. key)
+
+	local atlas = image_atlas[key]
+	local w,h = atlas.width, atlas.height
+	for _,v in pairs(atlas.tiles) do
+		v.u0 = v.x / w
+		v.v0 = v.y / h
+		v.u1 = (v.x + v.w) / w
+		v.v1 = (v.y + v.h) / h
+	end
+
+end
+
+function PCX_AtlasCoords( key, name )
+
+	local atlas = image_atlas[key]
+	if not atlas then return 0,0,0,0 end
+	local entry = atlas.tiles[name]
+	if entry ~= nil then
+		return entry.u0, entry.v0, entry.u1, entry.v1
+	end
+	return 0,0,0,0
+
+end
+
+if CLIENT then
+
+	function PCX_AtlasDraw( x, y, key, name )
+
+		if atlas_draw_material[key] == nil or atlas_draw_material[key]:IsError() then
+			atlas_draw_material[key] = Material("quake2/" .. key) 
+		end
+
+		local atlas = image_atlas[key]
+		local entry = atlas.tiles[name]
+
+		surface.SetMaterial( atlas_draw_material[key] )
+		surface.DrawTexturedRectUV(x, y, entry.w, entry.h, entry.u0, entry.v0, entry.u1, entry.v1)
+
+	end
+
+end
 
 ----------------
 -- PCX LOADER --
@@ -111,7 +159,8 @@ function PCX_Load( path, pal )
 			local r = tobyte(data[off+p])
 			local g = tobyte(data[off+p+1])
 			local b = tobyte(data[off+p+2])
-			palette[#palette+1] = Color(r,g,b)
+			local a = (i == 255 and 0 or 0xFF)
+			palette[#palette+1] = util.PackPix(r,g,b,a)
 		end
 		image.palette = palette
 		COLOR_PALETTE = palette

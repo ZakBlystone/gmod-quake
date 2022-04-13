@@ -66,13 +66,7 @@ function ConvertPCX( path, resample )
         path = path:gsub("%.%.", "_")
 
         local pix = {}
-        for _, p in ipairs(pcx.data) do
-            local c = pal[p+1]
-            pix[#pix+1] = c.r 
-            pix[#pix+1] = c.g 
-            pix[#pix+1] = c.b 
-            pix[#pix+1] = (p == 255 and 0 or 255)
-        end
+        for _, p in ipairs(pcx.data) do pix[#pix+1] = pal[p+1] end
 
         file.CreateDir("quake2_tex/" .. path)
         VTF_Write("quake2_tex/" .. out_file, 
@@ -142,13 +136,7 @@ function ConvertPCXAtlas( paths, filename )
     local pixlist = {}
     for k,pcx in ipairs(images) do
         local pix = {}
-        for _, p in ipairs(pcx.data) do
-            local c = pal[p+1]
-            pix[#pix+1] = c.r 
-            pix[#pix+1] = c.g 
-            pix[#pix+1] = c.b 
-            pix[#pix+1] = (p == 255 and 0 or 255)
-        end
+        for _, p in ipairs(pcx.data) do pix[#pix+1] = pal[p+1] end
         pixlist[k] = pix
     end
     print("Palettize took: " .. (SysTime() - s) * 1000 .. "ms")
@@ -164,6 +152,7 @@ function ConvertPCXAtlas( paths, filename )
 
         local n = packed[k]
         local pix = pixlist[k]
+        n.path = pcx.path
 
         util.BlitTex(pix, pcx.width, pcx.height, atlas, atlas_width, atlas_height, n.x, n.y)
 
@@ -175,6 +164,20 @@ function ConvertPCXAtlas( paths, filename )
     VTF_Write(filename, atlas, atlas_width, atlas_height, false)
 
     print("VTF write took: " .. (SysTime() - s) * 1000 .. "ms")
+
+    local packed_lookup = {}
+    for _,p in ipairs(packed) do
+        packed_lookup[p.path:gsub("%.pcx", "")] = p
+        p.path = nil
+    end
+
+    local atlas_data = {
+        width = atlas_width,
+        height = atlas_height,
+        tiles = packed_lookup,
+    }
+    local vtf_atlas = filename:gsub("%.vtf", "%.dat")
+    file.Write(vtf_atlas, util.TableToJSON(atlas_data))
 
 end
 
@@ -191,13 +194,7 @@ function ConvertWAL( path )
     
         local wal = quake2.WAL_Load(f)
         local pix = {}
-        for _, p in ipairs(wal.data) do
-            local c = pal[p+1]
-            pix[#pix+1] = c.r 
-            pix[#pix+1] = c.g 
-            pix[#pix+1] = c.b 
-            pix[#pix+1] = (p == 255 and 0 or 255)
-        end
+        for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
 
         VTF_Write("quake2_tex/" .. out_file, 
             pix, wal.width, wal.height, true)
@@ -229,11 +226,145 @@ for _,v in ipairs(listing) do
     ) )
 end]]
 
---ConvertPCXAtlas({"pics/*.pcx", "sprites/*.pcx"}, "quake2_tex/picatlas2.vtf")
---ConvertPCXAtlas({"models/*.pcx"}, "quake2_tex/modelatlas.vtf")
+--if true then return end
+
+if not PICS_CONVERTED then
+
+    ConvertPCXAtlas({"pics/*.pcx", "sprites/*.pcx"}, "quake2_tex/picatlas.vtf")
+    ConvertPCX("pics/backtile.pcx", false)
+    gmod.GMA_Write("quake2_pics", {
+        ["materials/quake2/q2_pics.vtf"] = GMA_DiskFile("quake2_tex/picatlas.vtf"),
+        ["materials/quake2/q2_pics.vmt"] = gmod.GMA_StringFile([[
+"UnLitGeneric"
+{
+    "$basetexture" "quake2/q2_pics"
+    "$vertexcolor" 1
+    "$vertexalpha" 1
+    "$alphatest" 1
+    "$alphatestreference" 0.5
+}]]),
+        ["materials/quake2/q2_backtile.vmt"] = gmod.GMA_StringFile([[
+"UnLitGeneric"
+{
+    "$basetexture" "quake2/q2_backtile"
+    "$vertexcolor" 1
+    "$vertexalpha" 1
+}]]),
+        ["materials/quake2/q2_backtile.vtf"] = GMA_DiskFile("quake2_tex/pics/backtile.vtf"),
+        ["gamemodes/quake2/q2_pics.txt"] = GMA_DiskFile("quake2_tex/picatlas.dat"),
+    })
+    gmod.GMA_Mount("quake2_pics")
+
+    quake2.PCX_LoadAtlas( "q2_pics", "q2_pics.txt" )
+    PICS_CONVERTED = true
+
+end
+
+if not MODELS_CONVERTED then
+
+    ConvertPCXAtlas({"models/*.pcx"}, "quake2_tex/modelatlas.vtf")
+    gmod.GMA_Write("quake2_models", {
+        ["materials/quake2/q2_models.vtf"] = gmod.GMA_DiskFile("quake2_tex/modelatlas.vtf"),
+        ["materials/quake2/q2_models.vmt"] = gmod.GMA_StringFile([[
+"VertexLitGeneric"
+{
+    "$basetexture" "quake2/q2_models"
+    "$model" 1
+}]]),
+        ["gamemodes/quake2/q2_models.txt"] = gmod.GMA_DiskFile("quake2_tex/modelatlas.dat"),
+    })
+    gmod.GMA_Mount("quake2_models")
+
+    quake2.PCX_LoadAtlas( "q2_models", "q2_models.txt" )
+    MODELS_CONVERTED = true
+
+end
+
 --ConvertPCX("env/*.pcx", false)
 --ConvertWAL("*.wal")
 
 -- WAL CONVERSION TEST
 
 --[[]]
+
+local s = SysTime()
+local models = {}
+local files = quake2.PAK_List("models/*.md2")
+for _,f in ipairs(files) do
+    models[#models+1] = quake2.MD2_Load(f)
+end
+print( "Loaded all models in " .. (SysTime() - s) * 1000 .. "ms" )
+
+local md2 = quake2.MD2_Load("models/monsters/boss3/jorg/tris.md2")
+local t0 = CurTime()
+
+hook.Add("PostDrawOpaqueRenderables", "draw_md2", function( depth, sky )
+
+    local rate = 0.5
+    local k = 1 + math.floor((CurTime() - t0) / rate ) % (#models-1)
+    local f = math.fmod((CurTime() - t0) / rate, 1) * 24
+    local m = models[ k ]
+    local width = (m.maxs - m.mins).y
+    for i=1, m.num_skins do
+        m:Draw( Vector(0,width*(i-1),-m.mins.z), Angle(0,0,0), f, i-1 )
+    end
+
+    cam.Start2D()
+    local y = 30
+    draw.SimpleTextOutlined(m.path, "DermaLarge", 30, y, Color(72,182,226), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, 1, Color(0,0,0))
+    y = y + 30
+    for k,sk in ipairs(m.skins) do
+        draw.SimpleTextOutlined("[" .. k .. "]" .. sk, "DermaDefault", 40, y, Color(72,182,226), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, 1, Color(0,0,0))
+        y = y + 15
+    end
+
+    cam.End2D()
+
+end)
+
+local vheight = ScrH()/2
+local vwidth = math.floor( vheight * (ScrW() / ScrH()) )
+
+print(vwidth, vheight)
+
+local rt = irt.New("q2_player_hud", vwidth, vheight)
+:EnablePointSample(true)
+:EnableDepth(false)
+:SetAlphaBits(8)
+
+local hudmtx = Matrix()
+hudmtx:SetScale( Vector( ScrW() / vwidth, ScrH() / vheight ) )
+
+hook.Add("PreRender", "hud_render", function()
+
+    render.PushRenderTarget(rt:GetTarget())
+
+        cam.Start2D()
+
+        render.OverrideAlphaWriteEnable( true, true )
+        render.Clear(0,0,0,0)
+
+        --cam.PushModelMatrix(hudmtx)
+        surface.SetDrawColor(255,255,255,255)
+        for i=0, 9 do
+            quake2.PCX_AtlasDraw(i*15,vheight-24,"q2_pics","pics/num_" .. i)
+        end
+        --cam.PopModelMatrix()
+        render.OverrideAlphaWriteEnable( false )
+
+        cam.End2D()
+
+    render.PopRenderTarget()
+
+end)
+
+hook.Add("HUDPaint", "hudtest", function(arguments)
+
+
+
+
+    surface.SetDrawColor(255,255,255,255)
+    surface.SetMaterial( rt:GetUnlitMaterial() )
+    surface.DrawTexturedRect(0,0,ScrW(),ScrH())
+
+end)

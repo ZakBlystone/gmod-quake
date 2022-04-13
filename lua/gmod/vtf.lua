@@ -64,7 +64,7 @@ TEXTUREFLAGS_UNUSED_80000000 = 0x80000000
 
 function VTF_Write( fdata, pixels, width, height, resample )
 
-    local flags = bit.bor(TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_POINTSAMPLE)
+    local flags = bit.bor(TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_POINTSAMPLE, TEXTUREFLAGS_EIGHTBITALPHA)
     local frames = 1
     local first_frame = 0
     local image_format = IMAGE_FORMAT_RGBA8888
@@ -127,15 +127,8 @@ function VTF_Write( fdata, pixels, width, height, resample )
     -- hard-coded DXT1 for now
     for i=1, 16 do f:Write("\x00\xC8\x00\xC0\xAA\xAA\xAA\xAA") end
 
-    local lshift = bit.lshift
-    for i=1, #pixels, 4 do
-        f:WriteULong( 
-            pixels[i+3] * 0x1000000 +
-            pixels[i+2] * 0x10000 +
-            pixels[i+1] * 0x100 +
-            pixels[i]
-        )
-    end
+    local num = #pixels
+    for i=1, num do f:WriteULong( pixels[i] ) end
 
     if opened then f:Close() end
     print("Wrote VTF")

@@ -79,6 +79,7 @@ if CLIENT then
     local mesh_normal = mesh.Normal
     local mesh_texcoord = mesh.TexCoord
     local mesh_advance = mesh.AdvanceVertex
+    local models_material = nil
 
     local function Lerp(a, b, frac, out)
         vset(out, b)
@@ -95,24 +96,27 @@ if CLIENT then
         LERP_NORMALS[i] = Vector()
     end
 
-    local test_material = CreateMaterial("md2_tester6", "VertexLitGeneric", {
-        ["$basetexture"] = "skin",
-        ["$model"] = 1,
-    })
+    function meta:Draw( pos, angles, frame, skin_num )
 
-    function meta:Draw( pos, angles, frame )
+        skin_num = skin_num or 0
+        local sk = self.skins[skin_num+1]
+        if not sk then return end
+
+        if not models_material or models_material:IsError() then
+            models_material = Material("quake2/q2_models") 
+        end
+
+        render.SetMaterial( models_material )
+        local u0,w0,u1,w1 = quake2.PCX_AtlasCoords("q2_models", sk)
+        --print(sk)
 
         local num = self.num_frames
-        frame = math.fmod(pos.x/30 + CurTime()*10, num)
-
         local frac = math.fmod( frame, 1 )
         local f0 = math.Clamp(math.floor(frame+1), 0, num)
         local f1 = math.Clamp(f0+1, 0, num)
         local ff0 = self.frames[f0]
         local ff1 = self.frames[f1]
         local tris, st = self.tris, self.st
-
-        render.SetMaterial(test_material)
 
         rmatrix:Identity()
         rmatrix:SetTranslation(pos)
@@ -143,17 +147,17 @@ if CLIENT then
                 local st = t.st
 
                 mesh_pos( v0 )
-                mesh_texcoord( 0, st[1], st[2] ) 
+                mesh_texcoord( 0, u0 + st[1] * (u1 - u0), w0 + st[2] * (w1 - w0) ) 
                 mesh_normal( n0 )
                 mesh_advance()
 
                 mesh_pos( v1 )
-                mesh_texcoord( 0, st[3], st[4] ) 
+                mesh_texcoord( 0, u0 + st[3] * (u1 - u0), w0 + st[4] * (w1 - w0) ) 
                 mesh_normal( n1 )
                 mesh_advance()
 
                 mesh_pos( v2 )
-                mesh_texcoord( 0, st[5], st[6] ) 
+                mesh_texcoord( 0, u0 + st[5] * (u1 - u0), w0 + st[6] * (w1 - w0) ) 
                 mesh_normal( n2 )
                 mesh_advance()
                 
@@ -172,7 +176,9 @@ end
 
 function MD2_Load( path )
 
-    --if model_cache[path] then return model_cache[path] end
+    if model_cache[path] then return model_cache[path] end
+
+    local s = SysTime()
 
     local stream, base, size = PAK_Open( path )
     local model = {}
@@ -204,21 +210,18 @@ function MD2_Load( path )
     model.num_tris = head.num_tris
     model.num_frames = head.num_frames
     model.num_skins = head.num_skins
+    model.path = path
+    --PrintTable(head)
 
-    PrintTable(head)
-
-    local rskinwidth = util.NextPowerOfTwo( head.skinwidth )
-    local rskinheight = util.NextPowerOfTwo( head.skinheight )
+    local minx, miny, minz = 9999,9999,9999
+    local maxx, maxy, maxz = -9999,-9999,-9999
     local texcoords = {}
-
-    model.rskinwidth = rskinwidth
-    model.rskinheight = rskinheight
 
     stream:Seek( base + head.ofs_st )
     for i=1, head.num_st do
         local s,t = stream:ReadShort(), stream:ReadShort()
-        s = (s / model.skinwidth) * (model.skinwidth / rskinwidth)
-        t = (t / model.skinheight) * (model.skinheight / rskinheight)
+        s = (s / model.skinwidth)
+        t = (t / model.skinheight)
         texcoords[i] = {s,t}
     end
 
@@ -244,6 +247,7 @@ function MD2_Load( path )
     end
 
     local tobyte = string.byte
+    local min, max = math.min, math.max
     stream:Seek( base + head.ofs_frames )
     for i=1, head.num_frames do
         local frame = MD2.AliasFrame.read( stream )
@@ -251,25 +255,50 @@ function MD2_Load( path )
         frame.verts = {}
         frame.normals = {}
 
+        local fminx, fminy, fminz = 9999,9999,9999
+        local fmaxx, fmaxy, fmaxz = -9999,-9999,-9999
+
         local data = stream:Read(head.num_xyz * 4)
         local idx = 1
         for j=1, head.num_xyz*4, 4 do
-            local v = Vector( 
+            local x,y,z = 
                 tobyte(data[j]) * frame.scale[1] + frame.translate[1], 
                 tobyte(data[j+1]) * frame.scale[2] + frame.translate[2], 
-                tobyte(data[j+2]) * frame.scale[3] + frame.translate[3] 
-            )
+                tobyte(data[j+2]) * frame.scale[3] + frame.translate[3]
+
+            fminx, fminy, fminz = min(x, fminx), min(y, fminy), min(z, fminz)
+            fmaxx, fmaxy, fmaxz = max(x, fmaxx), max(y, fmaxy), max(z, fmaxz)
+            local v = Vector(x,y,z)
             local n = VERTEX_NORMALS[ tobyte(data[j+3]) + 1 ]
             frame.verts[idx] = v
             frame.normals[idx] = n
             idx = idx + 1
         end
+
+        minx, miny, minz = min(minx, fminx), min(miny, fminy), min(minz, fminz)
+        maxx, maxy, maxz = max(maxx, fmaxx), max(maxy, fmaxy), max(maxz, fmaxz)
+
+        frame.mins = Vector(fminx, fminy, fminz)
+        frame.maxs = Vector(fmaxx, fmaxy, fmaxz)
+    end
+
+    model.mins = Vector(minx, miny, minz)
+    model.maxs = Vector(maxx, maxy, maxz)
+    model.skins = {}
+
+    stream:Seek( base + head.ofs_skins )
+    for i=1, head.num_skins do
+        model.skins[#model.skins+1] = 
+        util.TruncateNull(stream:Read(MAX_SKINNAME)):gsub("%.pcx","")
     end
 
     model = setmetatable(model, meta)
 
     stream:Close()
 	model_cache[path] = model
+    
+    print("Loaded " .. path .. " in " .. (SysTime() - s) * 1000 .. "ms")
+
     return model
 
 end
@@ -438,35 +467,3 @@ VERTEX_NORMALS = {
     Vector(-0.587785, -0.425325, -0.688191), 
     Vector(-0.688191, -0.587785, -0.425325), 
 }
-
-if true then return end
-
-if CLIENT then
-
-    print("MD2")
-
-    local md2 = MD2_Load("models/monsters/soldier/tris.md2")
-    print(md2.num_tris)
-
-    hook.Add("PostDrawOpaqueRenderables", "draw_md2", function( depth, sky )
-    
-        --local t0 = SysTime()
-
-        for i=1, 1 do
-            md2:Draw( Vector(i*32,0,32), Angle(0,0,0), 0 )
-        end
-
-        --[[for i=1, 30 do
-            md2:Draw( Vector(i*32,32,32), Angle(0,0,0), 0 )
-        end
-
-        for i=1, 30 do
-            md2:Draw( Vector(i*32,64,32), Angle(0,0,0), 0 )
-        end]]
-
-        --local t1 = (SysTime() - t0) * 1000
-        --print(t1)
-
-    end)
-
-end

@@ -8,6 +8,7 @@ local function Load(file)
 end
 
 Load("utils/struct.lua")
+Load("utils/irt.lua")
 
 Load("gmod/gma.lua")
 Load("gmod/phy.lua")
@@ -33,6 +34,5 @@ AddCSLuaFile("utils/quickhull/vertex.lua")
 AddCSLuaFile("utils/quickhull/vertexlist.lua")
 
 quickHull = include("utils/quickhull/quickhull.lua")
-
 
 Load("gmod/test.lua")

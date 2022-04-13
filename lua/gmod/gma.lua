@@ -18,6 +18,7 @@ function GMA_DiskFile( filename, path )
             return data
         end,
     }
+    return tab
 
 end
 
@@ -27,6 +28,17 @@ function GMA_BufferFile( data, data_size )
         size = function() return data_size end,
         data = function() return data end,
     }
+    return tab
+
+end
+
+function GMA_StringFile( data )
+
+    local tab = { 
+        size = function() return #data end,
+        data = function() return data end,
+    }
+    return tab
 
 end
 
@@ -51,6 +63,8 @@ function GMA_Write( name,
             error("File entry is not valid")
         end
 
+        print("Add File: " .. k)
+
         file_listing[#file_listing+1] = {
             name = string.lower(k), 
             size = v.size(),
@@ -59,7 +73,7 @@ function GMA_Write( name,
     end
 
     local gma = file.Open(name .. gma_ext, "wb", "DATA")
-    if not gma then error("Failed to open GMA") end
+    if not gma then print("Failed to open GMA, probably mounted") return false end
     
     -- ident / ver
     gma:WriteULong(0x44414D47)
@@ -123,6 +137,8 @@ function GMA_Write( name,
     local gma_crc_f = file.Open(name .. gma_ext, "ab", "DATA")
     gma_crc_f:WriteULong( gma_crc )
     gma_crc_f:Close()
+
+    return true
 
 end
 
