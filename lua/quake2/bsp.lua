@@ -217,6 +217,7 @@ function BSP_Load(path, raw)
 	out.faces = _faces
 	out.models = _models
 	out.leafs = _leafs
+	out.lightmaps = _lightmaps
 	out.leaffaces = _leaffaces
 	out.leafbrushes = _leafbrushes
 	out.edges = _edges

@@ -20,6 +20,8 @@ concommand.Add("transcode_test", function(p,c,a)
     TranscoderTest()
 end)
 
+if true then return end
+
 quake2.PAK_Load( "quake2/pak0.pak" )
 quake2.PCX_Load( "pics/colormap.pcx", true )
 
@@ -300,7 +302,7 @@ local t0 = CurTime()
 
 hook.Add("PostDrawOpaqueRenderables", "draw_md2", function( depth, sky )
 
-    local rate = 0.5
+    local rate = 2
     local k = 1 + math.floor((CurTime() - t0) / rate ) % (#models-1)
     local f = math.fmod((CurTime() - t0) / rate, 1) * 24
     local m = models[ k ]

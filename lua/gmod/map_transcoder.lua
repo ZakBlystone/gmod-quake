@@ -106,7 +106,7 @@ end
 function Transcode_Quake2( src_map, out_file )
 
     -- TODO phase out the template
-    template = file.Open( "maps/smol.bsp", "rb", "GAME" )
+    template = file.Open( "maps/smol2_lit.bsp", "rb", "GAME" )
     header = BSP.Header_t.read(template)
 
     -- taking stock of what we can and cannot do yet
@@ -257,9 +257,46 @@ function Transcode_Quake2( src_map, out_file )
 
     _nodes:Close()
 
+	local tex = function(face, v)
+
+        local ti = src_map.texinfo[face.tex_info+1]
+		local ua = ti.u_axis
+		local va = ti.v_axis
+		local uo = ti.u_offset
+		local vo = ti.v_offset
+		return (v:Dot(ua) + uo), (v:Dot(va) + vo)
+
+	end
+
     -- write faces
+    local min,max = math.min,math.max
     local _faces = OpenLump( LUMP_FACES, true )
+    local lm_offs = {}
     for k,v in ipairs( src_map.faces ) do
+
+        local minu, minv = 9999,9999
+        local maxu, maxv = -9999,-9999
+
+        for j=v.first_edge+1, v.first_edge+v.num_edges-1 do
+            local e = src_map.faceedges[j+1]
+            local edge = e > 0 and src_map.edges[e+1][1] or src_map.edges[-e+1][2]
+            local v0 = src_map.verts[edge+1]
+            local tu, tv = tex(v, v0)
+            minu, maxu = min(minu, tu), max(maxu, tu)
+            minv, maxv = min(minv, tv), max(maxv, tv)
+        end
+
+        local lminu = math.floor(minu / 16)
+        local lminv = math.floor(minv / 16)
+        local lw = math.ceil(maxu / 16) - math.floor(minu / 16)
+        local lh = math.ceil(maxv / 16) - math.floor(minv / 16)
+
+        lw = math.min(lw, 16)
+        lh = math.min(lh, 16)
+
+        lm_offs[v.tex_info+1] = {
+            lminu, lminv
+        }
 
         _faces:WriteUShort(v.plane_side == 0 and v.plane or v.plane+1)
         _faces:WriteByte(v.plane_side)
@@ -273,10 +310,10 @@ function Transcode_Quake2( src_map, out_file )
         _faces:WriteByte(v.light_styles[2])
         _faces:WriteByte(v.light_styles[3])
         _faces:WriteByte(v.light_styles[4])
-        _faces:WriteLong(v.light_offset)
+        _faces:WriteLong( (v.light_offset / 3) * 4 )
         _faces:WriteFloat(0) -- area
-        _faces:WriteLong(0) _faces:WriteLong(0) -- lightmaptextureminsinluxels
-        _faces:WriteLong(0) _faces:WriteLong(0) -- lightmaptexturesizeinluxels
+        _faces:WriteLong(lminu) _faces:WriteLong(lminv) -- lightmaptextureminsinluxels
+        _faces:WriteLong(lw) _faces:WriteLong(lh) -- lightmaptexturesizeinluxels
         _faces:WriteLong(0) -- origFace
         _faces:WriteUShort(0) -- numPrims
         _faces:WriteUShort(0) -- firstPrimID
@@ -336,7 +373,7 @@ function Transcode_Quake2( src_map, out_file )
     local _models = OpenLump( LUMP_MODELS, true )
     for k,v in ipairs( src_map.models ) do
 
-        print("WM[" .. k .. "]: " .. tostring(v.bbox_min) .. " " .. tostring(v.bbox_max))
+        --print("WM[" .. k .. "]: " .. tostring(v.bbox_min) .. " " .. tostring(v.bbox_max))
 
         local min, max = Vector(), Vector()
         for i=1, 3 do
@@ -449,19 +486,29 @@ function Transcode_Quake2( src_map, out_file )
 
     -- write texinfo
     local _texinfo = OpenLump( LUMP_TEXINFO, true )
-    for _,t in ipairs( src_map.texinfo ) do
+    for k,t in ipairs( src_map.texinfo ) do
+
+        local u,v = unpack(lm_offs[k] or {0,0})
 
         -- emit as lightmap vecs as well
-        for i=1, 2 do
-            _texinfo:WriteFloat( t.u_axis[1] )
-            _texinfo:WriteFloat( t.u_axis[2] )
-            _texinfo:WriteFloat( t.u_axis[3] )
-            _texinfo:WriteFloat( t.u_offset )
-            _texinfo:WriteFloat( t.v_axis[1] )
-            _texinfo:WriteFloat( t.v_axis[2] )
-            _texinfo:WriteFloat( t.v_axis[3] )
-            _texinfo:WriteFloat( t.v_offset )
-        end
+        _texinfo:WriteFloat( t.u_axis[1] )
+        _texinfo:WriteFloat( t.u_axis[2] )
+        _texinfo:WriteFloat( t.u_axis[3] )
+        _texinfo:WriteFloat( t.u_offset )
+        _texinfo:WriteFloat( t.v_axis[1] )
+        _texinfo:WriteFloat( t.v_axis[2] )
+        _texinfo:WriteFloat( t.v_axis[3] )
+        _texinfo:WriteFloat( t.v_offset )
+
+        _texinfo:WriteFloat( t.u_axis[1] / 16 )
+        _texinfo:WriteFloat( t.u_axis[2] / 16 )
+        _texinfo:WriteFloat( t.u_axis[3] / 16 )
+        _texinfo:WriteFloat( (t.u_offset) / 16 + 0.5 )
+        _texinfo:WriteFloat( t.v_axis[1] / 16 )
+        _texinfo:WriteFloat( t.v_axis[2] / 16 )
+        _texinfo:WriteFloat( t.v_axis[3] / 16 )
+        _texinfo:WriteFloat( (t.v_offset) / 16 + 0.5 )
+
         _texinfo:WriteULong(0) --flags to 0
         _texinfo:WriteULong(0) --texdata to 0
 
@@ -482,6 +529,20 @@ function Transcode_Quake2( src_map, out_file )
     local _areaportals = OpenLump( LUMP_AREAPORTALS, true )
     CopyFromTemplate( LUMP_AREAPORTALS, _areaportals )
     _areaportals:Close()
+
+    local tobyte = string.byte
+    local tochar = string.char
+    local _lighting = OpenLump( LUMP_LIGHTING, true )
+    local lm = src_map.lightmaps
+    for i=1, #lm, 3 do
+        local r,g,b = tobyte(lm, i, i+2)
+        --_lighting:Write( tochar(r,g,b,0) )
+        _lighting:WriteByte(r)
+        _lighting:WriteByte(g)
+        _lighting:WriteByte(b)
+        _lighting:WriteByte(0)
+    end
+    _lighting:Close()
 
     -- test entity data for now
     local entity_data = [[
