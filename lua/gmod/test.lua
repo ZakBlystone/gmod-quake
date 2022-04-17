@@ -1,24 +1,40 @@
 module("gmod", package.seeall)
 
-if SERVER then return end
+if SERVER then
 
-function TranscoderTest()
+    function TranscoderTest(qmap, mount)
 
-    quake2.PAK_Load("quake2/pak0.pak")
-    local src_map = quake2.BSP_Load("maps/base1.bsp", true)
-    if src_map then print("bsp loaded") else print("bsp not found") return end
+        qmap = qmap or "base1"
 
-    gmod.Transcode_Quake2( src_map, "map_generation.dat" )
-    gmod.GMA_Write("basetest", {
-        ["maps/base1.bsp"] = GMA_DiskFile("map_generation.dat")
-    })
-    gmod.GMA_Mount("basetest")
+        quake2.PAK_Load("quake2/pak0.pak")
+        quake2.PCX_Load( "pics/colormap.pcx", true )
+        local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
+        if src_map then print("bsp loaded") else print("bsp not found") return end
+
+        gmod.Transcode_Quake2( src_map, "map_generation.dat" )
+
+        if mount then
+            gmod.GMA_Write(qmap, {
+                ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation.dat")
+            })
+            gmod.GMA_Mount(qmap)
+
+            player.GetAll()[1]:ConCommand("changelevel " .. qmap)
+        end
+
+    end
+
+    concommand.Add("transcode_test", function(p,c,a)
+        TranscoderTest(a[1], false)
+    end)
+
+    concommand.Add("transcode", function(p,c,a)
+        TranscoderTest(a[1], true)
+    end)
+
+    return
 
 end
-
-concommand.Add("transcode_test", function(p,c,a)
-    TranscoderTest()
-end)
 
 if true then return end
 

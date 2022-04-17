@@ -119,7 +119,7 @@ function VTF_Write( fdata, pixels, width, height, resample )
     f:WriteUShort(depth)
 
     local x = f:Tell()
-    print(x)
+    --print(x)
     for i=1, 80-x do
         f:WriteByte(0)
     end
@@ -131,7 +131,7 @@ function VTF_Write( fdata, pixels, width, height, resample )
     for i=1, num do f:WriteULong( pixels[i] ) end
 
     if opened then f:Close() end
-    print("Wrote VTF")
+    --print("Wrote VTF")
 
     return did_resample
 

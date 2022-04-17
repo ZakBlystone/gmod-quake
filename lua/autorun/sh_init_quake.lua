@@ -13,6 +13,7 @@ Load("utils/struct.lua")
 Load("utils/irt.lua")
 
 Load("gmod/gma.lua")
+Load("gmod/pak.lua")
 Load("gmod/phy.lua")
 Load("gmod/bsp.lua")
 Load("gmod/phys.lua")

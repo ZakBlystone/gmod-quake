@@ -104,7 +104,36 @@ local function CopyFromTemplate( lump, dst )
 
 end
 
+local function ConvertWAL( filename )
+
+    local pal = quake2.PCX_GetPalette()
+    local wal = quake2.WAL_Load( filename )
+    local pix = {}
+    for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
+    local tmp = file.Open("__tempdata.dat", "wb", "DATA")
+    VTF_Write(tmp, pix, wal.width, wal.height, true)
+    tmp:Flush()
+    tmp:Close()
+
+    tmp = file.Open("__tempdata.dat", "rb", "DATA")
+    local read = tmp:Read(tmp:Size())
+    tmp:Close()
+    return read
+    
+end
+
 function Transcode_Quake2( src_map, out_file )
+
+    local function remapContents(contents)
+
+        if bit.band(contents, quake2.CONTENTS_LAVA) ~= 0 then
+            contents = bit.band(contents, bit.bnot(quake2.CONTENTS_LAVA))
+            contents = bit.bor(contents, CONTENTS_SLIME)
+        end
+
+        return contents
+
+    end
 
     -- TODO phase out the template
     template = file.Open( "maps/smol2_lit.bsp", "rb", "GAME" )
@@ -272,7 +301,7 @@ function Transcode_Quake2( src_map, out_file )
     -- write faces
     local min,max = math.min,math.max
     local _faces = OpenLump( LUMP_FACES, true )
-    local mask = bit.bor(SURF_WARP, SURF_SKY)
+    local mask = bit.bor(quake2.SURF_WARP, quake2.SURF_SKY)
     for k,v in ipairs( src_map.faces ) do
 
         local ti = src_map.texinfo[v.tex_info+1]
@@ -338,7 +367,7 @@ function Transcode_Quake2( src_map, out_file )
     local _leafs = OpenLump( LUMP_LEAFS, true )
     for k,v in ipairs( src_map.leafs ) do
 
-        _leafs:WriteULong(v.contents)
+        _leafs:WriteULong(remapContents(v.contents))
         _leafs:WriteUShort(v.cluster)
 
         -- area:9 flags:7
@@ -393,6 +422,9 @@ function Transcode_Quake2( src_map, out_file )
             end
         end
 
+        local head = v.head
+        if head < 0 then head = -head end -- don't know why this happens vOv
+
         _models:WriteFloat(min[1])
         _models:WriteFloat(min[2])
         _models:WriteFloat(min[3])
@@ -402,7 +434,7 @@ function Transcode_Quake2( src_map, out_file )
         _models:WriteFloat(v.origin.x)
         _models:WriteFloat(v.origin.y)
         _models:WriteFloat(v.origin.z)
-        _models:WriteLong(v.head)
+        _models:WriteLong(head)
         _models:WriteLong(v.first_face)
         _models:WriteLong(v.num_faces)
 
@@ -415,7 +447,7 @@ function Transcode_Quake2( src_map, out_file )
 
         _brushes:WriteULong(v.first_brushside)
         _brushes:WriteULong(v.num_brushsides)
-        _brushes:WriteULong(v.contents)
+        _brushes:WriteULong(remapContents(v.contents))
 
     end
     _brushes:Close()
@@ -438,11 +470,6 @@ function Transcode_Quake2( src_map, out_file )
     _occlusion:WriteULong(0)
     _occlusion:WriteULong(0)
     _occlusion:Close()
-
-    -- write pakfile
-    local _pakfile = OpenLump( LUMP_PAKFILE, true )
-    CopyFromTemplate( LUMP_PAKFILE, _pakfile )
-    _pakfile:Close()
 
     -- write gamelump
     --local _gamelump = OpenLump( LUMP_GAME_LUMP, true )
@@ -478,20 +505,15 @@ function Transcode_Quake2( src_map, out_file )
     CopyFromTemplate( LUMP_PHYSCOLLIDE, _physcollide )
     _physcollide:Close()
 
-    -- write texdatastring
-    local _texdatastring = OpenLump( LUMP_TEXDATA_STRING_DATA, true )
-    CopyFromTemplate( LUMP_TEXDATA_STRING_DATA, _texdatastring )
-    _texdatastring:Close()
-
-    -- write texdatatable
-    local _texdatatable = OpenLump( LUMP_TEXDATA_STRING_TABLE, true )
-    CopyFromTemplate( LUMP_TEXDATA_STRING_TABLE, _texdatatable )
-    _texdatatable:Close()
-
     -- write texinfo
     -- these are the only surface flags in common between quake2 and source
-    local flagmask = bit.bor(SURF_SKY, SURF_WARP, SURF_NODRAW)
+    local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_WARP, quake2.SURF_NODRAW)
     local _texinfo = OpenLump( LUMP_TEXINFO, true )
+
+    local __texdata_idx = {}
+    local __texdata_table = {}
+    local __texdata_num = 0
+
     for k,t in ipairs( src_map.texinfo ) do
 
         -- emit as lightmap vecs as well
@@ -515,16 +537,105 @@ function Transcode_Quake2( src_map, out_file )
 
         local masked = bit.band(t.flags, flagmask)
 
+        if not __texdata_idx[t.name] then
+            __texdata_idx[t.name] = __texdata_num
+            __texdata_table[#__texdata_table+1] = { 
+                name = string.lower(t.name), 
+                idx = __texdata_num 
+            }
+            __texdata_num = __texdata_num + 1
+        end
+
+        local index = __texdata_idx[t.name]
+
         _texinfo:WriteULong( masked )
-        _texinfo:WriteULong( 0 ) --texdata to 0
+        _texinfo:WriteULong( index ) --texdata to 0
+
+        --print(t.name)
 
     end
     _texinfo:Close()
 
     -- write texdata
     local _texdata = OpenLump( LUMP_TEXDATA, true )
-    CopyFromTemplate( LUMP_TEXDATA, _texdata )
+    for _,v in ipairs(__texdata_table) do
+        local info = quake2.WAL_Info( "textures/" .. v.name .. ".wal" )
+        _texdata:WriteFloat( 0 ) -- reflectivity
+        _texdata:WriteFloat( 0 )
+        _texdata:WriteFloat( 0 )
+        _texdata:WriteLong( v.idx ) -- string table
+        _texdata:WriteLong( info.width )
+        _texdata:WriteLong( info.height )
+        _texdata:WriteLong( info.width )
+        _texdata:WriteLong( info.height )
+    end
     _texdata:Close()
+
+    -- write texdatastring
+    local _texdatastring = OpenLump( LUMP_TEXDATA_STRING_DATA, true )
+    for _,v in ipairs(__texdata_table) do
+        v.offset = _texdatastring:Tell()
+        _texdatastring:Write( "QUAKE2/" .. string.upper( v.name ) )
+        _texdatastring:WriteByte( 0 )
+    end
+    _texdatastring:Close()
+
+    -- write texdatatable
+    local _texdatatable = OpenLump( LUMP_TEXDATA_STRING_TABLE, true )
+    for _,v in ipairs(__texdata_table) do
+        _texdatatable:WriteULong( v.offset )
+    end
+    _texdatatable:Close()
+
+    -- write pakfile
+    local pak = PakFile()
+    for _,v in ipairs(__texdata_table) do
+        local vtf = ConvertWAL("textures/" .. v.name .. ".wal")
+        if vtf then
+            pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf")
+
+            if string.find(v.name, "water") or 
+               string.find(v.name, "lava") or 
+               string.find(v.name, "slime") then
+
+                pak:AddData([[
+"Water"
+{
+	"$basetexture" "quake2/]] .. v.name .. [["
+	"%compilewater" 1
+	"$watertimefreq1" 0.50
+	"$watertimefreq2" 0.62
+	"$waterwaveheight" 0.25
+	"$waterwavelength" 256
+	"$waterdepth" 64
+	"$waterspecularmin" 0.40
+	"$waterspecularmax" 0.75
+	"$watercolor" "[ 0.10 0.13 0.14 ]"
+	"$watermurkiness" 0.85
+	"$waterbasefactor" 0.20
+	"$waterbasemovementdist" 0.01
+	"$waterbasemovementfreq" 20
+	"$surfaceprop" "water"
+}]], "materials/quake2/" .. v.name .. ".vmt")
+
+
+            else
+
+                pak:AddData([[
+LightMappedGeneric
+{
+    "$basetexture" "quake2/]] .. v.name .. [["
+}
+]], "materials/quake2/" .. v.name .. ".vmt")
+
+            end
+        end
+    end
+
+
+    local _pakfile = OpenLump( LUMP_PAKFILE, true )
+    pak:WriteToStream(_pakfile)
+    _pakfile:Close()
 
     -- write areas
     local _areas = OpenLump( LUMP_AREAS, true )

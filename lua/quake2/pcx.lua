@@ -151,6 +151,9 @@ function PCX_Load( path, pal )
 	local data = stream:Read( remain )
 
 	if pal then
+		local function boost(x)
+			return math.ceil(math.min(255, x * 2))
+		end
 		print("LOAD PALETTE")
 		local palette = {}
 		local off = #data-(767)
@@ -159,6 +162,7 @@ function PCX_Load( path, pal )
 			local r = tobyte(data[off+p])
 			local g = tobyte(data[off+p+1])
 			local b = tobyte(data[off+p+2])
+			r,g,b = boost(r), boost(g), boost(b)
 			local a = (i == 255 and 0 or 0xFF)
 			palette[#palette+1] = util.PackPix(r,g,b,a)
 		end

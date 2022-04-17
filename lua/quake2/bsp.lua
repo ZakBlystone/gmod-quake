@@ -1,13 +1,39 @@
 module("quake2", package.seeall)
 
-SURF_LIGHT = 0x1    --value will hold the light strength
-SURF_SLICK = 0x2    --effects game physics
-SURF_SKY = 0x4      --don't draw, but add to skybox
-SURF_WARP = 0x8     --turbulent water warp
+SURF_LIGHT = 0x1       --value will hold the light strength
+SURF_SLICK = 0x2       --effects game physics
+SURF_SKY = 0x4         --don't draw, but add to skybox
+SURF_WARP = 0x8        --turbulent water warp
 SURF_TRANS33 = 0x10
 SURF_TRANS66 = 0x20
-SURF_FLOWING = 0x40 --scroll towards angle
-SURF_NODRAW = 0x80  --don't bother referencing the texture
+SURF_FLOWING = 0x40    --scroll towards angle
+SURF_NODRAW = 0x80     --don't bother referencing the texture
+
+CONTENTS_SOLID = 0x1
+CONTENTS_WINDOW = 0x2
+CONTENTS_AUX = 0x4
+CONTENTS_LAVA = 0x8    --source doesn't have lava, use slime
+CONTENTS_SLIME = 0x10
+CONTENTS_WATER = 0x20
+CONTENTS_MIST = 0x40   --source calls this BLOCKLOS
+LAST_VISIBLE_CONTENTS = 0x40
+
+CONTENTS_AREAPORTAL = 0x8000
+CONTENTS_PLAYERCLIP = 0x10000
+CONTENTS_MONSTERCLIP = 0x20000
+
+CONTENTS_CURRENT_0 = 0x40000
+CONTENTS_CURRENT_90 = 0x80000
+CONTENTS_CURRENT_180 = 0x100000
+CONTENTS_CURRENT_270 = 0x200000
+CONTENTS_CURRENT_UP = 0x400000
+CONTENTS_CURRENT_DOWN = 0x800000
+CONTENTS_ORIGIN = 0x1000000
+CONTENTS_MONSTER = 0x2000000
+CONTENTS_DEADMONSTER = 0x4000000
+CONTENTS_DETAIL = 0x8000000
+CONTENTS_TRANSLUCENT = 0x10000000
+CONTENTS_LADDER = 0x20000000
 
 ----------------
 -- BSP LOADER --
