@@ -44,6 +44,7 @@ local can_convert = {
 	[LUMP_LEAFS] = true,
 	[LUMP_FACEIDS] = true,
 	[LUMP_FACES] = true,
+    [LUMP_LIGHTING] = true,
 	[LUMP_OCCLUSION] = true,
 	[LUMP_MODELS] = true,
 	[LUMP_BRUSHES] = true,
@@ -271,14 +272,15 @@ function Transcode_Quake2( src_map, out_file )
     -- write faces
     local min,max = math.min,math.max
     local _faces = OpenLump( LUMP_FACES, true )
-    local lm_offs = {}
+    local mask = bit.bor(SURF_WARP, SURF_SKY)
     for k,v in ipairs( src_map.faces ) do
 
+        local ti = src_map.texinfo[v.tex_info+1]
         local minu, minv = 9999,9999
         local maxu, maxv = -9999,-9999
 
-        for j=v.first_edge+1, v.first_edge+v.num_edges-1 do
-            local e = src_map.faceedges[j+1]
+        for j=v.first_edge+1, v.first_edge+v.num_edges do
+            local e = src_map.faceedges[j]
             local edge = e > 0 and src_map.edges[e+1][1] or src_map.edges[-e+1][2]
             local v0 = src_map.verts[edge+1]
             local tu, tv = tex(v, v0)
@@ -294,9 +296,11 @@ function Transcode_Quake2( src_map, out_file )
         lw = math.min(lw, 16)
         lh = math.min(lh, 16)
 
-        lm_offs[v.tex_info+1] = {
-            lminu, lminv
-        }
+        -- zero-pixel lightmap for sky
+        if bit.band(ti.flags, mask) ~= 0 then
+            lw = 0
+            lh = 0
+        end
 
         _faces:WriteUShort(v.plane_side == 0 and v.plane or v.plane+1)
         _faces:WriteByte(v.plane_side)
@@ -485,10 +489,10 @@ function Transcode_Quake2( src_map, out_file )
     _texdatatable:Close()
 
     -- write texinfo
+    -- these are the only surface flags in common between quake2 and source
+    local flagmask = bit.bor(SURF_SKY, SURF_WARP, SURF_NODRAW)
     local _texinfo = OpenLump( LUMP_TEXINFO, true )
     for k,t in ipairs( src_map.texinfo ) do
-
-        local u,v = unpack(lm_offs[k] or {0,0})
 
         -- emit as lightmap vecs as well
         _texinfo:WriteFloat( t.u_axis[1] )
@@ -503,14 +507,16 @@ function Transcode_Quake2( src_map, out_file )
         _texinfo:WriteFloat( t.u_axis[1] / 16 )
         _texinfo:WriteFloat( t.u_axis[2] / 16 )
         _texinfo:WriteFloat( t.u_axis[3] / 16 )
-        _texinfo:WriteFloat( (t.u_offset) / 16 + 0.5 )
+        _texinfo:WriteFloat( t.u_offset / 16 )
         _texinfo:WriteFloat( t.v_axis[1] / 16 )
         _texinfo:WriteFloat( t.v_axis[2] / 16 )
         _texinfo:WriteFloat( t.v_axis[3] / 16 )
-        _texinfo:WriteFloat( (t.v_offset) / 16 + 0.5 )
+        _texinfo:WriteFloat( t.v_offset / 16 )
 
-        _texinfo:WriteULong(0) --flags to 0
-        _texinfo:WriteULong(0) --texdata to 0
+        local masked = bit.band(t.flags, flagmask)
+
+        _texinfo:WriteULong( masked )
+        _texinfo:WriteULong( 0 ) --texdata to 0
 
     end
     _texinfo:Close()
@@ -536,11 +542,7 @@ function Transcode_Quake2( src_map, out_file )
     local lm = src_map.lightmaps
     for i=1, #lm, 3 do
         local r,g,b = tobyte(lm, i, i+2)
-        --_lighting:Write( tochar(r,g,b,0) )
-        _lighting:WriteByte(r)
-        _lighting:WriteByte(g)
-        _lighting:WriteByte(b)
-        _lighting:WriteByte(0)
+        _lighting:Write( tochar(r,g,b,1) )
     end
     _lighting:Close()
 

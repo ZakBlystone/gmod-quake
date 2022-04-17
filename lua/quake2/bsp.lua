@@ -1,5 +1,14 @@
 module("quake2", package.seeall)
 
+SURF_LIGHT = 0x1    --value will hold the light strength
+SURF_SLICK = 0x2    --effects game physics
+SURF_SKY = 0x4      --don't draw, but add to skybox
+SURF_WARP = 0x8     --turbulent water warp
+SURF_TRANS33 = 0x10
+SURF_TRANS66 = 0x20
+SURF_FLOWING = 0x40 --scroll towards angle
+SURF_NODRAW = 0x80  --don't bother referencing the texture
+
 ----------------
 -- BSP LOADER --
 ----------------
