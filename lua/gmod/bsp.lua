@@ -346,6 +346,13 @@ BSP.DispTri_t = Struct({
 	UINT16.tags,
 })
 
+EMIT_SURFACE = 0     -- 90 degree spotlight
+EMIT_POINT = 1       -- simple point light source
+EMIT_SPOTLIGHT = 2   -- spotlight with penumbra
+EMIT_SKYLIGHT = 3    -- directional light with no falloff (surface must trace to SKY texture)
+EMIT_QUAKELIGHT = 4  -- linear falloff, non-lambertian
+EMIT_SKYAMBIENT = 5  -- spherical light source with no falloff (surface must trace to SKY texture)
+
 BSP.WorldLight_t = Struct({
 	VECTOR.origin,
 	VECTOR.intensity,

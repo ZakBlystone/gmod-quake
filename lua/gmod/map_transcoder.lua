@@ -678,6 +678,94 @@ LightMappedGeneric
     }
     ]]
 
+    local current = nil
+    local lines = string.Explode("\n", src_map.entities)
+    local entities = {}
+    for _,v in ipairs(lines) do
+        if v[1] == "{" then current = {}
+        elseif v[1] == "}" then entities[#entities+1] = current current = nil
+        else
+            local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
+            if k and v then
+                current[k] = v
+            end
+        end
+    end
+
+    local world_lights = {}
+
+    local function find_leaf( pos, id )
+        if id >= 0 then -- node
+            local node = src_map.nodes[ id + 1 ]
+            local plane = src_map.planes[ node.plane + 1]
+
+            local d = plane.normal:Dot( pos ) - plane.distance
+            if d > 0 then
+                return find_leaf( pos, node.front )
+            else
+                return find_leaf( pos, node.back )
+            end
+        else
+            local leaf = src_map.leafs[ -(id+1)+1 ]
+            return leaf
+        end
+    end
+
+    local function get_cluster( pos )
+        local leaf = find_leaf( pos, src_map.models[1].head )
+        if leaf then return leaf.cluster end
+        error("Position not inside leaf")
+    end
+
+    for _,v in ipairs(entities) do
+        if v.classname == "light" then
+            if v.light == nil then
+                print("INVALID LIGHT")
+                continue
+            else
+                v.light = v.light:match("%d+")
+            end
+            print(tostring(v.light) .. " : " .. tostring(Vector(v.origin)) .. " : " .. tostring(v._color))
+            local v_intensity = v._color and Vector(v._color) or Vector(1,1,1)
+            local v_origin = Vector(v.origin)
+            local _style = v.style and tonumber(v.style) or 0
+            world_lights[#world_lights+1] = {
+                intensity = (tonumber(v.light) * 1.5) * v_intensity,
+                origin = v_origin,
+                cluster = get_cluster( v_origin ),
+                style = _style,
+            }
+        end
+    end
+
+    local _worldlights = OpenLump( LUMP_WORLDLIGHTS, true )
+    for _,v in ipairs(world_lights) do
+        _worldlights:WriteFloat(v.origin.x)
+        _worldlights:WriteFloat(v.origin.y)
+        _worldlights:WriteFloat(v.origin.z)
+        _worldlights:WriteFloat(v.intensity.x)
+        _worldlights:WriteFloat(v.intensity.y)
+        _worldlights:WriteFloat(v.intensity.z)
+        _worldlights:WriteFloat(0) --normal
+        _worldlights:WriteFloat(0)
+        _worldlights:WriteFloat(-1)
+        _worldlights:WriteLong(v.cluster)
+        _worldlights:WriteLong(gmod.EMIT_POINT)
+        _worldlights:WriteLong(v.style)
+
+        _worldlights:WriteFloat(0) --stopdot
+        _worldlights:WriteFloat(0) --stopdot2
+        _worldlights:WriteFloat(0) --exponent
+        _worldlights:WriteFloat(1600) --radius
+        _worldlights:WriteFloat(0) --constant_attn
+        _worldlights:WriteFloat(1) --linear_attn
+        _worldlights:WriteFloat(0) --quadratic_attn
+        _worldlights:WriteLong(0) --flags
+        _worldlights:WriteLong(0) --texinfo
+        _worldlights:WriteLong(0) --owner
+    end
+    _worldlights:Close()
+
     -- write entities
     local _entities = OpenLump( LUMP_ENTITIES, true )
     _entities:Write(entity_data)
