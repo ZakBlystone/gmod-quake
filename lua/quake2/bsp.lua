@@ -31,9 +31,43 @@ CONTENTS_CURRENT_DOWN = 0x800000
 CONTENTS_ORIGIN = 0x1000000
 CONTENTS_MONSTER = 0x2000000
 CONTENTS_DEADMONSTER = 0x4000000
-CONTENTS_DETAIL = 0x8000000
-CONTENTS_TRANSLUCENT = 0x10000000
-CONTENTS_LADDER = 0x20000000
+CONTENTS_DETAIL = 0x8000000 -- OK
+CONTENTS_TRANSLUCENT = 0x10000000 -- OK
+CONTENTS_LADDER = 0x20000000 -- OK
+
+CONTENTS_LIST = {}
+for k,v in pairs(quake2) do
+	if k:find("CONTENTS_") then
+		CONTENTS_LIST[v] = k
+	end
+end
+
+if SERVER then
+
+	local gmod_contents = {}
+	for k,v in pairs(_G) do
+		if k:find("CONTENTS_") then
+			gmod_contents[k] = v
+			gmod_contents[v] = k
+		end
+	end
+
+	for k,v in pairs(quake2) do
+		if k:find("CONTENTS_") then
+			if gmod_contents[k] then
+				if gmod_contents[k] == v then
+					MsgC(Color(80,255,80), k .. " == " .. gmod_contents[v] .. "\n")
+				else
+					MsgC(Color(255,80,80), k .. " != " .. gmod_contents[v] .. "\n")
+				end
+			end
+			if gmod_contents[v] and k ~= gmod_contents[v] then
+				MsgC(Color(255,180,80), k .. " == " .. gmod_contents[v] .. "\n")
+			end
+		end
+	end
+
+end
 
 ----------------
 -- BSP LOADER --
@@ -242,8 +276,6 @@ function BSP_Load(path, raw)
 	local _areaportals = structs(LUMP_AREAPORTALS, BSP.AreaPortal)
 	local _areas = structs(LUMP_AREAS, BSP.Area)
 
-	stream:Close()
-
 	local out = {}
 	out.planes = _planes
 	out.verts = _verts
@@ -265,6 +297,12 @@ function BSP_Load(path, raw)
 	out.bitofs = _bitofs
 	out.vis_data = _visbuff
 	out.entities = _entities
+
+	if raw then
+		out.visdata = stream:Read( lseek(LUMP_VISIBILITY) )
+	end
+
+	stream:Close()
 
 	if raw then return out end
 

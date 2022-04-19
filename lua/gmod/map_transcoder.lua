@@ -124,11 +124,38 @@ end
 
 function Transcode_Quake2( src_map, out_file )
 
+    local function dumpContents(contents)
+        for i=0, 31 do
+            local v = bit.lshift(1, i)
+            if bit.band(contents, v) == v then
+                local entry = quake2.CONTENTS_LIST[v]
+                if entry then
+                    print(" -" .. entry .. " (" .. v .. ")")
+                else
+                    print(" -UNKNOWN (" .. v .. ")")
+                end
+            end
+        end
+    end
+
     local function remapContents(contents)
 
         if bit.band(contents, quake2.CONTENTS_LAVA) ~= 0 then
             contents = bit.band(contents, bit.bnot(quake2.CONTENTS_LAVA))
+            --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
             contents = bit.bor(contents, CONTENTS_SLIME)
+            print("REMAPPED CONTENTS FOR LAVA: " .. contents)
+            --contents = CONTENTS_SLIME
+            dumpContents(contents)
+        end
+
+        -- trying something here
+        if bit.band(contents, quake2.CONTENTS_WATER) ~= 0 then
+            --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_WATER))
+            --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
+            print("REMAPPED CONTENTS FOR WATER: " .. contents)
+            --contents = CONTENTS_SLIME
+            dumpContents(contents)
         end
 
         return contents
@@ -301,7 +328,7 @@ function Transcode_Quake2( src_map, out_file )
     -- write faces
     local min,max = math.min,math.max
     local _faces = OpenLump( LUMP_FACES, true )
-    local mask = bit.bor(quake2.SURF_WARP, quake2.SURF_SKY)
+    local mask = quake2.SURF_SKY
     for k,v in ipairs( src_map.faces ) do
 
         local ti = src_map.texinfo[v.tex_info+1]
@@ -441,13 +468,32 @@ function Transcode_Quake2( src_map, out_file )
     end
     _models:Close()
 
+    local __texinfo_waterlist = {}
+    local __texinfo_lavalist = {}
+
     -- write brushes
+    local _watermask = quake2.CONTENTS_WATER + quake2.CONTENTS_SLIME
+    local _lavamask = quake2.CONTENTS_LAVA
     local _brushes = OpenLump( LUMP_BRUSHES, true )
     for _,v in ipairs( src_map.brushes ) do
 
         _brushes:WriteULong(v.first_brushside)
         _brushes:WriteULong(v.num_brushsides)
         _brushes:WriteULong(remapContents(v.contents))
+
+        if bit.band(v.contents, _watermask) ~= 0 then
+            for i=v.first_brushside, v.first_brushside+v.num_brushsides-1 do
+                local side = src_map.brushsides[i+1]
+                __texinfo_waterlist[side.texinfo+1] = 1
+            end
+        end
+
+        if bit.band(v.contents, _lavamask) ~= 0 then
+            for i=v.first_brushside, v.first_brushside+v.num_brushsides-1 do
+                local side = src_map.brushsides[i+1]
+                __texinfo_lavalist[side.texinfo+1] = 1
+            end
+        end
 
     end
     _brushes:Close()
@@ -457,7 +503,7 @@ function Transcode_Quake2( src_map, out_file )
     for _,v in ipairs( src_map.brushsides ) do
 
         _brushsides:WriteUShort(v.plane)
-        _brushsides:WriteShort(0) -- v.texinfo
+        _brushsides:WriteShort(v.texinfo)
         _brushsides:WriteShort(0) -- dispinfo = 0
         _brushsides:WriteShort(0) -- bevel = 0
 
@@ -507,7 +553,7 @@ function Transcode_Quake2( src_map, out_file )
 
     -- write texinfo
     -- these are the only surface flags in common between quake2 and source
-    local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_WARP, quake2.SURF_NODRAW)
+    local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_NODRAW, quake2.SURF_TRANS33)
     local _texinfo = OpenLump( LUMP_TEXINFO, true )
 
     local __texdata_idx = {}
@@ -541,7 +587,11 @@ function Transcode_Quake2( src_map, out_file )
             __texdata_idx[t.name] = __texdata_num
             __texdata_table[#__texdata_table+1] = { 
                 name = string.lower(t.name), 
-                idx = __texdata_num 
+                idx = __texdata_num,
+                is_water = __texinfo_waterlist[k],
+                is_lava = __texinfo_lavalist[k],
+                is_translucent33 = bit.band(t.flags, quake2.SURF_TRANS33) ~= 0,
+                is_translucent66 = bit.band(t.flags, quake2.SURF_TRANS66) ~= 0,
             }
             __texdata_num = __texdata_num + 1
         end
@@ -594,30 +644,39 @@ function Transcode_Quake2( src_map, out_file )
         if vtf then
             pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf")
 
-            if string.find(v.name, "water") or 
-               string.find(v.name, "lava") or 
-               string.find(v.name, "slime") then
+            -- TODO: Material builder
+            if v.is_water then
+
+                print("WRITE WATER FOR: " .. v.name)
 
                 pak:AddData([[
-"Water"
+"UnLitGeneric"
 {
 	"$basetexture" "quake2/]] .. v.name .. [["
-	"%compilewater" 1
-	"$watertimefreq1" 0.50
-	"$watertimefreq2" 0.62
-	"$waterwaveheight" 0.25
-	"$waterwavelength" 256
-	"$waterdepth" 64
-	"$waterspecularmin" 0.40
-	"$waterspecularmax" 0.75
-	"$watercolor" "[ 0.10 0.13 0.14 ]"
-	"$watermurkiness" 0.85
-	"$waterbasefactor" 0.20
-	"$waterbasemovementdist" 0.01
-	"$waterbasemovementfreq" 20
+    "$translucent" 1
+    "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
 	"$surfaceprop" "water"
 }]], "materials/quake2/" .. v.name .. ".vmt")
 
+            elseif v.is_lava then
+
+                pak:AddData([[
+"UnLitGeneric"
+{
+	"$basetexture" "quake2/]] .. v.name .. [["
+	"$surfaceprop" "water"
+}]], "materials/quake2/" .. v.name .. ".vmt")
+
+            elseif v.is_translucent33 or v.is_translucent66 then
+
+                pak:AddData([[
+LightMappedGeneric
+{
+    "$basetexture" "quake2/]] .. v.name .. [["
+    "$translucent" 1
+    "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
+}
+]], "materials/quake2/" .. v.name .. ".vmt")
 
             else
 
@@ -693,28 +752,19 @@ LightMappedGeneric
     end
 
     local world_lights = {}
-
     local function find_leaf( pos, id )
         if id >= 0 then -- node
             local node = src_map.nodes[ id + 1 ]
             local plane = src_map.planes[ node.plane + 1]
-
             local d = plane.normal:Dot( pos ) - plane.distance
-            if d > 0 then
-                return find_leaf( pos, node.front )
-            else
-                return find_leaf( pos, node.back )
-            end
-        else
-            local leaf = src_map.leafs[ -(id+1)+1 ]
-            return leaf
+            return find_leaf( pos, d > 0 and node.front or node.back )
         end
+        return src_map.leafs[ -(id+1)+1 ] -- leaf
     end
 
-    local function get_cluster( pos )
+    local function find_cluster( pos )
         local leaf = find_leaf( pos, src_map.models[1].head )
-        if leaf then return leaf.cluster end
-        error("Position not inside leaf")
+        return leaf and leaf.cluster or -1
     end
 
     for _,v in ipairs(entities) do
@@ -732,7 +782,7 @@ LightMappedGeneric
             world_lights[#world_lights+1] = {
                 intensity = (tonumber(v.light) * 1.5) * v_intensity,
                 origin = v_origin,
-                cluster = get_cluster( v_origin ),
+                cluster = find_cluster( v_origin ),
                 style = _style,
             }
         end
@@ -756,7 +806,7 @@ LightMappedGeneric
         _worldlights:WriteFloat(0) --stopdot
         _worldlights:WriteFloat(0) --stopdot2
         _worldlights:WriteFloat(0) --exponent
-        _worldlights:WriteFloat(1600) --radius
+        _worldlights:WriteFloat(1000) --radius
         _worldlights:WriteFloat(0) --constant_attn
         _worldlights:WriteFloat(1) --linear_attn
         _worldlights:WriteFloat(0) --quadratic_attn
@@ -776,6 +826,10 @@ LightMappedGeneric
         MsgC( written[k] and Color(100,255,100) or Color(255,100,100), BSP.LumpNames[k+1] .. "\n" )
 
     end
+
+    local _vis = OpenLump( LUMP_VISIBILITY, true )
+    _vis:Write( src_map.visdata )
+    _vis:Close()
 
     template:Close()
 

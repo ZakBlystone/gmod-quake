@@ -62,6 +62,13 @@ LUMP_FACES_HDR					= 58
 LUMP_MAP_FLAGS				  = 59
 LUMP_OVERLAY_FADES				= 60
 
+CONTENTS_LIST = {}
+for k,v in pairs(_G) do
+	if k:find("CONTENTS_") then
+		CONTENTS_LIST[v] = k
+	end
+end
+
 BSP = {}
 BSP.LumpNames = {
 	"ENTITIES",

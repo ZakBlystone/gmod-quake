@@ -187,3 +187,17 @@ function AtlasPacker(w, h)
     end
 
 end
+
+function DumpFlags(flags, list)
+    for i=0, 31 do
+        local v = bit.lshift(1, i)
+        if bit.band(flags, v) == v then
+            local entry = list[v]
+            if entry then
+                print(" -" .. entry .. " (" .. v .. ")")
+            else
+                print(" -UNKNOWN (" .. v .. ")")
+            end
+        end
+    end
+end
