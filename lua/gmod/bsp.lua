@@ -1,5 +1,19 @@
 module("gmod", package.seeall)
 
+function Plane(x,y,z,dist)
+
+	local p = nil
+	if isvector(x) then
+		p = { normal = Vector(x), dist = y or 0, type = z }
+	else
+		p = { normal = Vector(x,y,z), dist = dist }
+	end
+
+	p.back = { normal = p.normal * -1, dist = -p.dist, back = p, type = p.type }
+	return p
+
+end
+
 LUMP_ENTITIES					= 0
 LUMP_PLANES						= 1
 LUMP_TEXDATA					= 2
@@ -629,9 +643,9 @@ BSP.PhysModelHeader_t = Struct({
 local function Chunk( lumpid, size, f, ... )
 
 	local name = BSP.LumpNames[lumpid+1]
-	wt_task.Yield("chunk", name, size)
+	--wt_task.Yield("chunk", name, size)
 	local out = f(...)
-	wt_task.Yield("chunkdone", name, size, out)
+	--wt_task.Yield("chunkdone", name, size, out)
 	return out
 
 end
@@ -647,12 +661,12 @@ local function ReadLumpStruct( f, lump, struct, lumpid )
 	if size > chunked then
 
 		local name = BSP.LumpNames[lumpid+1]
-		wt_task.Yield("chunk", name, size)
+		--wt_task.Yield("chunk", name, size)
 
 		local t = {}
 		local num = size
 		while num > 0 do
-			wt_task.Yield("progress", (size-num) / size, size)
+			--wt_task.Yield("progress", (size-num) / size, size)
 			local toload = math.min(num, chunked)
 			local loaded = struct[ toload ].read(f)
 			for _,v in ipairs(loaded) do
@@ -661,7 +675,7 @@ local function ReadLumpStruct( f, lump, struct, lumpid )
 			num = num - toload
 		end
 
-		wt_task.Yield("chunkdone", name, size, t)
+		--wt_task.Yield("chunkdone", name, size, t)
 
 		return t
 
@@ -837,7 +851,7 @@ BSP.Readers[LUMP_TEXDATA_STRING_DATA] = function( f, header )
 				str = str .. ch
 			end
 			i = i + 1
-			if i % 4000 == 1 then wt_task.Yield("progress", 0) end
+			--if i % 4000 == 1 then wt_task.Yield("progress", 0) end
 		end
 		return names
 

@@ -75,6 +75,7 @@ assert( PHY.IVPCompactTriangle_t.sizeof == 16 )
 
 	IVP_SurfaceBuilder_Ledge_Soup: takes a set of ledges (convexes) and 
 	builds an IVPCompactSurface_t
+
 	(rec_spheres is only set when the build_root_convex_hull option is selected)
 	- ledges_to_boxes_and_spheres: creates IVV_Spheres for each ledge
 	- cluster_spheres_topdown_mediancut_recursively: builds BVH from IVV_Spheres
@@ -84,8 +85,15 @@ assert( PHY.IVPCompactTriangle_t.sizeof == 16 )
 	  computes rotational inertia, center of mass, radius, deviation, etc.
 
 
-	IVP_SurfaceBuilder_Pointsoup: takes a list of points and builds an-
-	IVPCompactLedge_t
+	IVP_SurfaceBuilder_Pointsoup: takes a list of points and builds a mesh
+	calls IVP_SurfaceBuilder_Polygon_Convex with mesh triangles
+
+	IVP_SurfaceBuilder_Polygon_Convex: takes a list of PLAIN triangles and
+	builds an IVP_Compact_Ledge, calls IVP_Compact_Ledge_Generator to
+	create the compact ledge
+
+	IVP_Compact_Ledge_Generator: takes a list of IVP_Triangles and builds
+	an IVP_Compact_Ledge
 ]]
 
 --[[
@@ -181,6 +189,8 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 			ledge.triangles = {}
 			ledge.points = {}
 			ledge.edge_lookup = {}
+
+			print(ledge.n_triangles .. " TRIANGLES")
 
 			assert(ledge.is_compact_flag, 
 			"Ledges are expected to be compact")
@@ -371,7 +381,7 @@ function DrawVCollide( vcollide )
 		local c = ColorRand()
 		 
 		local ok = true
-		--[[mesh.Begin( MATERIAL_TRIANGLES, #ledge.triangles )
+		mesh.Begin( MATERIAL_TRIANGLES, #ledge.triangles )
 
 		local b,e = pcall( function()
 
@@ -403,9 +413,8 @@ function DrawVCollide( vcollide )
 
 		mesh.End()
 		if not b then print(e) end
-		]]
 
-		if ok then num_ledges = num_ledges + 1 end
+		--[[if ok then num_ledges = num_ledges + 1 end
 
 		local n = 1 + math.floor(CurTime()) % (#ledge.triangles-1)
 		for k, tri in ipairs(ledge.triangles) do
@@ -419,7 +428,7 @@ function DrawVCollide( vcollide )
 			
 			debugoverlay.Text(p, tostring(k), 0.1)
 
-		end
+		end]]
 
 	end
 

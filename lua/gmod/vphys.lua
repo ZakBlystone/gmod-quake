@@ -171,7 +171,7 @@ end
 
 if CLIENT then
 
-    if true then return end
+    --if true then return end
 
     local box = {
         Plane( Vector(0,0,1), 10 ),
@@ -184,20 +184,24 @@ if CLIENT then
 
     points = ConvexFromPlanes( box, 0.01 )
 
-    local wpoints = {}
+    --[[local wpoints = {}
     for _,v in ipairs(points) do
         wpoints[#wpoints+1] = Pos2HL(v)
-    end
+    end]]
 
-    local qh = quickHull.new(wpoints)
+    local qh = quickHull.new(points)
     qh:build()
     local tris = qh:collectFaces( false )
+
+    PrintTable(tris)
 
     for _,v in ipairs(points) do
         --print(v)
     end
 
-    hook.Add("PostDrawOpaqueRenderables", "vphys_test", function()
+    gmod.BuildSurfaceConvex( tris, points )
+
+    --[[hook.Add("PostDrawOpaqueRenderables", "vphys_test", function()
     
         render.SetColorMaterial()
 
@@ -237,6 +241,6 @@ if CLIENT then
             render.DrawLine(c, c+Vector(0,0,5), Color(255,100,100))
         end
     
-    end)
+    end)]]
 
 end
