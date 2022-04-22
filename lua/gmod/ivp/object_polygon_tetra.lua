@@ -24,6 +24,12 @@ function meta:CalcHesse(p0, p1, p2)
 
 end
 
+function meta:Dot(other)
+    if other.normal then
+        return self.normal:Dot(other.normal)
+    end
+end
+
 function meta:Normalize()
 
     local len = self.normal:Length()
@@ -70,6 +76,45 @@ function meta:Init( template )
     return self
 end
 
+function meta:InsertPierceInfo()
+
+    local max_scal_val = -0.000001
+
+    -- might not need to do this clear pass
+    local tri = self.first_triangle
+    while tri ~= nil do
+        tri.pierced = nil
+        tri = tri.next
+    end
+
+    tri = self.first_triangle
+    while tri ~= nil do
+        if tri.is_hidden then continue end
+        if tri.pierced ~= nil then continue end
+
+        local min_scal_val = max_scal_val
+        local found_tri = nil
+        local tri2 = self.first_triangle
+        while tri2 ~= nil do
+            if tri2.is_hidden then continue end
+            local scal_val = tri.hesse:Dot( tri2.hesse )
+            if scal_val < min_scal_val then
+                min_scal_val = scal_val
+                found_tri = tri2
+            end
+
+            tri2 = tri2.next
+        end
+
+        assert(found_tri ~= nil)
+        tri.pierced = found_tri
+        found_tri.pierced = tri
+
+        tri = tri.next
+    end
+
+end
+
 function meta:MakeTriangles()
 
     local edge_hash = {}
@@ -98,7 +143,7 @@ function meta:MakeTriangles()
         td_sur:CalcLineRepresentation()
         td_sur:CalcTriangleRepresentation()
 
-        local td_tri = td_sur.triangles.first
+        local td_tri = td_sur.first_triangle
         while td_tri ~= nil do
             local p0 = self.points[ td_tri.point_nums[3] ]
             local p1 = self.points[ td_tri.point_nums[2] ]
