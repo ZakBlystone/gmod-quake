@@ -105,6 +105,86 @@ Memory Layout:
  - Nodes
 ]]
 
+function LoadCompactLedge( f, ptr, load_points )
+
+	local ledge = PHY.IVPCompactLedge_t.read(f)
+	ledge.has_children_flag = band( ledge.data, 0x00000003 ) ~= 0
+	ledge.is_compact_flag = rshift( band( ledge.data, 0x0000000C ), 2 ) ~= 0
+	ledge.size = rshift( band( ledge.data, 0xFFFFFF00 ), 8 ) * 16
+	ledge.num_points = (ledge.size / 16) - ledge.n_triangles - 1
+	ledge.triangles = {}
+	ledge.edge_lookup = {}
+
+	print("Size: " .. ledge.size)
+	print("Offset to points: " .. ledge.c_point_offset .. " | " .. ledge.num_points)
+
+	print(ledge.n_triangles .. " TRIANGLES")
+
+	assert(ledge.is_compact_flag, 
+	"Ledges are expected to be compact")
+
+	assert(not ledge.has_children_flag, 
+	"Ledges are expected to not have children")
+
+	f:Seek(ptr + PHY.IVPCompactLedge_t.sizeof)
+	--print("TRIS: " .. ledge.n_triangles, ledge.n_triangles * 3)
+	local tri_base = f:Tell()
+	for i=1, ledge.n_triangles do
+
+		local edge_base = f:Tell() - tri_base
+		local tri = PHY.IVPCompactTriangle_t.read(f)
+		tri.tri_index = band( tri.indices, 0x00000FFF )
+		tri.pierce_index = rshift( band( tri.indices, 0x00FFF000 ), 12 )
+		tri.material_index = rshift( band( tri.indices, 0x7F000000 ), 24 )
+		tri.is_virtual = band( tri.indices, 0x80000000 ) ~= 0
+		tri.indices = nil
+		--print("VIRTUAL: " .. tostring(tri.is_virtual))
+
+		assert(not tri.is_virtual,
+		"Triangles are expected to not be virtual")
+
+		for j=1, 3 do
+			local edge = tri.c_three_edges[j]
+			edge.addr = edge_base
+			edge.start = band( edge.indices, 0x0000FFFF )
+			edge.opposite = rshift( band( edge.indices, 0x7FFF0000 ), 16 )
+
+			if band( edge.opposite, 0x4000 ) ~= 0 then
+				edge.opposite = -(32768 - edge.opposite)
+			end
+			--print("EDGE: " .. edge.start .. " -> " .. edge.opposite)
+
+			edge.opposite = edge.addr + edge.opposite * PHY.IVPCompactEdge_t.sizeof
+
+			--print("\t", i, j, edge.opposite, edge.addr)
+
+			edge.is_virtual = band( edge.indices, 0x80000000 ) ~= 0
+			edge.indices = nil
+			edge_base = edge_base + PHY.IVPCompactEdge_t.sizeof
+			ledge.edge_lookup[edge.addr] = edge
+			
+		end
+
+		tri.edges, tri.c_three_edges = tri.c_three_edges, nil
+		ledge.triangles[#ledge.triangles+1] = tri
+
+	end
+
+	if load_points then
+		ledge.points = {}
+		f:Seek(ptr + ledge.c_point_offset)
+		for i=1, ledge.num_points do
+			local point = PHY.IVPCompactPolyPoint_t.read(f)
+			local v = Vector(point.x, point.y, point.z)
+			ledge.points[#ledge.points+1] = vphys.Pos2HL(v)
+			print(v)
+		end
+	end
+
+	return ledge
+
+end
+
 local function LoadPhysCollideCompactSurface( f, header, index )
 
 	local out_surface = {}
@@ -149,68 +229,9 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 
 		else
 
-			local ledge = PHY.IVPCompactLedge_t.read(f)
-			ledge.has_children_flag = band( ledge.data, 0x00000003 ) ~= 0
-			ledge.is_compact_flag = rshift( band( ledge.data, 0x0000000C ), 2 ) ~= 0
-			ledge.size = rshift( band( ledge.data, 0xFFFFFF00 ), 8 ) * 16
-			ledge.num_points = (ledge.size / 16) - ledge.n_triangles - 1
-			ledge.triangles = {}
-			ledge.points = {}
-			ledge.edge_lookup = {}
-
-			print(ledge.n_triangles .. " TRIANGLES")
-
-			assert(ledge.is_compact_flag, 
-			"Ledges are expected to be compact")
-
-			assert(not ledge.has_children_flag, 
-			"Ledges are expected to not have children")
-
+			local ledge = LoadCompactLedge(f, ptr)
 			num_ledges = num_ledges + 1
-
-			f:Seek(ptr + PHY.IVPCompactLedge_t.sizeof)
-			--print("TRIS: " .. ledge.n_triangles, ledge.n_triangles * 3)
-			local tri_base = f:Tell()
-			for i=1, ledge.n_triangles do
-
-				local edge_base = f:Tell() - tri_base
-				local tri = PHY.IVPCompactTriangle_t.read(f)
-				tri.tri_index = band( tri.indices, 0x00000FFF )
-				tri.pierce_index = rshift( band( tri.indices, 0x00FFF000 ), 12 )
-				tri.material_index = rshift( band( tri.indices, 0x7F000000 ), 24 )
-				tri.is_virtual = band( tri.indices, 0x10000000 ) ~= 0
-				tri.indices = nil
-
-				assert(not tri.is_virtual,
-				"Triangles are expected to not be virtual")
-
-				num_tris = num_tris + 1
-
-				for j=1, 3 do
-					local edge = tri.c_three_edges[j]
-					edge.addr = edge_base
-					edge.start = band( edge.indices, 0x0000FFFF )
-					edge.opposite = rshift( band( edge.indices, 0x7FFF0000 ), 16 )
-		
-					if band( edge.opposite, 0x4000 ) ~= 0 then
-						edge.opposite = -(32768 - edge.opposite)
-					end
-
-					edge.opposite = edge.addr + edge.opposite * PHY.IVPCompactEdge_t.sizeof
-
-					--print("\t", i, j, edge.opposite, edge.addr)
-		
-					edge.is_virtual = band( edge.indices, 0x10000000 ) ~= 0
-					edge.indices = nil
-					edge_base = edge_base + PHY.IVPCompactEdge_t.sizeof
-					ledge.edge_lookup[edge.addr] = edge
-				end
-
-				tri.edges, tri.c_three_edges = tri.c_three_edges, nil
-				ledge.triangles[#ledge.triangles+1] = tri
-
-			end
-
+			num_tris = num_tris + ledge.n_triangles
 			return ledge
 
 		end
@@ -292,7 +313,7 @@ end
 
 if SERVER then return end
 
-local vcollide_mat = CreateMaterial( "vcollide_test", "UnLitGeneric", {
+vcollide_mat = CreateMaterial( "vcollide_test", "UnLitGeneric", {
 	["$basetexture"] = "color/white",
 	["$model"] = 1,
 	["$translucent"] = 1,
@@ -300,6 +321,63 @@ local vcollide_mat = CreateMaterial( "vcollide_test", "UnLitGeneric", {
 	["$vertexcolor"] = 1,
 	["$vertexalpha"] = 1,
 })
+
+function DrawCompactLedge( ledge, points )
+
+	points = ledge.points or points
+	local c = ColorRand()
+	 
+	local ok = true
+	mesh.Begin( MATERIAL_TRIANGLES, #ledge.triangles )
+
+	local b,e = pcall( function()
+
+		for _, tri in ipairs(ledge.triangles) do
+
+			--c = HSVToColor( tri.material_index*30, 1, 1 )
+
+			for i=#tri.edges, 1, -1 do
+				
+				local p = points[tri.edges[i].start+1]
+				if p then
+
+					mesh.Position(p) 
+					mesh.Color(c.r,c.g,c.b,c.a) 
+					mesh.TexCoord( 0, 0, 1 ) 
+					mesh.AdvanceVertex()
+
+				else
+
+					ok = false
+
+				end
+
+			end
+		
+		end
+
+	end)
+
+	mesh.End()
+	if not b then print(e) end
+
+	--[[if ok then num_ledges = num_ledges + 1 end
+
+	local n = 1 + math.floor(CurTime()) % (#ledge.triangles-1)
+	for k, tri in ipairs(ledge.triangles) do
+
+		if k == n then DrawTri(ledge, tri) end
+		--break
+
+	end
+
+	for k, p in ipairs( points ) do
+		
+		debugoverlay.Text(p, tostring(k), 0.1)
+
+	end]]
+
+end
 
 function DrawVCollide( vcollide )
 
@@ -344,65 +422,9 @@ function DrawVCollide( vcollide )
 
 	end
 
-	local function DrawLedge( ledge )
-
-		local c = ColorRand()
-		 
-		local ok = true
-		mesh.Begin( MATERIAL_TRIANGLES, #ledge.triangles )
-
-		local b,e = pcall( function()
-
-			for _, tri in ipairs(ledge.triangles) do
-
-				--c = HSVToColor( tri.material_index*30, 1, 1 )
-
-				for i=#tri.edges, 1, -1 do
-					
-					local p = points[tri.edges[i].start+1]
-					if p then
-
-						mesh.Position(p) 
-						mesh.Color(c.r,c.g,c.b,c.a) 
-						mesh.TexCoord( 0, 0, 1 ) 
-						mesh.AdvanceVertex()
-
-					else
-
-						ok = false
-
-					end
-
-				end
-			
-			end
-
-		end)
-
-		mesh.End()
-		if not b then print(e) end
-
-		--[[if ok then num_ledges = num_ledges + 1 end
-
-		local n = 1 + math.floor(CurTime()) % (#ledge.triangles-1)
-		for k, tri in ipairs(ledge.triangles) do
-
-			if k == n then DrawTri(ledge, tri) end
-			--break
-
-		end
-
-		for k, p in ipairs( points ) do
-			
-			debugoverlay.Text(p, tostring(k), 0.1)
-
-		end]]
-
-	end
-
 	local function DrawNode( node )
 
-		if node.leaf then DrawLedge( node.leaf ) end
+		if node.leaf then DrawCompactLedge( node.leaf, points ) end
 		if node.left then DrawNode( node.left ) end
 		if node.right then DrawNode( node.right ) end
 

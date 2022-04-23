@@ -10,6 +10,10 @@ function meta:Init( template )
     return self
 end
 
+function meta:GetCompactLedge()
+    return self.compact_ledge
+end
+
 function meta:InitSurfaceManagerPolygon()
 
     self.tetras:MakeTriangles()
@@ -30,8 +34,10 @@ function meta:InitSurfaceManagerPolygon()
     end
 
     local gen = Compact_Ledge_Generator()
-    gen:Prepare( tri )
-    gen:Generate()
+    gen:Prepare( triangles )
+    
+    local c_ledge = gen:Generate()
+    self.compact_ledge = c_ledge
 
     return gen
 

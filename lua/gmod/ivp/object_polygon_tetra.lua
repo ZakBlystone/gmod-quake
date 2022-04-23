@@ -155,7 +155,7 @@ function meta:MakeTriangles()
             -- swap for clockwise
             local v0 = p1.v - p0.v
             local v1 = p2.v - p0.v
-            local cross = v0:Cross(v1) -- double check
+            local cross = v1:Cross(v0) -- double check
 
             local scale = cross:Dot( surf.normal )
             if scale < 0 then

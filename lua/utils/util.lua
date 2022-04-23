@@ -227,22 +227,16 @@ function ll_remove(first, elem)
 	return first
 end
 
-local function test()
+if SERVER then 
+    print("KTEST")
+    local k = 100
+    local v = bit.band(k, 0x00007FFF)
 
-
-    local x = 1
-    while x < 10 do
-        x = x + 1
-        
-        for y = 1, 10 do
-            
-            if y == 5 then continue end
-            print(x,y)
-
-        end
-
+    print(0x4000)
+    if bit.band(v, 0x4000) ~= 0 then
+        print("A: " .. -(32768 - v) )
+    else
+        print("B: " .. v)
     end
 
 end
-
-if SERVER then test() end

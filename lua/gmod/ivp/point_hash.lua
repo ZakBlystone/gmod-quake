@@ -3,7 +3,8 @@ module("ivp", package.seeall)
 local meta = {}
 meta.__index = meta
 
-function meta:Init()
+function meta:Init(compare)
+    self.compare = compare
     self.points = {}
     return self
 end
@@ -12,12 +13,9 @@ function meta:AddPoint(point)
     self.points[#self.points+1] = point
 end
 
-local temp = Vector()
 function meta:PointToIndex(point)
     for k, p in ipairs(self.points) do
-        temp:Set(p)
-        temp:Sub(point)
-        if temp:LengthSqr() < 0.0001 then return k end
+        if self.compare(p, point) then return k end
     end
     return -1
 end
@@ -37,8 +35,8 @@ function meta:Len()
     return #self.points
 end
 
-function PointHash()
+function PointHash(compare)
 
-    return setmetatable({}, meta):Init()
+    return setmetatable({}, meta):Init(compare)
 
 end

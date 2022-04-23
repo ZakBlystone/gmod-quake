@@ -182,16 +182,34 @@ if CLIENT then
         Plane( Vector(0,-1,0), 50 ),
     }
 
-    local s = SysTime()
+    
     local b,e = pcall( function()
 
+        local s = SysTime()
         local points, cplanes = ConvexFromPlanes( box, 0.01 )
         local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
         local template = ivp.PlanesToTemplate( points, ps_planes )
         local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
+        local ledge = surface_builder:GetCompactLedge()
+        print( "Ledge Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+
+        local out = file.Open("temp_compact.dat", "wb", "DATA")
+        ledge:Write(out)
+        out:Close()
+
+        local f = file.Open("temp_compact.dat", "rb", "DATA")
+        local loaded_ledge = gmod.LoadCompactLedge(f, 0, true)
+
+        hook.Add("PostDrawOpaqueRenderables", "rendertest", function()
+            math.randomseed(0)
+            render.SetMaterial(gmod.vcollide_mat)
+            render.OverrideDepthEnable(true, true)
+            gmod.DrawCompactLedge(loaded_ledge)
+            render.OverrideDepthEnable(false, false)
+        end)
 
     end)
-    print( "Ledge Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+    
 
     if not b then print(e) end
 

@@ -1,22 +1,263 @@
 module("ivp", package.seeall)
 
+local lshift = bit.lshift
+local rshift = bit.rshift
+local bor = bit.bor
+local bnot = bit.bnot
+local band = bit.band
+
+-- COMPACT EDGE
 local meta = {}
 meta.__index = meta
 
+function meta:Init()
+    self.start_point_index = 0 --16
+    self.opposite_index = 0 --15
+    self.is_virtual = 0 --1
+    self.indices = 0
+    return self
+end
+
+function meta:SetStartPointIndex(val) 
+    assert(val >= 0 and val < 0x1p16)
+    self.indices = band(self.indices, 0xFFFF0000)
+    self.indices = bor(self.indices, val) 
+    self.start_point_index = val 
+end
+
+function meta:SetOppositeIndex(val) 
+    assert(val >= -(0x1p14)+1 and val < 0x1p14-1)
+    val = band(val, 0x00007FFF)
+    self.indices = band(self.indices, 0x8000FFFF)
+    self.indices = bor(self.indices, lshift(val,16))
+    self.opposite_index = val
+end
+
+function meta:SetIsVirtual(val)
+    self.indices = band(self.indices, 0x7FFFFFFF)
+    if val then self.indices = bor(self.indices, 0x80000000) end
+    self.is_virtual = val
+end
+
+function CompactEdge()
+    return setmetatable({}, meta):Init()
+end
+
+-- COMPACT TRIANGLE
+local meta = {}
+meta.__index = meta
+
+function meta:Init()
+    self.tri_index = 0 --12
+    self.pierce_index = 0 --12
+    self.material_index = 0 --7
+    self.is_virtual = 0 --1
+    self.indices = 0
+    self.edges = { CompactEdge(),CompactEdge(),CompactEdge() }
+    return self
+end
+
+function meta:SetTriIndex(val) 
+    assert(val >= 0 and val < 0x1p12) 
+    self.indices = band(self.indices, 0xFFFFF000)
+    self.indices = bor(self.indices, val) 
+end
+
+function meta:SetPierceIndex(val) 
+    assert(val >= 0 and val < 0x1p12)
+    self.indices = band(self.indices, 0xFF000FFF)
+    self.indices = bor(self.indices, lshift(val, 12)) 
+end
+
+function meta:SetMaterialIndex(val) 
+    assert(val >= 0 and val < 0x1p7)
+    self.indices = band(self.indices, 0x80FFFFFF)
+    self.indices = bor(self.indices, lshift(val, 24)) 
+end
+
+function meta:SetIsVirtual(val)
+    self.indices = band(self.indices, 0x7FFFFFFF)
+    if val then self.indices = bor(self.indices, 0x80000000) end
+end
+
+function CompactTriangle()
+    return setmetatable({}, meta):Init()
+end
+
+-- COMPACT LEDGE
+local meta = {}
+meta.__index = meta
+
+function meta:Init()
+    self.c_point_offset = 0
+    self.ledgetree_node_offset = 0
+    self.size_div_16 = 0
+    self.n_triangles = 0
+    self.data = 0x04
+
+    self.tmp_triangles = nil
+    self.tmp_points = nil
+
+    return self
+end
+
+function meta:SetOffsetLedgePoints(offset)
+    assert(band(offset, 0xF) == 0)
+    self.c_point_offset = offset
+end
+
+function meta:SetSize(size)
+    assert(size > 0 and band(size, 0xF) == 0)
+    self.size_div_16 = rshift(size, 4)
+    self.data = band(self.data, 0x0000FFFF)
+    self.data = bor(self.data, lshift(self.size_div_16, 8))
+end
+
+function meta:Write(stream)
+
+    stream:WriteLong(self.c_point_offset)
+    stream:WriteLong(self.ledgetree_node_offset)
+    stream:WriteULong(self.data)
+    stream:WriteShort(self.n_triangles)
+    stream:WriteShort(0)
+
+    for _,tri in ipairs(self.tmp_triangles) do
+        stream:WriteULong(tri.indices)
+        stream:WriteULong(tri.edges[1].indices)
+        stream:WriteULong(tri.edges[2].indices)
+        stream:WriteULong(tri.edges[3].indices)
+    end
+
+    for _,point in ipairs(self.tmp_points) do
+        local v = point.v
+        stream:WriteFloat(v.x)
+        stream:WriteFloat(v.y)
+        stream:WriteFloat(v.z)
+        stream:WriteFloat(0)
+    end
+
+end
+
+function CompactLedge()
+    return setmetatable({}, meta):Init()
+end
+
+
+local meta = {}
+meta.__index = meta
+
+local temp = Vector()
+local function point_compare_func(p, point)
+    temp:Set(p.v)
+    temp:Sub(point.v)
+    if temp:LengthSqr() < 0.0001 then return true end
+    return false
+end
+
+function meta:Init()
+
+    self.points = {}
+    self.triangles = {}
+    self.point_count = 0
+    self.edge_count = 0
+    self.n_triangles = 0
+    return self
+end
+
 function meta:Prepare( triangles )
 
-    error("IMPLEMENT Compact_Ledge_Generator:Prepare")
+    self.n_triangles = #triangles
+
+    local edge_hash = {}
+    local point_hash = PointHash(point_compare_func)
+    for k, tri in ipairs(triangles) do
+        tri.index = k
+        local e = tri.edges[1]
+        for i=1, 3 do
+            if point_hash:FindPoint(e.start_point) == nil then
+                e.start_point.compact_index = self.point_count
+                self.point_count = self.point_count + 1
+                point_hash:AddPoint(e.start_point)
+                self.points[#self.points+1] = e.start_point
+            end
+            e = e.next
+        end
+
+    end
+
+    -- edge.start_point_index
+    -- edge.opposite_index
+    -- edge.is_virtual
+    for k, tri in ipairs(triangles) do
+        local c_tri = CompactTriangle()
+        
+        c_tri:SetTriIndex( tri.index )
+        if tri.pierced ~= nil then
+            c_tri:SetPierceIndex( tri.pierced.index )
+        else
+            print("no valid pierce index")
+        end
+
+        -- edges
+        local e = tri.edges[1]
+        for i=1, 3 do
+            local c_edge = c_tri.edges[i]
+            c_edge:SetStartPointIndex(e.start_point.compact_index)
+            assert(edge_hash[e] == nil)
+            edge_hash[e] = ((k-1) * 4) + i
+            --print(edge_hash[e])
+            self.edge_count = self.edge_count + 1
+            e = e.next
+        end
+
+        self.triangles[#self.triangles+1] = c_tri
+    end
+
+    for k, tri in ipairs(triangles) do
+        local c_tri = self.triangles[k]
+        -- edges
+        local e = tri.edges[1]
+        for i=1, 3 do
+            local c_edge = c_tri.edges[i]
+            local opp = e.opposite
+            local opp_index = edge_hash[opp]
+            assert(opp_index ~= nil and opp_index > 0)
+            local rel_index = opp_index - ((k-1) * 4 + i)
+            c_edge:SetOppositeIndex(rel_index)
+            --print(c_edge.start_point_index .. " -> " .. c_edge.opposite_index .. " (" .. opp_index .. ")" .. " [" .. edge_hash[e])
+            e = e.next
+        end
+    end
 
 end
 
 function meta:Generate()
 
-    error("IMPLEMENT Compact_Ledge_Generator:Generate")
+    local size = IVPCompactLedge_t.sizeof
+    size = size + IVPCompactTriangle_t.sizeof * self.n_triangles
+    size = size + IVPCompactPolyPoint_t.sizeof * self.point_count
+
+    local ptr = 0
+    ptr = ptr + IVPCompactLedge_t.sizeof
+    ptr = ptr + IVPCompactTriangle_t.sizeof * self.n_triangles
+
+    local c_ledge = CompactLedge()
+    c_ledge.n_triangles = self.n_triangles
+    c_ledge.tmp_triangles = self.triangles
+    c_ledge.tmp_points = self.points
+    c_ledge:SetSize(size)
+    c_ledge:SetOffsetLedgePoints(ptr)
+
+    print(#self.points .. " points")
+    print(self.n_triangles * 3 .. " edges")
+    print("SIZE: " .. size)
+
+    return c_ledge
 
 end
 
 function Compact_Ledge_Generator()
 
-    return setmetatable({}, meta)
+    return setmetatable({}, meta):Init()
 
 end
