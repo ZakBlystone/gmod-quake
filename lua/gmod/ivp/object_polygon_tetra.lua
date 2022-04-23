@@ -1,5 +1,8 @@
 module("ivp", package.seeall)
 
+local ll_insert = util.ll_insert
+local ll_remove = util.ll_remove
+
 local lshift = bit.lshift
 local bor = bit.bor
 
@@ -89,14 +92,14 @@ function meta:InsertPierceInfo()
 
     tri = self.first_triangle
     while tri ~= nil do
-        if tri.is_hidden then continue end
-        if tri.pierced ~= nil then continue end
+        if tri.is_hidden then tri = tri.next continue end
+        if tri.pierced ~= nil then tri = tri.next continue end
 
         local min_scal_val = max_scal_val
         local found_tri = nil
         local tri2 = self.first_triangle
         while tri2 ~= nil do
-            if tri2.is_hidden then continue end
+            if tri2.is_hidden then tri2 = tri2.next continue end
             local scal_val = tri.hesse:Dot( tri2.hesse )
             if scal_val < min_scal_val then
                 min_scal_val = scal_val
@@ -160,9 +163,7 @@ function meta:MakeTriangles()
             end
 
             local tri = Triangle()
-            tri.next = self.first_triangle
-            if self.first_triangle then self.first_triangle.prev = tri end
-            self.first_triangle = tri
+            self.first_triangle = ll_insert(self.first_triangle, tri)
             tri.is_terminal = true
             tri.is_hidden = false
             tri.surface = self.surfaces[k]
@@ -193,12 +194,6 @@ function meta:MakeTriangles()
     end
 
     -- don't bother with backside triangles, we don't use them
-
-end
-
-function meta:InsertPierceInfo()
-
-    error("IMPLEMENT Object_Polygon_Tetra:InsertPierceInfo")
 
 end
 

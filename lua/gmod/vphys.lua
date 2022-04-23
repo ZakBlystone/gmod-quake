@@ -114,7 +114,7 @@ function meta:ToPoints( merge )
                     if not skip then
                         points[#points+1] = pos
                     else
-                        print("Skip point")
+                        --print("Skip point")
                     end
                 end
 
@@ -161,7 +161,7 @@ function ConvexFromPlanes( planes, merge ) --normal, dist
     end
 
     local physconvex = ConvertConvexListToPhys( convex, merge )
-    return physconvex
+    return physconvex, convex.planes
 
 end
 
@@ -182,24 +182,35 @@ if CLIENT then
         Plane( Vector(0,-1,0), 50 ),
     }
 
-    points = ConvexFromPlanes( box, 0.01 )
+    local s = SysTime()
+    local b,e = pcall( function()
+
+        local points, cplanes = ConvexFromPlanes( box, 0.01 )
+        local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
+        local template = ivp.PlanesToTemplate( points, ps_planes )
+        local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
+
+    end)
+    print( "Ledge Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+
+    if not b then print(e) end
 
     --[[local wpoints = {}
     for _,v in ipairs(points) do
         wpoints[#wpoints+1] = Pos2HL(v)
     end]]
 
-    local qh = quickHull.new(points)
-    qh:build()
-    local tris = qh:collectFaces( false )
+    --local qh = quickHull.new(points)
+    --qh:build()
+    --local tris = qh:collectFaces( false )
 
-    PrintTable(tris)
+    --PrintTable(tris)
 
-    for _,v in ipairs(points) do
+    --for _,v in ipairs(points) do
         --print(v)
-    end
+    --end
 
-    gmod.BuildSurfaceConvex( tris, points )
+    --gmod.BuildSurfaceConvex( tris, points )
 
     --[[hook.Add("PostDrawOpaqueRenderables", "vphys_test", function()
     

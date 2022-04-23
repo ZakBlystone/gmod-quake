@@ -201,3 +201,48 @@ function DumpFlags(flags, list)
         end
     end
 end
+
+function ll_insert(first, elem)
+	elem.next = first
+	if first ~= nil then
+		first.prev = elem
+	end
+	elem.prev = nil
+	first = elem
+	return first
+end
+
+function ll_remove(first, elem)
+	local e, h = elem, elem.prev
+	if h ~= nil then
+		h.next = e.next
+	else
+		first = e.next
+	end
+	h = e.next
+	if h ~= nil then
+		h.prev = e.prev
+	end
+	e.next = nil
+	return first
+end
+
+local function test()
+
+
+    local x = 1
+    while x < 10 do
+        x = x + 1
+        
+        for y = 1, 10 do
+            
+            if y == 5 then continue end
+            print(x,y)
+
+        end
+
+    end
+
+end
+
+if SERVER then test() end

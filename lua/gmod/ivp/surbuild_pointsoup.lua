@@ -42,6 +42,48 @@ local function GetOffsetFromLinelist( lines, point1, point2 )
 
 end
 
+-- Triangle generation really wants these to be counter-clockwise
+function GeneratePointSoupPlanes( points, planes )
+
+    local out = {}
+    for _, plane in ipairs(planes) do
+
+        local plane_points = {}
+        local center = Vector(0,0,0)
+        for _, point in ipairs(points) do
+
+            local d = plane.normal:Dot( point ) + plane.dist
+            if math.abs(d) < 0.0001 then
+                plane_points[#plane_points+1] = point
+                center:Add(point)
+            end
+
+        end
+
+        center:Div(#plane_points)
+        local x = (plane_points[1] - center)
+        x:Normalize()
+        local y = x:Cross(plane.normal)
+        y:Normalize()
+
+        local function pa(point)
+            local dx = x:Dot( point - center )
+            local dy = y:Dot( point - center )
+            return math.atan2(dy, dx) * 57.3
+        end
+
+        table.sort(plane_points, function(a,b)
+            return pa(a) > pa(b)
+        end)
+
+        out[#out+1] = PS_Plane( plane.normal, plane_points )
+
+    end
+
+    return out
+
+end
+
 -- Plane contains list of points that lie on plane
 function PlanesToTemplate( points, planes )
 
