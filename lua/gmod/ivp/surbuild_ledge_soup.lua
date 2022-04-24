@@ -555,7 +555,19 @@ function meta:LayoutCompactSurface()
     --print("EMIT NODES: " .. (i_node-1))
 
 end
-print("EYY")
+
+-- Just hacking this for now
+function meta:InsertRadius()
+
+    local root = self.spheres_cluster[ self.spheres_cluster[1].next ].sphere
+    local center = root.center
+    local radius = root.radius
+
+    self.surface.mass_center = center
+    self.surface.upper_limit_radius = radius
+
+end
+
 function meta:Compile()
 
     local s = SysTime()
@@ -569,6 +581,8 @@ function meta:Compile()
     local s = SysTime()
     self:LayoutCompactSurface()
     print(" Layout compact surface took: " .. (SysTime() - s) * 1000 .. "ms")
+
+    self:InsertRadius()
 
     return self.surface
 
