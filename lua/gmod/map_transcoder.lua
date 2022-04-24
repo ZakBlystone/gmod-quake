@@ -192,6 +192,7 @@ function Transcode_Quake2( src_map, out_file )
     -- conversion steps
 
     -- generate vertex normals
+    coroutine.yield("Generating Normals")
     local normal_dict = {}
     local normal_indices = {}
     local function insert_normal(nrm)
@@ -223,6 +224,7 @@ function Transcode_Quake2( src_map, out_file )
     -- write lump data
 
     -- write vertnormals
+    coroutine.yield("Writing Vertex Normals")
     local _vnrm = OpenLump( LUMP_VERTNORMALS, true )
     for k,v in ipairs( normal_dict ) do
 
@@ -234,6 +236,7 @@ function Transcode_Quake2( src_map, out_file )
     _vnrm:Close()
 
     -- write vertnormalindices
+    coroutine.yield("Writing Vertex Normal Indices")
     local _vnrmi = OpenLump( LUMP_VERTNORMALINDICES, true )
     for k,f in ipairs( src_map.faces ) do
 
@@ -247,6 +250,7 @@ function Transcode_Quake2( src_map, out_file )
     _vnrmi:Close()
 
     -- write planes
+    coroutine.yield("Writing Planes")
     local _planes = OpenLump( LUMP_PLANES, true )
     for _,p in ipairs( src_map.planes ) do
 
@@ -260,6 +264,7 @@ function Transcode_Quake2( src_map, out_file )
     _planes:Close()
 
     -- write vertexes
+    coroutine.yield("Writing Vertices")
     local _verts = OpenLump( LUMP_VERTEXES, true )
     for _,v in ipairs( src_map.verts ) do
 
@@ -272,6 +277,7 @@ function Transcode_Quake2( src_map, out_file )
     _verts:Close()
 
     -- write edges
+    coroutine.yield("Writing Edges")
     local _edges = OpenLump( LUMP_EDGES, true )
     for _,v in ipairs( src_map.edges ) do
 
@@ -283,6 +289,7 @@ function Transcode_Quake2( src_map, out_file )
     _edges:Close()
 
     -- write surfedges
+    coroutine.yield("Writing Surface Edges")
     local _surfedges = OpenLump( LUMP_SURFEDGES, true )
     for _,v in ipairs( src_map.faceedges ) do
 
@@ -293,6 +300,7 @@ function Transcode_Quake2( src_map, out_file )
     _surfedges:Close()
 
     -- write nodes
+    coroutine.yield("Writing Nodes")
     local _nodes = OpenLump( LUMP_NODES, true )
     for _,v in ipairs( src_map.nodes ) do
 
@@ -326,6 +334,7 @@ function Transcode_Quake2( src_map, out_file )
 	end
 
     -- write faces
+    coroutine.yield("Writing Faces")
     local min,max = math.min,math.max
     local _faces = OpenLump( LUMP_FACES, true )
     local mask = quake2.SURF_SKY
@@ -384,6 +393,7 @@ function Transcode_Quake2( src_map, out_file )
     _faces:Close()
 
     -- write faceids
+    coroutine.yield("Writing FaceIDs")
     local _faceids = OpenLump( LUMP_FACEIDS, true )
     for _,v in ipairs( src_map.faces ) do
         _faceids:WriteUShort(0)
@@ -391,6 +401,7 @@ function Transcode_Quake2( src_map, out_file )
     _faceids:Close()
 
     -- write leafs
+    coroutine.yield("Writing Leafs")
     local _leafs = OpenLump( LUMP_LEAFS, true )
     for k,v in ipairs( src_map.leafs ) do
 
@@ -416,6 +427,7 @@ function Transcode_Quake2( src_map, out_file )
     _leafs:Close()
 
     -- write leafbrushes
+    coroutine.yield("Writing Leaf Brushes")
     local _leafbrushes = OpenLump( LUMP_LEAFBRUSHES, true )
     for _,v in ipairs( src_map.leafbrushes ) do
         _leafbrushes:WriteUShort(v)
@@ -423,6 +435,7 @@ function Transcode_Quake2( src_map, out_file )
     _leafbrushes:Close()
 
     -- write leaffaces
+    coroutine.yield("Writing Leaf Faces")
     local _leaffaces = OpenLump( LUMP_LEAFFACES, true )
     for _,v in ipairs( src_map.leaffaces ) do
         _leaffaces:WriteUShort(v)
@@ -430,6 +443,7 @@ function Transcode_Quake2( src_map, out_file )
     _leaffaces:Close()
 
     -- write models
+    coroutine.yield("Writing Models")
     local _models = OpenLump( LUMP_MODELS, true )
     for k,v in ipairs( src_map.models ) do
 
@@ -472,6 +486,7 @@ function Transcode_Quake2( src_map, out_file )
     local __texinfo_lavalist = {}
 
     -- write brushes
+    coroutine.yield("Writing Brushes")
     local _watermask = quake2.CONTENTS_WATER + quake2.CONTENTS_SLIME
     local _lavamask = quake2.CONTENTS_LAVA
     local _brushes = OpenLump( LUMP_BRUSHES, true )
@@ -499,6 +514,7 @@ function Transcode_Quake2( src_map, out_file )
     _brushes:Close()
 
     -- write brushsides
+    coroutine.yield("Writing Brush Sides")
     local _brushsides = OpenLump( LUMP_BRUSHSIDES, true )
     for _,v in ipairs( src_map.brushsides ) do
 
@@ -511,6 +527,7 @@ function Transcode_Quake2( src_map, out_file )
     _brushsides:Close()
 
     -- write occlusion
+    coroutine.yield("Writing Occlusion")
     local _occlusion = OpenLump( LUMP_OCCLUSION, true )
     _occlusion:WriteULong(0)
     _occlusion:WriteULong(0)
@@ -527,6 +544,7 @@ function Transcode_Quake2( src_map, out_file )
     _mapflags:Close()
 
     -- write macrotex
+    coroutine.yield("Writing Macro Texture Info")
     local _macrotex = OpenLump( LUMP_FACE_MACRO_TEXTURE_INFO, true )
     for _,v in ipairs( src_map.faces ) do
         _macrotex:WriteUShort(65535)
@@ -534,6 +552,7 @@ function Transcode_Quake2( src_map, out_file )
     _macrotex:Close()
 
     -- write mindisttowater
+    coroutine.yield("Writing Leaf Dist To Water")
     local _mindist = OpenLump( LUMP_LEAFMINDISTTOWATER, true )
     for _,v in ipairs( src_map.leafs ) do
         _mindist:WriteUShort(0)
@@ -541,6 +560,7 @@ function Transcode_Quake2( src_map, out_file )
     _mindist:Close()
 
     -- write physdisp
+    coroutine.yield("Writing Phys Displacement")
     local _physdisp = OpenLump( LUMP_PHYSDISP, true )
     _physdisp:WriteUShort(0)
     _physdisp:WriteUShort(0)
@@ -553,6 +573,7 @@ function Transcode_Quake2( src_map, out_file )
 
     -- write texinfo
     -- these are the only surface flags in common between quake2 and source
+    coroutine.yield("Writing Texture Info")
     local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_NODRAW, quake2.SURF_TRANS33)
     local _texinfo = OpenLump( LUMP_TEXINFO, true )
 
@@ -607,6 +628,7 @@ function Transcode_Quake2( src_map, out_file )
     _texinfo:Close()
 
     -- write texdata
+    coroutine.yield("Writing Texture Data")
     local _texdata = OpenLump( LUMP_TEXDATA, true )
     for _,v in ipairs(__texdata_table) do
         local info = quake2.WAL_Info( "textures/" .. v.name .. ".wal" )
@@ -622,6 +644,7 @@ function Transcode_Quake2( src_map, out_file )
     _texdata:Close()
 
     -- write texdatastring
+    coroutine.yield("Writing Texture String Table")
     local _texdatastring = OpenLump( LUMP_TEXDATA_STRING_DATA, true )
     for _,v in ipairs(__texdata_table) do
         v.offset = _texdatastring:Tell()
@@ -638,6 +661,7 @@ function Transcode_Quake2( src_map, out_file )
     _texdatatable:Close()
 
     -- write pakfile
+    coroutine.yield("Writing Materials")
     local pak = PakFile()
     for _,v in ipairs(__texdata_table) do
         local vtf = ConvertWAL("textures/" .. v.name .. ".wal")
@@ -697,15 +721,18 @@ LightMappedGeneric
     _pakfile:Close()
 
     -- write areas
+    coroutine.yield("Writing Areas")
     local _areas = OpenLump( LUMP_AREAS, true )
     CopyFromTemplate( LUMP_AREAS, _areas )
     _areas:Close()
 
     -- write areaportals
+    coroutine.yield("Writing Areaportals")
     local _areaportals = OpenLump( LUMP_AREAPORTALS, true )
     CopyFromTemplate( LUMP_AREAPORTALS, _areaportals )
     _areaportals:Close()
 
+    coroutine.yield("Writing Lightmaps")
     local tobyte = string.byte
     local tochar = string.char
     local _lighting = OpenLump( LUMP_LIGHTING, true )
@@ -788,6 +815,7 @@ LightMappedGeneric
         end
     end
 
+    coroutine.yield("Writing World Lights")
     local _worldlights = OpenLump( LUMP_WORLDLIGHTS, true )
     for _,v in ipairs(world_lights) do
         _worldlights:WriteFloat(v.origin.x)
@@ -817,6 +845,7 @@ LightMappedGeneric
     _worldlights:Close()
 
     -- write entities
+    coroutine.yield("Writing Entities")
     local _entities = OpenLump( LUMP_ENTITIES, true )
     _entities:Write(entity_data)
     _entities:Close()
@@ -827,6 +856,7 @@ LightMappedGeneric
 
     end
 
+    coroutine.yield("Writing Visibility")
     local _vis = OpenLump( LUMP_VISIBILITY, true )
     _vis:Write( src_map.visdata )
     _vis:Close()
@@ -876,6 +906,9 @@ LightMappedGeneric
         local num_pass_brushes = 0
         for k, b in ipairs(brushes) do
             
+            if k % 50 == 0 then
+                coroutine.yield("Convert Brushes To Physics: " .. k .. " / " .. #brushes)
+            end
             if bit.band(b.contents, 1) == 0 then continue end
             num_pass_brushes = num_pass_brushes + 1
 
@@ -901,10 +934,12 @@ LightMappedGeneric
     end
 
     -- Generate Ledges
+    coroutine.yield("Convert Brushes To Physics")
     local brushes = GrabBrushes(src_map.models[1])
     local brush_ledges = BrushesToLedges( brushes )
 
     -- Generate Surfaces
+    coroutine.yield("Build VPhysics Surface")
     s = SysTime()
     local surf = ivp.SurfaceBuilder_Ledge_Soup()
     for _, ledge in ipairs(brush_ledges) do surf:AddLedge(ledge) end
@@ -912,6 +947,7 @@ LightMappedGeneric
     print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
 
     -- write
+    coroutine.yield("Writing VPhysics")
     local _physics = OpenLump(LUMP_PHYSCOLLIDE, true)
 
     local _keydata = [[
@@ -957,6 +993,7 @@ materialtable {
 
     template:Close()
 
+    coroutine.yield("Writing BSP")
     local bsp_gen = file.Open(out_file, "wb", "DATA")
     bsp_gen:Write("VBSP")
     bsp_gen:WriteULong(20)
@@ -984,6 +1021,7 @@ materialtable {
         if _input then
             print(BSP.LumpNames[i+1])
             bsp_gen:Write( _input:Read( _input:Size() ) )
+            _input:Close()
         else
             print("SKIP: " .. (BSP.LumpNames[i+1] or "<none>"))
         end

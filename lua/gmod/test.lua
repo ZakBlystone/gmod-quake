@@ -2,25 +2,57 @@ module("gmod", package.seeall)
 
 if SERVER then
 
+    util.AddNetworkString("__mapswitch")
+    net.Receive("__mapswitch", function()
+        local map = net.ReadString()
+        RunConsoleCommand("changelevel", map)
+    end)
+
+else
+
     function TranscoderTest(qmap, mount)
 
         qmap = qmap or "base1"
 
-        quake2.PAK_Load("quake2/pak0.pak")
-        quake2.PCX_Load( "pics/colormap.pcx", true )
-        local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
-        if src_map then print("bsp loaded") else print("bsp not found") return end
+        local co = coroutine.create( function()
 
-        gmod.Transcode_Quake2( src_map, "map_generation.dat" )
+            coroutine.yield("Loading Quake2 BSP")
+            quake2.PAK_Load("quake2/pak0.pak")
+            quake2.PCX_Load( "pics/colormap.pcx", true )
+            local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
+            if src_map then print("bsp loaded") else print("bsp not found") return end
 
-        if mount then
-            gmod.GMA_Write(qmap, {
-                ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation.dat")
-            })
-            gmod.GMA_Mount(qmap)
+            gmod.Transcode_Quake2( src_map, "map_generation.dat" )
 
-            player.GetAll()[1]:ConCommand("changelevel " .. qmap)
-        end
+            if mount then
+                gmod.GMA_Write(qmap, {
+                    ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation.dat")
+                })
+                gmod.GMA_Mount(qmap)
+
+                --player.GetAll()[1]:ConCommand("changelevel " .. qmap)
+                net.Start("__mapswitch")
+                net.WriteString(qmap)
+                net.SendToServer()
+            end
+
+        end)
+        
+        hook.Add("DrawOverlay", "build_overlay", function()
+
+            local b,state = coroutine.resume(co)
+            print(tostring(state))
+
+            surface.SetDrawColor(0,0,0,180)
+            surface.DrawRect(0,0,ScrW(),ScrH())
+            draw.SimpleText(tostring(state), "DermaLarge", ScrW()/2, ScrH()/2, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+            if coroutine.status(co) == "dead" then
+                hook.Remove("DrawOverlay", "build_overlay")
+                return
+            end
+
+        end)
 
     end
 
