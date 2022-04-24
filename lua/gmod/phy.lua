@@ -115,6 +115,8 @@ function LoadCompactLedge( f, ptr, load_points )
 	ledge.triangles = {}
 	ledge.edge_lookup = {}
 
+	PrintTable(ledge)
+
 	print("Size: " .. ledge.size)
 	print("Offset to points: " .. ledge.c_point_offset .. " | " .. ledge.num_points)
 
@@ -201,15 +203,20 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 	surf.byte_size = bit.rshift( bit.band( surf.size_and_max_surface_deviation, 0xFFFFFF00 ), 8 )
 	surf.size_and_max_surface_deviation = nil
 
+	print("MASS CENTER: " .. tostring(surf.mass_center))
+	print("ROTATION INTERTIA: " .. tostring(surf.rotation_intertia))
+	print("SIZE: " .. surf.byte_size)
+	print("SURFACE SIZE: " .. size)
 	print("MAX SURFACE DEV: " .. surf.max_factor_surface_deviation)
 	print("UPPER RADIUS: " .. surf.upper_limit_radius)
+	print("ROOT OFFSET: " .. surf.offset_ledgetree_root)
 
 	local radius_deviation = surf.max_factor_surface_deviation * (1/250) * surf.upper_limit_radius
 	print("RADIUS DEVIATION: " .. radius_deviation)
 
 	local function WalkTo( ptr, is_node )
 
-		--print("WALK " .. (is_node and "NODE" or "LEDGE") .. " " .. ptr)
+		print("WALK " .. (is_node and "NODE" or "LEDGE") .. " " .. (ptr-base))
 		f:Seek( ptr )
 		if is_node then
 
@@ -218,6 +225,7 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 			num_nodes = num_nodes + 1
 
 			local node = PHY.IVPCompactLedgeTreeNode_t.read(f)
+			PrintTable(node)
 			if node.offset_compact_ledge ~= 0 then
 				out_node.leaf = WalkTo( ptr + node.offset_compact_ledge, false )
 			end

@@ -199,7 +199,7 @@ if CLIENT then
         return surface_builder:GetCompactLedge()
     end
 
-    local b,e = pcall( function()
+    --local b,e = pcall( function()
 
         local s = SysTime()
         local ledge1 = QuickLedge(box)
@@ -210,14 +210,39 @@ if CLIENT then
         local surf = ivp.SurfaceBuilder_Ledge_Soup()
         surf:AddLedge(ledge1)
         surf:AddLedge(ledge2)
-        surf:Compile()
+        local compiled_surface = surf:Compile()
         print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
 
 
         local out = file.Open("temp_compact.dat", "wb", "DATA")
-        ledge2:Write(out)
+        out:WriteLong( compiled_surface.size + 8 )
+        out:Write("VPHY")
+        out:WriteShort(0x100)
+        out:WriteShort(0)
+        out:WriteULong( compiled_surface.size )
+        out:WriteFloat(0) out:WriteFloat(0) out:WriteFloat(0)
+        out:WriteULong(0)
+        compiled_surface:Write(out)
         out:Close()
 
+        local f = file.Open("temp_compact.dat", "rb", "DATA")
+        local b,e = pcall(function()
+            local vcollide = gmod.LoadVCollide(1, f, 0)
+
+            hook.Add("PostDrawOpaqueRenderables", "rendertest", function()
+                math.randomseed(0)
+                render.SetMaterial(gmod.vcollide_mat)
+                render.OverrideDepthEnable(true, true)
+                gmod.DrawVCollide( vcollide )
+                render.OverrideDepthEnable(false, false)
+            end)
+
+        end)
+        f:Close()
+
+        if not b then print(e) end
+
+        --[[print("LOAD COMPACT LEDGE")
         local f = file.Open("temp_compact.dat", "rb", "DATA")
         local loaded_ledge = gmod.LoadCompactLedge(f, 0, true)
         f:Close()
@@ -228,14 +253,14 @@ if CLIENT then
             render.OverrideDepthEnable(true, true)
             gmod.DrawCompactLedge(loaded_ledge)
             render.OverrideDepthEnable(false, false)
-        end)
+        end)]]
 
         --hook.Remove("PostDrawOpaqueRenderables", "rendertest")
 
-    end)
+    --end)
     
 
-    if not b then print(e) end
+    --if not b then print(e) end
 
     --[[local wpoints = {}
     for _,v in ipairs(points) do
@@ -264,7 +289,7 @@ if CLIENT then
             local c = Color(80,255,80,255)
 
             mesh.Begin( MATERIAL_TRIANGLES, #tris )
-            
+            `
             local b,e = pcall( function()
                 for i=1, #tris do
 

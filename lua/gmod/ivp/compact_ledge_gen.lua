@@ -114,11 +114,26 @@ end
 function meta:SetSize(size)
     assert(size > 0 and band(size, 0xF) == 0)
     self.size_div_16 = rshift(size, 4)
-    self.data = band(self.data, 0x0000FFFF)
+    self.data = band(self.data, 0x000000FF)
     self.data = bor(self.data, lshift(self.size_div_16, 8))
 end
 
+function meta:GetSize()
+    return self.size_div_16 * 16
+end
+
+function meta:TakePoints()
+
+    local t = self.tmp_points
+    self:SetSize( self:GetSize() - (#t * IVPCompactPolyPoint_t.sizeof) )
+    self.tmp_points = {}
+    return t
+
+end
+
 function meta:Write(stream)
+
+    assert(bit.band(self.data, 0x0000000F) == 0x04)
 
     stream:WriteLong(self.c_point_offset)
     stream:WriteLong(self.ledgetree_node_offset)
@@ -139,6 +154,7 @@ function meta:Write(stream)
         stream:WriteFloat(v.y)
         stream:WriteFloat(v.z)
         stream:WriteFloat(0)
+        print(" WL: point " .. v.x .. " : " .. v.y .. " : " .. v.z)
     end
 
 end
