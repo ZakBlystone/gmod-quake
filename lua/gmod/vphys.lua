@@ -47,6 +47,7 @@ end
 
 -- Plane
 local meta = {} meta.__index = meta
+local plane_meta = meta
 function meta:Dot( v )
     if getmetatable(v) == meta then return v.normal:Dot( self.normal ) end
     return v:Dot(self.normal)
@@ -54,7 +55,11 @@ end
 
 function meta:Draw()
 
-    render.DrawQuadEasy( self.normal * self.dist, self.normal, 128, 128, Color(80,80,255,100), 0 )
+    if self.type == 0 then
+        render.DrawQuadEasy( self.normal * self.dist, self.normal, 512*10, 512*10, Color(255,80,255,100), 0 )
+    else
+        render.DrawQuadEasy( self.normal * self.dist, self.normal, 512*10, 512*10, Color(80,80,255,100), 0 )
+    end
 
 end
 
@@ -77,7 +82,7 @@ function meta:Add( plane )
 
     for i=#self.planes, 1, -1 do
         if delete[self.planes[i]] then
-            print("Remote: " .. i)
+            --print("Remove: " .. i)
             table.remove(self.planes, i)
         end
     end
@@ -169,9 +174,11 @@ function ConvertConvexToCollide( convex_list )
 
 end
 
+
+
 if CLIENT then
 
-    --if true then return end
+    if true then return end
 
     local box = {
         Plane( Vector(0,0,1), 10 ),
@@ -191,25 +198,113 @@ if CLIENT then
         Plane( Vector(0,-1,0), 50 ),
     }
 
+    local temp_points = {}
+    local temp_planes = {}
     local function QuickLedge(shape)
+        temp_points = {}
         local points, cplanes = ConvexFromPlanes( shape, 0.01 )
+        for _,p in ipairs(points) do temp_points[#temp_points+1] = p end
         local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
         local template = ivp.PlanesToTemplate( points, ps_planes )
         local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
         return surface_builder:GetCompactLedge()
     end
 
-    --local b,e = pcall( function()
+    local s = SysTime()
+    quake2.PAK_Load("quake2/pak0.pak")
+    G_LOADED_MAP = G_LOADED_MAP or quake2.BSP_Load("maps/base1.bsp", true)
+    print("Map load took: " .. (SysTime() - s) * 1000 .. "ms")
 
-        local s = SysTime()
-        local ledge1 = QuickLedge(box)
-        local ledge2 = QuickLedge(box2)
-        print( "Ledge Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+    local src_map = G_LOADED_MAP
+
+    local function GrabBrushes(model)
+
+        local leafs = {}
+        local function visit_node(id)
+            if id >= 0 then -- node
+                local node = src_map.nodes[ id + 1 ]
+                local plane = src_map.planes[ node.plane + 1]
+                visit_node( node.back )
+                visit_node( node.front )
+                return
+            end
+            leafs[#leafs+1] = src_map.leafs[ -(id+1)+1 ]
+        end
+
+        visit_node(model.head)
+
+        local brushes = {}
+        for _, leaf in ipairs(leafs) do
+            for i=leaf.first_leaf_brush, leaf.first_leaf_brush + leaf.num_leaf_brushes-1 do
+                local idx = src_map.leafbrushes[i+1]
+                local brush = src_map.brushes[idx+1]
+                if table.HasValue(brushes, brush) then continue end
+                brushes[#brushes+1] = brush
+            end
+        end
+        return brushes
+
+    end
+
+    local function BrushesToLedges(brushes)
+
+        local ledges = {}
+        local num_pass_brushes = 0
+        for k, b in ipairs(brushes) do
+
+            if k > 73 then continue end
+            
+            if bit.band(b.contents, 1) == 0 then continue end
+            num_pass_brushes = num_pass_brushes + 1
+
+            temp_planes = {}
+            local planes = {}
+            for i=b.first_brushside, b.first_brushside + b.num_brushsides-1 do
+                local side = src_map.brushsides[i+1]
+                local plane = src_map.planes[side.plane+1]
+                planes[#planes+1] = setmetatable(plane, plane_meta)
+                temp_planes[#temp_planes+1] = plane
+            end
+
+            local x,y = pcall( function()
+                local ledge = QuickLedge(planes)
+                ledges[#ledges+1] = ledge
+            end)
+            if not x then print(y) print("Generated: " .. #ledges .. "/" .. #brushes .. " ledges") end
+
+        end
+
+        print("Generated: " .. #ledges .. "/" .. num_pass_brushes .. " ledges")
+        return ledges
+
+    end
+
+    hook.Add("PostDrawOpaqueRenderables", "rendertest", function()
+        math.randomseed(0)
+        render.SetMaterial(gmod.vcollide_mat)
+        render.OverrideDepthEnable(true, true)
+        for _,v in ipairs(temp_planes) do
+            v:Draw()
+        end
+        render.OverrideDepthEnable(false, false)
+
+        for _,v in ipairs(temp_points) do
+            debugoverlay.Box( Pos2HL(v), Vector(-1,-1,-1), Vector(1,1,1), 0.1, Color(255,255,255))
+        end
+    end)
+
+    local s = SysTime()
+    local brushes = GrabBrushes(src_map.models[1])
+    local brush_ledges = BrushesToLedges( brushes )
+    print( "Ledge Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+
+    --if true then return end
+
+    --local b,e = pcall( function()
 
         s = SysTime()
         local surf = ivp.SurfaceBuilder_Ledge_Soup()
-        surf:AddLedge(ledge1)
-        surf:AddLedge(ledge2)
+        for _, ledge in ipairs(brush_ledges) do surf:AddLedge(ledge) end
         local compiled_surface = surf:Compile()
         print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
 

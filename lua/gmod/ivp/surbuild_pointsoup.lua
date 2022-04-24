@@ -46,6 +46,7 @@ end
 function GeneratePointSoupPlanes( points, planes )
 
     local out = {}
+    local rm_planes = k
     for _, plane in ipairs(planes) do
 
         local plane_points = {}
@@ -59,6 +60,9 @@ function GeneratePointSoupPlanes( points, planes )
             end
 
         end
+
+        -- plane doesn't define a surface
+        if #plane_points < 3 then continue end
 
         center:Div(#plane_points)
         local x = (plane_points[1] - center)
@@ -75,6 +79,10 @@ function GeneratePointSoupPlanes( points, planes )
         table.sort(plane_points, function(a,b)
             return pa(a) > pa(b)
         end)
+
+        --[[for _,v in ipairs(plane_points) do
+            debugoverlay.Box(vphys.Pos2HL(v), Vector(-5,-5,-5), Vector(5,5,5), 5.0, Color(255,255,100))
+        end]]
 
         out[#out+1] = PS_Plane( plane.normal, plane_points )
 

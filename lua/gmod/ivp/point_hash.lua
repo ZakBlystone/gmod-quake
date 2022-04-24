@@ -3,21 +3,29 @@ module("ivp", package.seeall)
 local meta = {}
 meta.__index = meta
 
+local function qhash(p)
+    local x,y,z = p:Unpack()
+    return string.format("%0.2f_%0.2f_%0.2f", x,y,z)
+end
+
 function meta:Init(compare)
     self.compare = compare
     self.points = {}
+    self.hash = {}
     return self
 end
 
 function meta:AddPoint(point)
     self.points[#self.points+1] = point
+    self.hash[qhash(point.v)] = #self.points
 end
 
 function meta:PointToIndex(point)
-    for k, p in ipairs(self.points) do
+    --[[for k, p in ipairs(self.points) do
         if self.compare(p, point) then return k end
-    end
-    return -1
+    end]]
+    return self.hash[qhash(point.v)] or -1
+    --return -1
 end
 
 function meta:RemovePoint(p)
@@ -27,7 +35,7 @@ end
 
 function meta:FindPoint(p)
     local idx = self:PointToIndex(p)
-    if idx ~= -1 then return self.points[idx] end
+    if idx ~= -1 then return self.points[idx], idx end
     return nil
 end
 

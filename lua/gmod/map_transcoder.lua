@@ -253,7 +253,7 @@ function Transcode_Quake2( src_map, out_file )
         _planes:WriteFloat(p.normal.x)
         _planes:WriteFloat(p.normal.y)
         _planes:WriteFloat(p.normal.z)
-        _planes:WriteFloat(p.distance)
+        _planes:WriteFloat(p.dist)
         _planes:WriteULong(p.type)
 
     end
@@ -547,9 +547,9 @@ function Transcode_Quake2( src_map, out_file )
     _physdisp:Close()
 
     -- write physcollide
-    local _physcollide = OpenLump( LUMP_PHYSCOLLIDE, true )
-    CopyFromTemplate( LUMP_PHYSCOLLIDE, _physcollide )
-    _physcollide:Close()
+    --local _physcollide = OpenLump( LUMP_PHYSCOLLIDE, true )
+    --CopyFromTemplate( LUMP_PHYSCOLLIDE, _physcollide )
+    --_physcollide:Close()
 
     -- write texinfo
     -- these are the only surface flags in common between quake2 and source
@@ -756,7 +756,7 @@ LightMappedGeneric
         if id >= 0 then -- node
             local node = src_map.nodes[ id + 1 ]
             local plane = src_map.planes[ node.plane + 1]
-            local d = plane.normal:Dot( pos ) - plane.distance
+            local d = plane.normal:Dot( pos ) - plane.dist
             return find_leaf( pos, d > 0 and node.front or node.back )
         end
         return src_map.leafs[ -(id+1)+1 ] -- leaf
@@ -830,6 +830,130 @@ LightMappedGeneric
     local _vis = OpenLump( LUMP_VISIBILITY, true )
     _vis:Write( src_map.visdata )
     _vis:Close()
+
+    -- PHYSICS
+
+    local function QuickLedge(shape)
+        local points, cplanes = vphys.ConvexFromPlanes( shape, 0.01 )
+        local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
+        local template = ivp.PlanesToTemplate( points, ps_planes )
+        local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
+        return surface_builder:GetCompactLedge()
+    end
+
+    local function GrabBrushes(model)
+
+        local leafs = {}
+        local function visit_node(id)
+            if id >= 0 then -- node
+                local node = src_map.nodes[ id + 1 ]
+                local plane = src_map.planes[ node.plane + 1]
+                visit_node( node.back )
+                visit_node( node.front )
+                return
+            end
+            leafs[#leafs+1] = src_map.leafs[ -(id+1)+1 ]
+        end
+
+        visit_node(model.head)
+
+        local brushes = {}
+        for _, leaf in ipairs(leafs) do
+            for i=leaf.first_leaf_brush, leaf.first_leaf_brush + leaf.num_leaf_brushes-1 do
+                local idx = src_map.leafbrushes[i+1]
+                local brush = src_map.brushes[idx+1]
+                if table.HasValue(brushes, brush) then continue end
+                brushes[#brushes+1] = brush
+            end
+        end
+        return brushes
+
+    end
+
+    local function BrushesToLedges(brushes)
+
+        local ledges = {}
+        local num_pass_brushes = 0
+        for k, b in ipairs(brushes) do
+            
+            if bit.band(b.contents, 1) == 0 then continue end
+            num_pass_brushes = num_pass_brushes + 1
+
+            local planes = {}
+            for i=b.first_brushside, b.first_brushside + b.num_brushsides-1 do
+                local side = src_map.brushsides[i+1]
+                local plane = src_map.planes[side.plane+1]
+                planes[#planes+1] = setmetatable(plane, plane_meta)
+            end
+
+            local x,y = pcall( function()
+                local ledge = QuickLedge(planes)
+                ledge:SetMaterialIndex(1)
+                ledges[#ledges+1] = ledge
+            end)
+            if not x then print(y) print("Generated: " .. #ledges .. "/" .. #brushes .. " ledges") end
+
+        end
+
+        print("Generated: " .. #ledges .. "/" .. num_pass_brushes .. " ledges")
+        return ledges
+
+    end
+
+    -- Generate Ledges
+    local brushes = GrabBrushes(src_map.models[1])
+    local brush_ledges = BrushesToLedges( brushes )
+
+    -- Generate Surfaces
+    s = SysTime()
+    local surf = ivp.SurfaceBuilder_Ledge_Soup()
+    for _, ledge in ipairs(brush_ledges) do surf:AddLedge(ledge) end
+    local compiled_surface = surf:Compile()
+    print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+
+    -- write
+    local _physics = OpenLump(LUMP_PHYSCOLLIDE, true)
+
+    local _keydata = [[
+staticsolid {
+    "index" "0"
+    "contents" "1"
+}
+virtualterrain {}
+materialtable {
+    "default" "1"
+    "default_silent" "2"
+    "dirt" "3"
+    "concrete" "4"
+}]]
+
+    print("KEYDATA SIZE: " .. #_keydata)
+
+    _physics:WriteLong(0)
+    _physics:WriteLong(compiled_surface.size + 32)
+    _physics:WriteLong(#_keydata)
+    _physics:WriteLong(1)
+
+
+    _physics:WriteLong( compiled_surface.size + 8 ) --4
+    _physics:Write("VPHY") --4
+    _physics:WriteShort(0x100) --2
+    _physics:WriteShort(0) --2 (8)
+    _physics:WriteULong( compiled_surface.size ) -- 4 (12)
+    _physics:WriteFloat(0) _physics:WriteFloat(0) _physics:WriteFloat(0) --12 (24)
+    _physics:WriteULong(0) -- 4 (28)
+    compiled_surface:Write(_physics)
+
+    _physics:Write(_keydata)
+
+    _physics:WriteLong(0)
+    _physics:WriteLong(0)
+    _physics:WriteLong(0)
+    _physics:WriteLong(0)
+
+    _physics:Close()
+
+
 
     template:Close()
 

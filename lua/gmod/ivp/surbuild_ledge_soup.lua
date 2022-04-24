@@ -15,7 +15,7 @@ meta.__index = meta
 
 function meta:Init()
     self.mass_center = Vector()
-    self.rotation_inertia = Vector()
+    self.rotation_inertia = Vector(0.1, 0.1, 0.1)
     self.upper_limit_radius = 0
     self.max_factor_surface_deviation = 0 -- 8
     self.byte_size = 0 -- 24
@@ -58,13 +58,19 @@ function meta:Write( stream )
     stream:Write("\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")
 
     for _, ledge in ipairs(self.tmp_ledges) do
-        print("W: ledge " .. (stream:Tell() - base) .. " : " .. ledge.tmp_addr .. " (" .. ledge.tmp_addr+ledge.c_point_offset .. ")")
+
+        print( ("W: ledge: %x"):format( (stream:Tell() - base) ) )
+
+        --print("W: ledge " .. (stream:Tell() - base) .. " : " .. ledge.tmp_addr .. " (" .. ledge.tmp_addr+ledge.c_point_offset .. ")")
         ledge:Write(stream)
     end
 
     for _, point in ipairs(self.tmp_points) do
+
+        print( ("W: point: %x"):format( (stream:Tell() - base) ) )
+
         local v = point.v
-        print("W: point " .. v.x .. " : " .. v.y .. " : " .. v.z .. " " .. (stream:Tell() - base))
+        --print("W: point " .. v.x .. " : " .. v.y .. " : " .. v.z .. " " .. (stream:Tell() - base))
         stream:WriteFloat(v.x)
         stream:WriteFloat(v.y)
         stream:WriteFloat(v.z)
@@ -73,7 +79,8 @@ function meta:Write( stream )
 
     for _, node in ipairs(self.tmp_nodes) do
         local addr = (stream:Tell() - base)
-        print("W: node " .. addr .. " " .. tostring(node.center) .. " : " .. node.tmp_addr .. " (" .. (node.tmp_addr-addr) .. ")")
+        print( ("W: node: %x"):format( addr ) )
+        --print("W: node " .. addr .. " " .. tostring(node.center) .. " : " .. node.tmp_addr .. " (" .. (node.tmp_addr-addr) .. ")")
         node:Write(stream)
     end
 
@@ -166,7 +173,7 @@ function meta:LedgesToBoxesAndSpheres()
         local rad = max - sphere.center
         sphere.radius = rad:Length()
 
-        print("SPHERE CENTER: " .. tostring(sphere.center))
+        --print("SPHERE CENTER: " .. tostring(sphere.center))
 
         util.v_min(self.extents_min, sphere.center, sphere.radius)
         util.v_max(self.extents_max, sphere.center, sphere.radius)
@@ -242,7 +249,7 @@ function meta:ClusterSpheresRecursively(terminals, depth)
 
     depth = depth or 0
 
-    print("RECURSE AT: " .. depth)
+    --print("RECURSE AT: " .. depth)
 
     if depth > 20 then
         error("MAXXED OUT DEPTH!!!!")
@@ -253,7 +260,7 @@ function meta:ClusterSpheresRecursively(terminals, depth)
     if #terminals == 1 then return terminals[1] end
 
     local ext_min, ext_max = self:GetTerminalListBoundingBox(terminals)
-    print("bounds", ext_min, ext_max)
+    --print("bounds", ext_min, ext_max)
     local new_center = (ext_min + ext_max) / 2
     local new_radius = (ext_max - new_center):Length()
     local work = new_radius * IVP_COMPACT_BOUNDINGBOX_STEP_SIZE
@@ -265,7 +272,7 @@ function meta:ClusterSpheresRecursively(terminals, depth)
         compact_ledge = nil,
     }
 
-    PrintTable(new_sphere, 2)
+    --PrintTable(new_sphere, 2)
 
     new_sphere.box_sizes = Vector(
         math.floor( (ext_max.x - new_center.x) / work ) + 1,
@@ -381,9 +388,9 @@ function meta:ClusterSpheresTopDown()
         next_sphere = self.spheres_cluster[next_sphere].next
     end
 
-    for _, term in ipairs(terminals) do
+    --[[for _, term in ipairs(terminals) do
         print("TERMINAL SPHERE: ", term.center, term.radius)
-    end
+    end]]
 
     self.num_nodes = self.num_terminal_spheres
     self.spheres_cluster[self.spheres_cluster[1].next].sphere = self:ClusterSpheresRecursively(terminals)
@@ -418,17 +425,24 @@ function meta:LayoutCompactSurface()
     lookup[self.surface] = 0
     ptr = ptr + cs_header_size
 
+    local s = SysTime()
+
+    local old_num_points = 0
     local point_hash = PointHash(point_compare_func)
     for _, sphere in ipairs(self.terminal_spheres) do
         local source = sphere.compact_ledge
         local source_points = source:TakePoints()
         for k, point in ipairs(source_points) do
-            local p = point_hash:FindPoint(point)
+            local p, idx = point_hash:FindPoint(point)
+            --if p ~= nil then print("FOUND", p.v, point.v) end
             if p == nil then
                 point.compact_index = point_hash:Len()
                 point_hash:AddPoint(point)
                 num_points = num_points + 1
+            else
+                point.compact_index = idx-1
             end
+            old_num_points = old_num_points + 1
             --print(point.compact_index)
         end
 
@@ -448,6 +462,8 @@ function meta:LayoutCompactSurface()
         self.surface.tmp_ledges[#self.surface.tmp_ledges+1] = source
     end
 
+    print("  Build point-list took: " .. (SysTime() - s) * 1000 .. "ms " .. old_num_points .. " -> " .. num_points )
+
     local cs_point_addr = cs_header_size +
         num_triangles * IVPCompactTriangle_t.sizeof +
         num_ledges * IVPCompactLedge_t.sizeof
@@ -460,7 +476,7 @@ function meta:LayoutCompactSurface()
     for _, sphere in ipairs(self.terminal_spheres) do
         local source = sphere.compact_ledge
         local ledge_size = source:GetSize()
-        print("LEDGE SIZE: " .. ledge_size)
+        --print("LEDGE SIZE: " .. ledge_size)
         source:SetOffsetLedgePoints( cs_point_addr - ptr )
         source.tmp_addr = ptr
         lookup[source] = ptr
@@ -472,7 +488,7 @@ function meta:LayoutCompactSurface()
 
 
     ptr = cs_header_size + cs_ledgelist_size
-    print("NODES START AT: " .. ptr)
+    --print("NODES START AT: " .. ptr)
 
     local cs_real_size = cs_header_size + cs_ledgelist_size + cs_ledge_tree_size
 
@@ -531,18 +547,28 @@ function meta:LayoutCompactSurface()
 
     end
 
+    local s = SysTime()
     local root = self.spheres_cluster[ self.spheres_cluster[1].next ].sphere
     build_tree(root)
+    print("  Build node-tree took: " .. (SysTime() - s) * 1000 .. "ms")
 
-    print("EMIT NODES: " .. (i_node-1))
+    --print("EMIT NODES: " .. (i_node-1))
 
 end
 print("EYY")
 function meta:Compile()
 
+    local s = SysTime()
     self:LedgesToBoxesAndSpheres()
+    print(" Ledges to box spheres took: " .. (SysTime() - s) * 1000 .. "ms")
+
+    local s = SysTime()
     self:ClusterSpheresTopDown()
+    print(" Cluster spheres top-down took: " .. (SysTime() - s) * 1000 .. "ms")
+
+    local s = SysTime()
     self:LayoutCompactSurface()
+    print(" Layout compact surface took: " .. (SysTime() - s) * 1000 .. "ms")
 
     return self.surface
 

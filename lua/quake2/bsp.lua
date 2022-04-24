@@ -77,7 +77,7 @@ BSP.Point3f = VECTOR --Struct({ FLOAT.x, FLOAT.y, FLOAT.z })
 BSP.Point3s = Struct({ INT16.x, INT16.y, INT16.z })
 BSP.Lump = Struct({ UINT32.offset, UINT32.length })
 BSP.Header = Struct({ UINT32.magic, UINT32.version, BSP.Lump.lump[19] })
-BSP.Plane = Struct({ BSP.Point3f.normal, FLOAT.distance, UINT32.type })
+BSP.Plane = Struct({ BSP.Point3f.normal, FLOAT.dist, UINT32.type })
 BSP.VisOffset = Struct({
 	UINT32.numclusters,
 	UINT32.bitofs[2]["numclusters"],

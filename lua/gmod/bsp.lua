@@ -765,11 +765,17 @@ BSP.Readers[LUMP_PHYSCOLLIDE] = function( f, header )
         physmodel = BSP.PhysModelHeader_t.read( f )
         ptr = ptr + BSP.PhysModelHeader_t.sizeof
 
+		print( physmodel.modelIndex, physmodel.dataSize, physmodel.keydataSize )
+
         if physmodel.dataSize > 0 then
-            --print( physmodel.modelIndex, physmodel.dataSize, physmodel.keydataSize )
             models[physmodel.modelIndex+1] = gmod.LoadVCollide( physmodel.solidCount, f, ptr, size )
             ptr = ptr + physmodel.dataSize
+			f:Seek(ptr)
+			print("KEYDATA")
+			local keydata = f:Read(physmodel.keydataSize)
+			print(keydata)
             ptr = ptr + physmodel.keydataSize
+			print("KEYDATA SIZE: " .. physmodel.keydataSize)
         end
 
     until not ( ptr - base < size and physmodel.dataSize > 0  )

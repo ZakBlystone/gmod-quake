@@ -19,7 +19,7 @@ function meta:Init()
 end
 
 function meta:SetStartPointIndex(val) 
-    assert(val >= 0 and val < 0x1p16)
+    assert(val >= 0 and val < 0x1p16, "INVALID INDEX: " .. val)
     self.indices = band(self.indices, 0xFFFF0000)
     self.indices = bor(self.indices, val) 
     self.start_point_index = val 
@@ -100,6 +100,12 @@ function meta:Init()
     self.tmp_mins = Vector()
     self.tmp_maxs = Vector()
     return self
+end
+
+function meta:SetMaterialIndex( idx )
+    for _, tri in ipairs(self.tmp_triangles) do
+        tri:SetMaterialIndex( idx )
+    end
 end
 
 function meta:GetBoundingBox()
@@ -197,10 +203,11 @@ function meta:Prepare( triangles )
     local edge_hash = {}
     local point_hash = PointHash(point_compare_func)
     for k, tri in ipairs(triangles) do
-        tri.index = k
+        tri.index = k-1
         local e = tri.edges[1]
         for i=1, 3 do
-            if point_hash:FindPoint(e.start_point) == nil then
+            local p, idx = point_hash:FindPoint(e.start_point) 
+            if p == nil then
                 e.start_point.compact_index = self.point_count
                 self.point_count = self.point_count + 1
                 point_hash:AddPoint(e.start_point)
@@ -208,6 +215,8 @@ function meta:Prepare( triangles )
                 local v = e.start_point.v
                 util.v_min(self.tmp_mins, v)
                 util.v_max(self.tmp_maxs, v)
+            else
+                e.start_point.compact_index = idx-1
             end
             e = e.next
         end
@@ -279,9 +288,9 @@ function meta:Generate()
     c_ledge:SetSize(size)
     c_ledge:SetOffsetLedgePoints(ptr)
 
-    print(#self.points .. " points")
-    print(self.n_triangles * 3 .. " edges")
-    print("SIZE: " .. size)
+    --print(#self.points .. " points")
+    --print(self.n_triangles * 3 .. " edges")
+    --print("SIZE: " .. size)
 
     return c_ledge
 
