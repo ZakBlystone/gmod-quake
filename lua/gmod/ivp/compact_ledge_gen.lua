@@ -97,8 +97,13 @@ function meta:Init()
 
     self.tmp_triangles = nil
     self.tmp_points = nil
-
+    self.tmp_mins = Vector()
+    self.tmp_maxs = Vector()
     return self
+end
+
+function meta:GetBoundingBox()
+    return self.tmp_mins, self.tmp_maxs
 end
 
 function meta:SetOffsetLedgePoints(offset)
@@ -161,12 +166,17 @@ function meta:Init()
     self.point_count = 0
     self.edge_count = 0
     self.n_triangles = 0
+    self.tmp_mins = Vector()
+    self.tmp_maxs = Vector()
     return self
 end
 
 function meta:Prepare( triangles )
 
     self.n_triangles = #triangles
+
+    self.tmp_mins:SetUnpacked(math.huge, math.huge, math.huge)
+    self.tmp_maxs:SetUnpacked(-math.huge, -math.huge, -math.huge)
 
     local edge_hash = {}
     local point_hash = PointHash(point_compare_func)
@@ -179,6 +189,9 @@ function meta:Prepare( triangles )
                 self.point_count = self.point_count + 1
                 point_hash:AddPoint(e.start_point)
                 self.points[#self.points+1] = e.start_point
+                local v = e.start_point.v
+                util.v_min(self.tmp_mins, v)
+                util.v_max(self.tmp_maxs, v)
             end
             e = e.next
         end
@@ -245,6 +258,8 @@ function meta:Generate()
     c_ledge.n_triangles = self.n_triangles
     c_ledge.tmp_triangles = self.triangles
     c_ledge.tmp_points = self.points
+    c_ledge.tmp_mins:Set(self.tmp_mins)
+    c_ledge.tmp_maxs:Set(self.tmp_maxs)
     c_ledge:SetSize(size)
     c_ledge:SetOffsetLedgePoints(ptr)
 

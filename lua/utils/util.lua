@@ -227,16 +227,71 @@ function ll_remove(first, elem)
 	return first
 end
 
-if SERVER then 
-    print("KTEST")
-    local k = 100
-    local v = bit.band(k, 0x00007FFF)
+local min = math.min
+function v_min(vec, test, pad)
+    pad = pad or 0
+    local x0,y0,z0 = vec:Unpack()
+    local x1,y1,z1 = test:Unpack()
 
-    print(0x4000)
-    if bit.band(v, 0x4000) ~= 0 then
-        print("A: " .. -(32768 - v) )
+    x0 = min(x0, x1-pad)
+    y0 = min(y0, y1-pad)
+    z0 = min(z0, z1-pad)
+    vec:SetUnpacked(x0,y0,z0)
+end
+
+local max = math.max
+function v_max(vec, test, pad)
+    pad = pad or 0
+    local x0,y0,z0 = vec:Unpack()
+    local x1,y1,z1 = test:Unpack()
+
+    x0 = max(x0, x1+pad)
+    y0 = max(y0, y1+pad)
+    z0 = max(z0, z1+pad)
+    vec:SetUnpacked(x0,y0,z0)
+end
+
+-- Axis indexing major -> minor
+function v_orderaxes(v)
+    local x,y,z = v:Unpack()
+    if x < y then
+        if y < z then
+            return {3,2,1}
+        elseif x < z then
+            return {2,3,1}
+        else
+            return {2,1,3}
+        end
     else
-        print("B: " .. v)
+        if x < z then
+            return {3,1,2}
+        elseif y < z then
+            return {1,3,2}
+        else
+            return {1,2,3}
+        end
     end
+end
 
+local abs = math.abs
+function v_abs(v)
+    local x,y,z = v:Unpack()
+    v:SetUnpacked(abs(x), abs(y), abs(z))
+    return v
+end
+
+if SERVER then 
+    local vecs = {
+        Vector(10,2,6),
+        Vector(10,6,2),
+        Vector(2,10,6),
+        Vector(6,10,2),
+        Vector(6,2,10),
+        Vector(2,6,10),
+    }
+    
+    for _,v in ipairs(vecs) do
+        local order = v_orderaxes(v)
+        print(v[order[1]], v[order[2]], v[order[3]] )
+    end
 end

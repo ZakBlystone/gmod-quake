@@ -182,23 +182,45 @@ if CLIENT then
         Plane( Vector(0,-1,0), 50 ),
     }
 
-    
-    local b,e = pcall( function()
+    local box2 = {
+        Plane( Vector(0,0,1), 10 ),
+        Plane( Vector(0,0.2,-1):GetNormalized(), 30 ),
+        Plane( Vector(1,0,0), 100 ),
+        Plane( Vector(-1,0,0), -60 ),
+        Plane( Vector(0,1,0), 50 ),
+        Plane( Vector(0,-1,0), 50 ),
+    }
 
-        local s = SysTime()
-        local points, cplanes = ConvexFromPlanes( box, 0.01 )
+    local function QuickLedge(shape)
+        local points, cplanes = ConvexFromPlanes( shape, 0.01 )
         local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
         local template = ivp.PlanesToTemplate( points, ps_planes )
         local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
-        local ledge = surface_builder:GetCompactLedge()
+        return surface_builder:GetCompactLedge()
+    end
+
+    local b,e = pcall( function()
+
+        local s = SysTime()
+        local ledge1 = QuickLedge(box)
+        local ledge2 = QuickLedge(box2)
         print( "Ledge Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
 
+        s = SysTime()
+        local surf = ivp.SurfaceBuilder_Ledge_Soup()
+        surf:AddLedge(ledge1)
+        surf:AddLedge(ledge2)
+        surf:Compile()
+        print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+
+
         local out = file.Open("temp_compact.dat", "wb", "DATA")
-        ledge:Write(out)
+        ledge2:Write(out)
         out:Close()
 
         local f = file.Open("temp_compact.dat", "rb", "DATA")
         local loaded_ledge = gmod.LoadCompactLedge(f, 0, true)
+        f:Close()
 
         hook.Add("PostDrawOpaqueRenderables", "rendertest", function()
             math.randomseed(0)
@@ -207,6 +229,8 @@ if CLIENT then
             gmod.DrawCompactLedge(loaded_ledge)
             render.OverrideDepthEnable(false, false)
         end)
+
+        --hook.Remove("PostDrawOpaqueRenderables", "rendertest")
 
     end)
     
