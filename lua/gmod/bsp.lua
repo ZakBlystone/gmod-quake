@@ -768,6 +768,7 @@ BSP.Readers[LUMP_PHYSCOLLIDE] = function( f, header )
 		print( physmodel.modelIndex, physmodel.dataSize, physmodel.keydataSize )
 
         if physmodel.dataSize > 0 then
+			print("SOLID COUNT: " .. physmodel.solidCount)
             models[physmodel.modelIndex+1] = gmod.LoadVCollide( physmodel.solidCount, f, ptr, size )
             ptr = ptr + physmodel.dataSize
 			f:Seek(ptr)

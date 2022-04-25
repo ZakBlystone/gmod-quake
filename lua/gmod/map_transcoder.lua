@@ -900,28 +900,40 @@ LightMappedGeneric
 
     end
 
-    local function BrushesToLedges(brushes)
+    local function BrushesToLedges(brushes, contents_mask, calc_surface_plane)
 
+        contents_mask = contents_mask or 1
         local ledges = {}
         local num_pass_brushes = 0
         for k, b in ipairs(brushes) do
             
+            if bit.band(b.contents, contents_mask) == 0 then continue end
+
             if k % 50 == 0 then
                 coroutine.yield("Convert Brushes To Physics: " .. k .. " / " .. #brushes)
             end
-            if bit.band(b.contents, 1) == 0 then continue end
             num_pass_brushes = num_pass_brushes + 1
 
+            local surface_plane = nil
+            local best_surface_plane = -1
             local planes = {}
             for i=b.first_brushside, b.first_brushside + b.num_brushsides-1 do
                 local side = src_map.brushsides[i+1]
                 local plane = src_map.planes[side.plane+1]
                 planes[#planes+1] = setmetatable(plane, plane_meta)
+                if calc_surface_plane then
+                    if plane.normal.z > best_surface_plane then
+                        best_surface_plane = plane.normal.z
+                        surface_plane = plane
+                    end
+                end
             end
 
             local x,y = pcall( function()
                 local ledge = QuickLedge(planes)
                 ledge:SetMaterialIndex(1)
+                ledge.surface_plane = surface_plane
+                ledge.contents = b.contents
                 ledges[#ledges+1] = ledge
             end)
             if not x then print(y) print("Generated: " .. #ledges .. "/" .. #brushes .. " ledges") end
@@ -936,7 +948,10 @@ LightMappedGeneric
     -- Generate Ledges
     coroutine.yield("Convert Brushes To Physics")
     local brushes = GrabBrushes(src_map.models[1])
-    local brush_ledges = BrushesToLedges( brushes )
+    local brush_ledges = BrushesToLedges( brushes, quake2.CONTENTS_SOLID )
+    local water_ledges = BrushesToLedges( brushes, bit.bor(quake2.CONTENTS_WATER, quake2.CONTENTS_SLIME, quake2.CONTENTS_LAVA), true )
+
+    print("WATER LEDGES: " .. #water_ledges)
 
     -- Generate Surfaces
     coroutine.yield("Build VPhysics Surface")
@@ -945,6 +960,15 @@ LightMappedGeneric
     for _, ledge in ipairs(brush_ledges) do surf:AddLedge(ledge) end
     local compiled_surface = surf:Compile()
     print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
+
+    local water_surfaces = {}
+    for _, ledge in ipairs(water_ledges) do
+        local water_surf = ivp.SurfaceBuilder_Ledge_Soup()
+        water_surf:AddLedge(ledge)
+        assert(ledge.surface_plane ~= nil)
+        assert(ledge.contents ~= nil)
+        water_surfaces[#water_surfaces+1] = { water_surf:Compile(), ledge.surface_plane, ledge.contents }
+    end
 
     -- write
     coroutine.yield("Writing VPhysics")
@@ -955,6 +979,32 @@ staticsolid {
     "index" "0"
     "contents" "1"
 }
+]]
+
+for i=1, #water_surfaces do
+
+    local surf_contents = water_surfaces[i][3]
+    local surf_plane = water_surfaces[i][2]
+    local surf_plane_str = ("%0.5f %0.5f %0.5f %0.5f"):format(
+        surf_plane.normal.x,
+        surf_plane.normal.y,
+        surf_plane.normal.z,
+        surf_plane.dist)
+
+    _keydata = _keydata .. [[
+fluid {
+    "index" "]] .. i .. [["
+    "surfaceprop" "water"
+    "damping" "0.010000"
+    "contents" "]] .. surf_contents .. [["
+    "surfaceplane" "]] .. surf_plane_str .. [[ "
+    "currentvelocity" "0.000000 0.000000 0.000000 "
+}            
+]]
+
+end
+
+_keydata = _keydata .. [[
 virtualterrain {}
 materialtable {
     "default" "1"
@@ -965,13 +1015,20 @@ materialtable {
 
     print("KEYDATA SIZE: " .. #_keydata)
 
+    local water_surface_size = 0
+    for _, surf in ipairs(water_surfaces) do
+        water_surface_size = water_surface_size + surf[1].size
+    end
+
+    print("WATER SURFACE SIZE: " .. water_surface_size)
+
     _physics:WriteLong(0)
-    _physics:WriteLong(compiled_surface.size + 32)
+    _physics:WriteLong(compiled_surface.size + water_surface_size + 32 + #water_surfaces * 32)
     _physics:WriteLong(#_keydata)
-    _physics:WriteLong(1)
+    _physics:WriteLong(1 + #water_surfaces)
 
 
-    _physics:WriteLong( compiled_surface.size + 8 ) --4
+    _physics:WriteLong( compiled_surface.size + 28 ) --4
     _physics:Write("VPHY") --4
     _physics:WriteShort(0x100) --2
     _physics:WriteShort(0) --2 (8)
@@ -979,6 +1036,17 @@ materialtable {
     _physics:WriteFloat(0) _physics:WriteFloat(0) _physics:WriteFloat(0) --12 (24)
     _physics:WriteULong(0) -- 4 (28)
     compiled_surface:Write(_physics)
+
+    for _, surf in ipairs(water_surfaces) do
+        _physics:WriteLong( surf[1].size + 28 ) --4
+        _physics:Write("VPHY") --4
+        _physics:WriteShort(0x100) --2
+        _physics:WriteShort(0) --2 (8)
+        _physics:WriteULong( surf[1].size ) -- 4 (12)
+        _physics:WriteFloat(0) _physics:WriteFloat(0) _physics:WriteFloat(0) --12 (24)
+        _physics:WriteULong(0) -- 4 (28)
+        surf[1]:Write(_physics)
+    end
 
     _physics:Write(_keydata)
 

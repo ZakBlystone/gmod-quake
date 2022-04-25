@@ -297,6 +297,8 @@ end
 
 function LoadVCollide( solidCount, f, offset, size )
 
+	print("LOAD " .. solidCount .. " SOLIDS")
+
 	local solids = {}
 	local ptr = offset
 	for i=1, solidCount do
@@ -307,7 +309,7 @@ function LoadVCollide( solidCount, f, offset, size )
 		ptr = ptr + INT32.sizeof
 
 		solids[#solids+1] = LoadPhysCollide( f, size, i )
-		--print("SOLID: " .. i .. " " .. size .. " bytes")
+		print("SOLID: " .. i .. " " .. size .. " bytes")
 
 		ptr = ptr + size
 
@@ -441,7 +443,8 @@ function DrawVCollide( vcollide )
 	render.SetMaterial(vcollide_mat)
 	render.OverrideDepthEnable(true, true)
 
-	for _,solid in ipairs(vcollide) do
+	for k,solid in ipairs(vcollide) do
+		--if k == 1 then continue end
 		points = solid.points
 		DrawNode( solid.root )
 	end
