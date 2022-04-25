@@ -197,6 +197,28 @@ function meta:MakeTriangles()
 
 end
 
+function meta:CheckTriangles()
+
+    local n = 0
+    tri = self.first_triangle
+    while tri ~= nil do
+        n = n + 1
+        for _, edge in ipairs(tri.edges) do
+            assert(edge.opposite ~= nil, "Edge does not have opposite")
+            assert(edge.opposite.opposite == edge, "Edge opposite invalid")
+            assert(edge.start_point == edge.opposite.next.start_point, "Edge startpoint invalid")
+            assert(edge.prev.start_point ~= edge.opposite.prev.start_point, "Edge startpoint invalid: " .. n)
+            assert(edge.triangle ~= edge.opposite.triangle, "Edge opposite on same triangle")
+            assert(edge.triangle == tri, "Edge belongs to wrong triangle")
+        end
+
+        assert(tri:CalcAreaSize() >= 1e-6, "Degenerate area size")
+
+        tri = tri.next
+    end
+
+end
+
 function Object_Polygon_Tetra( template )
 
     return setmetatable({}, meta):Init( template )

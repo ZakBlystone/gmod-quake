@@ -59,7 +59,7 @@ function meta:Write( stream )
 
     for _, ledge in ipairs(self.tmp_ledges) do
 
-        print( ("W: ledge: %x"):format( (stream:Tell() - base) ) )
+        --print( ("W: ledge: %x"):format( (stream:Tell() - base) ) )
 
         --print("W: ledge " .. (stream:Tell() - base) .. " : " .. ledge.tmp_addr .. " (" .. ledge.tmp_addr+ledge.c_point_offset .. ")")
         ledge:Write(stream)
@@ -67,7 +67,7 @@ function meta:Write( stream )
 
     for _, point in ipairs(self.tmp_points) do
 
-        print( ("W: point: %x"):format( (stream:Tell() - base) ) )
+        --print( ("W: point: %x"):format( (stream:Tell() - base) ) )
 
         local v = point.v
         --print("W: point " .. v.x .. " : " .. v.y .. " : " .. v.z .. " " .. (stream:Tell() - base))
@@ -79,7 +79,7 @@ function meta:Write( stream )
 
     for _, node in ipairs(self.tmp_nodes) do
         local addr = (stream:Tell() - base)
-        print( ("W: node: %x"):format( addr ) )
+        --print( ("W: node: %x"):format( addr ) )
         --print("W: node " .. addr .. " " .. tostring(node.center) .. " : " .. node.tmp_addr .. " (" .. (node.tmp_addr-addr) .. ")")
         node:Write(stream)
     end
@@ -480,7 +480,16 @@ function meta:LayoutCompactSurface()
         source:SetOffsetLedgePoints( cs_point_addr - ptr )
         source.tmp_addr = ptr
         lookup[source] = ptr
-        ptr = ptr + ledge_size
+        ptr = ptr + IVPCompactLedge_t.sizeof
+        for _, v in ipairs(source.tmp_triangles) do
+            lookup[v] = ptr
+            ptr = ptr + UINT32.sizeof
+            for i=1, 3 do
+                lookup[v.edges[i]] = ptr
+                ptr = ptr + IVPCompactEdge_t.sizeof
+            end
+        end
+        --ptr = ptr + ledge_size
         cs_estimated_ledgelist = cs_estimated_ledgelist + ledge_size
     end
 
@@ -497,6 +506,12 @@ function meta:LayoutCompactSurface()
     self.surface.tmp_points = point_hash.points
     self.surface.tmp_nodes = {}
     self.surface.size = cs_real_size
+
+    for k, point in ipairs(self.surface.tmp_points) do
+        lookup[point] = cs_point_addr + (k-1) * IVPCompactPolyPoint_t.sizeof
+    end
+
+    self.point_addr = cs_point_addr
 
     for i=1, self.num_nodes do
         local node = CompactLedgeTreeNode()
@@ -522,6 +537,7 @@ function meta:LayoutCompactSurface()
             assert(node.child_2 ~= nil)
             if node.compact_ledge ~= nil then
                 print("COMPACT LEDGE HAS CHILDREN?")
+                current_node.tmp_compact_ledge = node.compact_ledge
                 current_node.offset_compact_ledge = lookup[node.compact_ledge] - lookup[current_node]
                 node.compact_ledge.ledgetree_node_offset = lookup[current_node] - lookup[node.compact_ledge]
                 node.compact_ledge.has_children_flag = true
@@ -538,6 +554,7 @@ function meta:LayoutCompactSurface()
 
             node.compact_ledge.has_children_flag = false
 
+            current_node.tmp_compact_ledge = node.compact_ledge
             current_node.offset_compact_ledge = lookup[node.compact_ledge] - lookup[current_node]
             current_node.offset_right_node = 0
 
@@ -568,6 +585,43 @@ function meta:InsertRadius()
 
 end
 
+local function soft_assert(cnd, str)
+    if not cnd then print("ASSERT: " .. str) end
+end
+
+function meta:Validate()
+
+    local lookup = self.ptr_lookup
+    for ledgenum, ledge in ipairs(self.surface.tmp_ledges) do
+        assert( bit.band(lookup[ledge], 0xF) == 0, "Invalid ledge address " .. ledgenum .. " " .. lookup[ledge] )
+        assert( lookup[ledge] + ledge.c_point_offset == self.point_addr, "Ledge does not index into point-array" )
+        assert( ledge.n_triangles == #ledge.tmp_triangles, "Triangle count incorrect" )
+        for k, tri in ipairs(ledge.tmp_triangles) do
+            local idx_toledge = (lookup[tri] - tri.tri_index * IVPCompactTriangle_t.sizeof) - IVPCompactLedge_t.sizeof
+            local idx_off = idx_toledge - lookup[ledge]
+            assert( tri.tri_index == k-1, "Triangle with invalid index: " .. tri.tri_index .. " ~= " .. (k-1) .. " on ledge# " .. ledgenum )
+            assert( idx_off == 0, "Triangle does not index properly: " .. k .. " on ledge# " .. ledgenum .. " (" .. idx_off .. ")" )
+            assert( tri.pierce_index == ledge.tmp_triangles[tri.pierce_index+1].tri_index, "Triangle pierce index invalid" )
+
+            for _, edge in ipairs(tri.edges) do
+                local idx_off = lookup[edge] + edge.opposite_index * IVPCompactEdge_t.sizeof - lookup[edge.opposite]
+                assert( bit.band( lookup[edge], 0xFFFFFFF0 ) == lookup[tri], "Edge does not index to its triangle" )
+                assert( idx_off == 0, "Edge does not index to opposite: " .. idx_off )
+            end
+
+        end
+    end
+
+    assert(self.surface.offset_ledgetree_root == lookup[self.surface.tmp_nodes[1]], "Root is not first node.")
+
+    for nodenum, node in ipairs(self.surface.tmp_nodes) do
+        if node.offset_compact_ledge ~= 0 then
+            assert(lookup[node] + node.offset_compact_ledge == lookup[node.tmp_compact_ledge], "Node does not point to child")
+        end
+    end
+
+end
+
 function meta:Compile()
 
     local s = SysTime()
@@ -583,6 +637,7 @@ function meta:Compile()
     print(" Layout compact surface took: " .. (SysTime() - s) * 1000 .. "ms")
 
     self:InsertRadius()
+    self:Validate()
 
     return self.surface
 

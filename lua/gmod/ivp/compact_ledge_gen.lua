@@ -27,10 +27,10 @@ end
 
 function meta:SetOppositeIndex(val) 
     assert(val >= -(0x1p14)+1 and val < 0x1p14-1)
+    self.opposite_index = val
     val = band(val, 0x00007FFF)
     self.indices = band(self.indices, 0x8000FFFF)
     self.indices = bor(self.indices, lshift(val,16))
-    self.opposite_index = val
 end
 
 function meta:SetIsVirtual(val)
@@ -61,18 +61,21 @@ function meta:SetTriIndex(val)
     assert(val >= 0 and val < 0x1p12) 
     self.indices = band(self.indices, 0xFFFFF000)
     self.indices = bor(self.indices, val) 
+    self.tri_index = val
 end
 
 function meta:SetPierceIndex(val) 
     assert(val >= 0 and val < 0x1p12)
     self.indices = band(self.indices, 0xFF000FFF)
     self.indices = bor(self.indices, lshift(val, 12)) 
+    self.pierce_index = val
 end
 
 function meta:SetMaterialIndex(val) 
     assert(val >= 0 and val < 0x1p7)
     self.indices = band(self.indices, 0x80FFFFFF)
-    self.indices = bor(self.indices, lshift(val, 24)) 
+    self.indices = bor(self.indices, lshift(val, 24))
+    self.material_index = val
 end
 
 function meta:SetIsVirtual(val)
@@ -183,6 +186,7 @@ end
 
 function meta:Init()
 
+    self.edge_hash = {}
     self.points = {}
     self.triangles = {}
     self.point_count = 0
@@ -200,7 +204,7 @@ function meta:Prepare( triangles )
     self.tmp_mins:SetUnpacked(math.huge, math.huge, math.huge)
     self.tmp_maxs:SetUnpacked(-math.huge, -math.huge, -math.huge)
 
-    local edge_hash = {}
+    local edge_hash = self.edge_hash
     local point_hash = PointHash(point_compare_func)
     for k, tri in ipairs(triangles) do
         tri.index = k-1
@@ -241,6 +245,8 @@ function meta:Prepare( triangles )
         for i=1, 3 do
             local c_edge = c_tri.edges[i]
             c_edge:SetStartPointIndex(e.start_point.compact_index)
+            c_edge.tmp_edge = e
+            e.compact_edge = c_edge
             assert(edge_hash[e] == nil)
             edge_hash[e] = ((k-1) * 4) + i
             --print(edge_hash[e])
@@ -262,6 +268,7 @@ function meta:Prepare( triangles )
             assert(opp_index ~= nil and opp_index > 0)
             local rel_index = opp_index - ((k-1) * 4 + i)
             c_edge:SetOppositeIndex(rel_index)
+            c_edge.opposite = opp.compact_edge
             --print(c_edge.start_point_index .. " -> " .. c_edge.opposite_index .. " (" .. opp_index .. ")" .. " [" .. edge_hash[e])
             e = e.next
         end
@@ -287,6 +294,9 @@ function meta:Generate()
     c_ledge.tmp_maxs:Set(self.tmp_maxs)
     c_ledge:SetSize(size)
     c_ledge:SetOffsetLedgePoints(ptr)
+
+    assert(c_ledge.n_triangles == #self.triangles, "Invalid triangle count")
+
 
     --print(#self.points .. " points")
     --print(self.n_triangles * 3 .. " edges")

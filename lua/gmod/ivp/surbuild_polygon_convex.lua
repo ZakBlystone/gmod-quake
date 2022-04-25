@@ -26,6 +26,7 @@ function meta:InitSurfaceManagerPolygon()
     end
 
     self.tetras:InsertPierceInfo()
+    self.tetras:CheckTriangles()
 
     tri = self.tetras.first_triangle
     while tri ~= nil do

@@ -178,7 +178,7 @@ end
 
 if CLIENT then
 
-    if true then return end
+    --if true then return end
 
     local box = {
         Plane( Vector(0,0,1), 10 ),
@@ -350,7 +350,7 @@ if CLIENT then
             render.OverrideDepthEnable(false, false)
         end)]]
 
-        --hook.Remove("PostDrawOpaqueRenderables", "rendertest")
+        hook.Remove("PostDrawOpaqueRenderables", "rendertest")
 
     --end)
     
