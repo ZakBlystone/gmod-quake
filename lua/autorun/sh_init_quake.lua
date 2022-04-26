@@ -48,5 +48,6 @@ Load("quake2/pcx.lua")
 Load("quake2/wal.lua")
 Load("quake2/bsp.lua")
 Load("quake2/md2.lua")
+Load("quake2/flashes.lua")
 
 Load("gmod/test.lua")

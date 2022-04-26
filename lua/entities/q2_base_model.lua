@@ -60,12 +60,11 @@ function ENT:OnTakeDamage(dmg)
     self:SetHealth( prev_health - dmg:GetDamage() )
 
     if self:Health() > 0 then
-        self:DoSound(self.Sound_Pain)
+        self:Pain( dmg:GetAttacker(), dmg )
     end
 
     if self:Health() <= 0 and prev_health > 0 then
-        self:SetAngles( Angle(90,0,0) )
-        self:DoSound(self.Sound_Death)
+        self:Die( dmg:GetAttacker(), dmg )
     end
 
     if self:Health() <= self.GibHealth then

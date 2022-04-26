@@ -7,6 +7,7 @@ DEFINE_BASECLASS( "base_anim" )
 ENT.PrintName = "Quake 2 Entity"
 ENT.Author = "Zak"
 ENT.Animated = false
+ENT.Sound_Gib = Sound("quake2/misc/udeath.wav")
 
 -- dead flags
 DEAD_NO = 0
@@ -47,7 +48,17 @@ AS_SLIDING = 2
 AS_MELEE = 3
 AS_MISSILE = 4
 
+-- game skill
+SKILL_EASY = 0
+SKILL_MEDIUM = 1
+SKILL_HARD = 2
+SKILL_HARDPLUS = 3
 
+function ENT:Skill()
+
+    return SKILL_EASY
+
+end
 
 function ENT:SetupDataTables()
 
@@ -60,16 +71,6 @@ function ENT:SetupDataTables()
         end )
     end
 
-    self.frame_interp_time = 0
-    self.old_frame = 0
-    self.new_frame = 0
-    self.yaw_speed = 0
-    self.ideal_yaw = 0
-    self.goalentity = nil
-    self.movetarget = nil
-    self.viewheight = 0
-    self.deadflag = 0
-
 end
 
 function ENT:OnFrameChanged( old, new )
@@ -79,6 +80,14 @@ function ENT:OnFrameChanged( old, new )
     self.new_frame = new
 
     --print(old, new)
+
+end
+
+function ENT:Pain( other, dmg )
+
+end
+
+function ENT:Die( other, dmg )
 
 end
 
@@ -95,6 +104,23 @@ function ENT:FrameTime()
     return 0.1
 end
 
+function ENT:InitFields()
+
+    self.frame_interp_time = 0
+    self.old_frame = 0
+    self.new_frame = 0
+    self.yaw_speed = 0
+    self.ideal_yaw = 0
+    self.goalentity = nil
+    self.movetarget = nil
+    self.viewheight = 0
+    self.deadflag = 0
+    self.velocity = Vector(0,0,0)
+
+end
+
 function ENT:Initialize()
+
+    self:InitFields()
 
 end

@@ -186,7 +186,7 @@ function move_step(ent, move, relink)
 
     end
 
-    if bit.band(ent.ai_flags, AI_NOSTEP) == 0 then
+    if bit.band(ent.info.ai_flags, AI_NOSTEP) == 0 then
         stepsize = STEPSIZE
     else
         stepsize = 1
@@ -441,8 +441,9 @@ end
 function move_walk(ent, yaw, dist)
 
     local ground = ent:GetGroundEntity()
-    if not IsValid(ground) and not (ent.CanFly or ent.CanSwim) then
-        return
+    if not IsValid(ground) and not (ent.CanFly or ent.CanSwim) then -- TODO: Fix ground entity stuff :/
+        print("NOT ON GROUND")
+        --return
     end
 
     yaw = math.rad(yaw)

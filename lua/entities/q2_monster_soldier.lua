@@ -19,6 +19,17 @@ ENT.Sound_Search = Sound("quake2/soldier/solsrch1.wav")
 ENT.Sound_Cock = Sound("quake2/infantry/infatck3.wav")
 ENT.Skin_Num = 2
 
+ENT.Flashes = {
+	MZ2_SOLDIER_SHOTGUN_1,
+	MZ2_SOLDIER_SHOTGUN_2,
+	MZ2_SOLDIER_SHOTGUN_3,
+	MZ2_SOLDIER_SHOTGUN_4,
+	MZ2_SOLDIER_SHOTGUN_5,
+	MZ2_SOLDIER_SHOTGUN_6,
+	MZ2_SOLDIER_SHOTGUN_7,
+	MZ2_SOLDIER_SHOTGUN_8,
+}
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -41,6 +52,12 @@ end
 
 function ENT:Idle()
 
+	if math.random() > 0.8 then
+
+		self:DoSound( self.Sound_Idle, CHAN_VOICE )
+
+	end
+
 end
 
 function ENT:Stand()
@@ -53,7 +70,88 @@ function ENT:Stand()
 
 end
 
+function ENT:Pain(other, dmg)
+
+	if CurTime() < self.pain_debounce_time then
+
+		if self.velocity.z > 100 and
+		(self.info.current_move == self.Soldier_Move_Pain1 or
+		self.info.current_move == self.Soldier_Move_Pain2 or
+		self.info.current_move == self.Soldier_Move_Pain3) then
+
+			self.info.current_move = self.Soldier_Move_Pain4
+
+		end
+
+		return
+
+	end
+
+	self.pain_debounce_time = CurTime() + 3
+
+	self:DoSound(self.Sound_Pain, CHAN_VOICE)
+
+	if self.velocity.z > 100 then
+		self.info.current_move = self.Soldier_Move_Pain4
+		return
+	end
+
+	if self:Skill() == SKILL_HARDPLUS then return end
+
+	local r = math.random()
+	if r < 0.33 then
+		self.info.current_move = self.Soldier_Move_Pain1
+	elseif r < 0.66 then
+		self.info.current_move = self.Soldier_Move_Pain2
+	else
+		self.info.current_move = self.Soldier_Move_Pain3
+	end
+
+end
+
+function ENT:Die(other, dmg)
+
+	self.deadflag = DEAD_DEAD
+
+	if self:Health() <= self.GibHealth then
+		self:DoSound( self.Sound_Gib )
+
+		-- throw gibs here
+		return
+	end
+
+	self:DoSound( self.Sound_Death )
+
+	local headshot = false -- TODO: calculate
+
+	if headshot then
+		self.info.current_move = self.Soldier_Move_Death3
+		return
+	end
+
+	local r = 1 --math.random(5)
+	if r == 1 then self.info.current_move = self.Soldier_Move_Death1
+	elseif r == 2 then self.info.current_move = self.Soldier_Move_Death2
+	elseif r == 3 then self.info.current_move = self.Soldier_Move_Death3 -- remove when headshot calc ready
+	elseif r == 4 then self.info.current_move = self.Soldier_Move_Death4
+	elseif r == 5 then self.info.current_move = self.Soldier_Move_Death5
+	else self.info.current_move = self.Soldier_Move_Death6 end
+
+end
+
+function ENT:Dead()
+
+	self.dead_monster = true
+
+end
+
 function ENT:Walk()
+
+end
+
+function ENT:Run()
+
+	self.info.current_move = self.Soldier_Move_Stand1
 
 end
 
@@ -72,10 +170,30 @@ end
 function ENT:Cock()
 
 	if self:GetFrame() == self.Frames.stand322 then
-		self:DoSound( self.Sound_Cock ) -- softer cock
+		self:DoSound( self.Sound_Cock, CHAN_WEAPON ) -- softer cock
 	else
-		self:DoSound( self.Sound_Cock ) -- harder cock
+		self:DoSound( self.Sound_Cock, CHAN_WEAPON ) -- harder cock
 	end
+
+end
+
+function ENT:FireWeapon( start, aim, flashindex )
+
+	self:FireShotgun(start, aim, 2, 1, 1000, 500, 12, flashindex)
+
+end
+
+function ENT:Fire( flash_number )
+
+	self:DoSound(self.Sound_Attack)
+
+	local ang = self:GetAngles()
+	local forward = ang:Forward()
+	local flashindex = self.Flashes[flash_number+1]
+
+	local start = self:MuzzlePos( flashindex )
+	local aim = forward
+	self:FireWeapon( start, aim, flashindex )
 
 end
 
@@ -635,6 +753,303 @@ ENT.Soldier_Frames_Stand3 = mframes{
 	{ai_stand, 0, nil},
 	{ai_stand, 0, nil},
 	{ai_stand, 0, nil}
+}
+
+ENT.Soldier_Frames_Pain1 = mframes{
+	{ai_move, -3, nil},
+	{ai_move, 4, nil},
+	{ai_move, 1, nil},
+	{ai_move, 1, nil},
+	{ai_move, 0, nil},
+}
+
+ENT.Soldier_Frames_Pain2 = mframes{
+	{ai_move, -13, nil},
+	{ai_move, -1, nil},
+	{ai_move, 2, nil},
+	{ai_move, 4, nil},
+	{ai_move, 2, nil},
+	{ai_move, 3, nil},
+	{ai_move, 2, nil},
+}
+
+ENT.Soldier_Frames_Pain3 = mframes{
+	{ai_move, -8, nil},
+	{ai_move, 10, nil},
+	{ai_move, -4, nil},
+	{ai_move, -1, nil},
+	{ai_move, -3, nil},
+	{ai_move, 0, nil},
+	{ai_move, 3, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 1, nil},
+	{ai_move, 0, nil},
+	{ai_move, 1, nil},
+	{ai_move, 2, nil},
+	{ai_move, 4, nil},
+	{ai_move, 3, nil},
+	{ai_move, 2, nil}
+};
+
+ENT.Soldier_Frames_Pain4 = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, -10, nil},
+	{ai_move, -6, nil},
+	{ai_move, 8, nil},
+	{ai_move, 4, nil},
+	{ai_move, 1, nil},
+	{ai_move, 0, nil},
+	{ai_move, 2, nil},
+	{ai_move, 5, nil},
+	{ai_move, 2, nil},
+	{ai_move, -1, nil},
+	{ai_move, -1, nil},
+	{ai_move, 3, nil},
+	{ai_move, 2, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Soldier_Frames_Death1 = mframes{
+	{ai_move, 0, nil},
+	{ai_move, -10, nil},
+	{ai_move, -10, nil},
+	{ai_move, -10, nil},
+	{ai_move, -5, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, ENT.Fire, 5},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, ENT.Fire, 6},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Soldier_Frames_Death2 = mframes{
+	{ai_move, -5, nil},
+	{ai_move, -5, nil},
+	{ai_move, -5, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Soldier_Frames_Death3 = mframes{
+	{ai_move, -5, nil},
+	{ai_move, -5, nil},
+	{ai_move, -5, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+};
+
+ENT.Soldier_Frames_Death4 = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Soldier_Frames_Death5 = mframes{
+	{ai_move, -5, nil},
+	{ai_move, -5, nil},
+	{ai_move, -5, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Soldier_Frames_Death6 = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
 };
 
 ENT.Soldier_Move_Stand1 = movedata{
@@ -650,3 +1065,73 @@ ENT.Soldier_Move_Stand3 = movedata{
 	ENT.Soldier_Frames_Stand3,
 	ENT.Stand,
 }
+
+ENT.Soldier_Move_Pain1 = movedata{
+	ENT.Frames.pain101,
+   	ENT.Frames.pain105,
+   	ENT.Soldier_Frames_Pain1,
+   	ENT.Run,
+};
+
+ENT.Soldier_Move_Pain2 = movedata{
+	ENT.Frames.pain201,
+   	ENT.Frames.pain207,
+   	ENT.Soldier_Frames_Pain2,
+   	ENT.Run,
+};
+
+ENT.Soldier_Move_Pain3 = movedata{
+	ENT.Frames.pain301,
+   	ENT.Frames.pain318,
+   	ENT.Soldier_Frames_Pain3,
+   	ENT.Run,
+};
+
+ENT.Soldier_Move_Pain4 = movedata{
+	ENT.Frames.pain401,
+   	ENT.Frames.pain417,
+   	ENT.Soldier_Frames_Pain4,
+   	ENT.Run,
+};
+
+ENT.Soldier_Move_Death1 = movedata{
+	ENT.Frames.death101,
+   	ENT.Frames.death136,
+   	ENT.Soldier_Frames_Death1,
+   	ENT.Dead,
+};
+
+ENT.Soldier_Move_Death2 = movedata{
+	ENT.Frames.death201,
+   	ENT.Frames.death235,
+   	ENT.Soldier_Frames_Death2,
+   	ENT.Dead,
+};
+
+ENT.Soldier_Move_Death3 = movedata{
+	ENT.Frames.death301,
+   	ENT.Frames.death345,
+   	ENT.Soldier_Frames_Death3,
+   	ENT.Dead,
+};
+
+ENT.Soldier_Move_Death4 = movedata{
+	ENT.Frames.death401,
+   	ENT.Frames.death453,
+   	ENT.Soldier_Frames_Death4,
+   	ENT.Dead,
+};
+
+ENT.Soldier_Move_Death5 = movedata{
+	ENT.Frames.death501,
+   	ENT.Frames.death524,
+   	ENT.Soldier_Frames_Death5,
+   	ENT.Dead,
+};
+
+ENT.Soldier_Move_Death6 = movedata{
+	ENT.Frames.death601,
+   	ENT.Frames.death610,
+   	ENT.Soldier_Frames_Death6,
+   	ENT.Dead,
+};

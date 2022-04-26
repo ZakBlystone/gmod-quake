@@ -13,3 +13,30 @@ ENT.Sound_Death = Sound("quake2/soldier/soldeth3.wav")
 ENT.Sound_Pain = Sound("quake2/soldier/solpain3.wav")
 ENT.Sound_Attack = Sound("quake2/soldier/solatck3.wav")
 ENT.Skin_Num = 4
+
+ENT.Flashes = {
+	MZ2_SOLDIER_MACHINEGUN_1,
+	MZ2_SOLDIER_MACHINEGUN_2,
+	MZ2_SOLDIER_MACHINEGUN_3,
+	MZ2_SOLDIER_MACHINEGUN_4,
+	MZ2_SOLDIER_MACHINEGUN_5,
+	MZ2_SOLDIER_MACHINEGUN_6,
+	MZ2_SOLDIER_MACHINEGUN_7,
+	MZ2_SOLDIER_MACHINEGUN_8
+}
+
+function ENT:FireWeapon( start, aim, flashindex )
+
+    if bit.band(self.info.ai_flags, AI_HOLD_FRAME) == 0 then
+        self.info.pause_time = CurTime() + (3 + math.random(8)) * self:FrameTime()
+    end
+
+    self:FireBullet(start, aim, 2, 4, 300, 500, flashindex)
+
+    if CurTime() >= self.info.pause_time then
+        self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_HOLD_FRAME))
+    else
+        self.info.ai_flags = bit.bor(self.info.ai_flags, AI_HOLD_FRAME)
+    end
+
+end

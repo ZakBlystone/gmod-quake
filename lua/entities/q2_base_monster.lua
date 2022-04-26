@@ -57,20 +57,87 @@ function ENT:Initialize()
             power_armor_type = 0,
             power_armor_power = 0,
         }
+        
+        self.pain_debounce_time = 0
+
 
     end
 
 end
 
+function ENT:MuzzlePos( flashtype )
+
+    local ang = self:GetAngles()
+	local forward = ang:Forward()
+	local right = ang:Right()
+	local start = Vector()
+
+	util.v_project_source( 
+	self:GetPos(), 
+	monster_flash_offset[flashtype],
+	forward * self.Scale,
+	right * self.Scale,
+	start
+	)
+
+    return start, forward
+
+end
+
+function ENT:SimpleFlash( flashtype )
+
+    local flash, forward = self:MuzzlePos(flashtype)
+    local effectdata = EffectData()
+    effectdata:SetEntity(self)
+    effectdata:SetStart( flash )
+    effectdata:SetFlags(5)
+    effectdata:SetOrigin( flash )
+    effectdata:SetNormal( forward )
+    effectdata:SetAngles( self:GetAngles() )
+    effectdata:SetScale(2)
+    effectdata:SetMagnitude(2)
+    util.Effect( "ManhackSparks", effectdata )
+
+end
+
 function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
+
+    --print("DAMAGE: " .. tostring(damage))
+
+    debugoverlay.Line(start, start+dir*1000, 0.5, Color(100,255,100))
+
+    self:SimpleFlash( flashtype )
+    self:FireBullets({
+        Src = start,
+        Attacker = self,
+        Damage = damage * 4,
+        Force = kick,
+        Dir = dir,
+        Spread = Vector(hspread / 5000, vspread / 5000),
+        IgnoreEntity = self,
+    })
 
 end
 
 function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, flashtype )
 
+    self:SimpleFlash( flashtype )
+    self:FireBullets({
+        Src = start,
+        Attacker = self,
+        Damage = damage * 4,
+        Force = kick,
+        Num = count,
+        Dir = dir,
+        Spread = Vector(hspread / 5000, vspread / 5000),
+        IgnoreEntity = self,
+    })
+
 end
 
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
+
+    self:SimpleFlash( flashtype )
 
 end
 
@@ -135,7 +202,7 @@ function ENT:MoveFrame()
 
     end
 
-    local index = self:GetFrame() - move.first_frame
+    local index = 1 + (self:GetFrame() - move.first_frame)
     if move.frame[index].ai ~= nil then
         if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
             move.frame[index].ai(self, move.frame[index].dist * info.scale)
@@ -145,7 +212,7 @@ function ENT:MoveFrame()
     end
 
     if move.frame[index].think ~= nil then
-        move.frame[index].think(self)
+        move.frame[index].think(self, unpack(move.frame[index].args))
     end
 
 end
