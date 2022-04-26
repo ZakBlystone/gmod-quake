@@ -1,5 +1,8 @@
 module("gmod", package.seeall)
 
+QUAKE2_SCALE = 1.1 --1.1
+QUAKE2_TEX_SCALE = 1 / QUAKE2_SCALE
+
 local KNOWN = {}
 local structs = {
 	[LUMP_ENTITIES] = KNOWN,
@@ -67,6 +70,81 @@ local can_convert = {
 	[LUMP_PHYSDISP] = true,
 }
 
+local converters = {
+    ["info_player_start"] = true,
+    ["monster_soldier_light"] = "q2_monster_soldier_light",
+    ["monster_soldier_ss"] = "q2_monster_soldier_ss",
+    ["monster_soldier"] = "q2_monster_soldier",
+    ["monster_infantry"] = "q2_monster_infantry",
+    ["monster_berserk"] = "q2_monster_berserk",
+    ["monster_flyer"] = "q2_monster_flyer",
+    ["monster_gunner"] = "q2_monster_gunner",
+    ["misc_deadsoldier"] = "q2_misc_deadsoldier",
+}
+
+converters["target_explosion"] = function( ent )
+    return {
+        classname = "env_explosion",
+        iMagnitude = tostring(ent.dmg) or 0,
+    }
+end
+
+converters["func_door"] = function( ent )
+
+    local sf = tonumber(ent.spawnflags or "0")
+    local START_OPEN = bit.band(sf, 1) ~= 0
+    local REVERSE = bit.band(sf, 2) ~= 0
+    local CRUSHER = bit.band(sf, 4) ~= 0
+    local NOMONSTER = bit.band(sf, 8) ~= 0
+    local TOGGLE = bit.band(sf, 32) ~= 0
+    local movedir = Angle(0,0,0)
+
+    local angles = ent.angles or Angle(0,0,0)
+
+    if angles.y == -1 then
+        movedir.p = -90
+    elseif angles.y == -2 then
+        movedir.p = 90
+    else
+        movedir = angles
+    end
+
+    local spawnflags = 0
+    if ent.targetname == nil then spawnflags = bit.bor(spawnflags, 1024) end
+    if NOMONSTER then spawnflags = bit.bor(spawnflags, 512) end
+
+    local ret = {
+        dmg = ent.dmg or 2,
+        speed = ent.speed,
+        lip = ent.lip,
+        model = ent.model,
+        movedir = movedir,
+        spawnflags = spawnflags,
+        wait = ent.wait or 3,
+        angles = Angle(0,0,0),
+        noise1 = "quake2/doors/dr1_strt.wav",
+        noise2 = "quake2/doors/dr1_end.wav",
+        spawnpos = START_OPEN and 1 or 0,
+    }
+
+    -- Emulate crusher behavior by just killing the player really hard
+    if CRUSHER then ret.dmg = 9999 end
+
+    return ret
+end
+
+local function ConvertEntity( ent )
+    local converter = converters[ent.classname]
+    if converter == true then
+        return {}
+    elseif type(converter) == "string" then
+        return { classname = converter }
+    elseif type(converter) == "function" then
+        return converter( ent )
+    end
+    print(ent.classname)
+    return nil
+end
 
 local written = {}
 local versions = {}
@@ -257,7 +335,7 @@ function Transcode_Quake2( src_map, out_file )
         _planes:WriteFloat(p.normal.x)
         _planes:WriteFloat(p.normal.y)
         _planes:WriteFloat(p.normal.z)
-        _planes:WriteFloat(p.dist)
+        _planes:WriteFloat(p.dist * QUAKE2_SCALE)
         _planes:WriteULong(p.type)
 
     end
@@ -268,9 +346,9 @@ function Transcode_Quake2( src_map, out_file )
     local _verts = OpenLump( LUMP_VERTEXES, true )
     for _,v in ipairs( src_map.verts ) do
 
-        _verts:WriteFloat(v.x)
-        _verts:WriteFloat(v.y)
-        _verts:WriteFloat(v.z)
+        _verts:WriteFloat(v.x * QUAKE2_SCALE)
+        _verts:WriteFloat(v.y * QUAKE2_SCALE)
+        _verts:WriteFloat(v.z * QUAKE2_SCALE)
 
     end
 
@@ -307,12 +385,12 @@ function Transcode_Quake2( src_map, out_file )
         _nodes:WriteLong(v.plane)
         _nodes:WriteLong(v.front)
         _nodes:WriteLong(v.back)
-        _nodes:WriteShort(v.bbox_min.x)
-        _nodes:WriteShort(v.bbox_min.y)
-        _nodes:WriteShort(v.bbox_min.z)
-        _nodes:WriteShort(v.bbox_max.x)
-        _nodes:WriteShort(v.bbox_max.y)
-        _nodes:WriteShort(v.bbox_max.z)
+        _nodes:WriteShort(math.floor(v.bbox_min.x * QUAKE2_SCALE))
+        _nodes:WriteShort(math.floor(v.bbox_min.y * QUAKE2_SCALE))
+        _nodes:WriteShort(math.floor(v.bbox_min.z * QUAKE2_SCALE))
+        _nodes:WriteShort(math.ceil(v.bbox_max.x * QUAKE2_SCALE))
+        _nodes:WriteShort(math.ceil(v.bbox_max.y * QUAKE2_SCALE))
+        _nodes:WriteShort(math.ceil(v.bbox_max.z * QUAKE2_SCALE))
         _nodes:WriteUShort(v.first_face)
         _nodes:WriteUShort(v.num_faces)
         _nodes:WriteShort(0) -- area
@@ -410,12 +488,12 @@ function Transcode_Quake2( src_map, out_file )
 
         -- area:9 flags:7
         _leafs:WriteUShort(k == 1 and 0 or (v.num_leaf_faces > 0 and 513 or 512))
-        _leafs:WriteShort(v.bbox_min.x)
-        _leafs:WriteShort(v.bbox_min.y)
-        _leafs:WriteShort(v.bbox_min.z)
-        _leafs:WriteShort(v.bbox_max.x)
-        _leafs:WriteShort(v.bbox_max.y)
-        _leafs:WriteShort(v.bbox_max.z)
+        _leafs:WriteShort(math.floor(v.bbox_min.x * QUAKE2_SCALE))
+        _leafs:WriteShort(math.floor(v.bbox_min.y * QUAKE2_SCALE))
+        _leafs:WriteShort(math.floor(v.bbox_min.z * QUAKE2_SCALE))
+        _leafs:WriteShort(math.ceil(v.bbox_max.x * QUAKE2_SCALE))
+        _leafs:WriteShort(math.ceil(v.bbox_max.y * QUAKE2_SCALE))
+        _leafs:WriteShort(math.ceil(v.bbox_max.z * QUAKE2_SCALE))
         _leafs:WriteUShort(v.first_leaf_face)
         _leafs:WriteUShort(v.num_leaf_faces)
         _leafs:WriteUShort(v.first_leaf_brush)
@@ -451,8 +529,8 @@ function Transcode_Quake2( src_map, out_file )
 
         local min, max = Vector(), Vector()
         for i=1, 3 do
-            min[i] = v.bbox_min[i]
-            max[i] = v.bbox_max[i]
+            min[i] = v.bbox_min[i] * QUAKE2_SCALE
+            max[i] = v.bbox_max[i] * QUAKE2_SCALE
             if min[i] < -16382 then 
                 min[i] = -16382
                 print("MODEL[" .. k .. "] Bounding min[" .. i .. "] too large, clamping...")
@@ -472,9 +550,9 @@ function Transcode_Quake2( src_map, out_file )
         _models:WriteFloat(max[1])
         _models:WriteFloat(max[2])
         _models:WriteFloat(max[3])
-        _models:WriteFloat(v.origin.x)
-        _models:WriteFloat(v.origin.y)
-        _models:WriteFloat(v.origin.z)
+        _models:WriteFloat(v.origin.x * QUAKE2_SCALE)
+        _models:WriteFloat(v.origin.y * QUAKE2_SCALE)
+        _models:WriteFloat(v.origin.z * QUAKE2_SCALE)
         _models:WriteLong(head)
         _models:WriteLong(v.first_face)
         _models:WriteLong(v.num_faces)
@@ -584,23 +662,23 @@ function Transcode_Quake2( src_map, out_file )
     for k,t in ipairs( src_map.texinfo ) do
 
         -- emit as lightmap vecs as well
-        _texinfo:WriteFloat( t.u_axis[1] )
-        _texinfo:WriteFloat( t.u_axis[2] )
-        _texinfo:WriteFloat( t.u_axis[3] )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[1] )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[2] )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[3] )
         _texinfo:WriteFloat( t.u_offset )
-        _texinfo:WriteFloat( t.v_axis[1] )
-        _texinfo:WriteFloat( t.v_axis[2] )
-        _texinfo:WriteFloat( t.v_axis[3] )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[1] )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[2] )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[3] )
         _texinfo:WriteFloat( t.v_offset )
 
-        _texinfo:WriteFloat( t.u_axis[1] / 16 )
-        _texinfo:WriteFloat( t.u_axis[2] / 16 )
-        _texinfo:WriteFloat( t.u_axis[3] / 16 )
-        _texinfo:WriteFloat( t.u_offset / 16 )
-        _texinfo:WriteFloat( t.v_axis[1] / 16 )
-        _texinfo:WriteFloat( t.v_axis[2] / 16 )
-        _texinfo:WriteFloat( t.v_axis[3] / 16 )
-        _texinfo:WriteFloat( t.v_offset / 16 )
+        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[1]) / 16 )
+        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[2]) / 16 )
+        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[3]) / 16 )
+        _texinfo:WriteFloat( (t.u_offset ) / 16 )
+        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.v_axis[1]) / 16 )
+        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.v_axis[2]) / 16 )
+        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.v_axis[3]) / 16 )
+        _texinfo:WriteFloat( (t.v_offset ) / 16 )
 
         local masked = bit.band(t.flags, flagmask)
 
@@ -745,24 +823,17 @@ LightMappedGeneric
 
     -- test entity data for now
     local entity_data = [[
-    {
-    "world_maxs" "8192 8192 8192"
-    "world_mins" "-8192 -8192 -8192"
-    "detailmaterial" "detail/detailsprites"
-    "detailvbsp" "detail.vbsp"
-    "maxpropscreenwidth" "-1"
-    "skyname" "sky_day01_01"
-    "classname" "worldspawn"
-    "mapversion" "2"
-    "hammerid" "1"
-    }
-    {
-    "origin" "0 0 140"
-    "angles" "0 0 0"
-    "classname" "info_player_start"
-    "hammerid" "4"
-    }
-    ]]
+{
+"world_maxs" "8192 8192 8192"
+"world_mins" "-8192 -8192 -8192"
+"detailmaterial" "detail/detailsprites"
+"detailvbsp" "detail.vbsp"
+"maxpropscreenwidth" "-1"
+"skyname" "sky_day01_01"
+"classname" "worldspawn"
+"mapversion" "2"
+"hammerid" "1"
+}]]
 
     local current = nil
     local lines = string.Explode("\n", src_map.entities)
@@ -773,7 +844,16 @@ LightMappedGeneric
         else
             local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
             if k and v then
-                current[k] = v
+                if k == "angles" then
+                    current["angles"] = Angle(v)
+                elseif k == "angle" then
+                    current["angle"] = Angle(0, tonumber(v), 0)
+                elseif k == "origin" then
+                    current[k] = Vector(v)
+                    current[k]:Mul(QUAKE2_SCALE)
+                else
+                    current[k] = v
+                end
             end
         end
     end
@@ -797,23 +877,44 @@ LightMappedGeneric
     for _,v in ipairs(entities) do
         if v.classname == "light" then
             if v.light == nil then
-                print("INVALID LIGHT")
+                --print("INVALID LIGHT")
                 continue
             else
                 v.light = v.light:match("%d+")
             end
-            print(tostring(v.light) .. " : " .. tostring(Vector(v.origin)) .. " : " .. tostring(v._color))
+            --print(tostring(v.light) .. " : " .. tostring(Vector(v.origin)) .. " : " .. tostring(v._color))
             local v_intensity = v._color and Vector(v._color) or Vector(1,1,1)
-            local v_origin = Vector(v.origin)
+            local v_origin = v.origin
             local _style = v.style and tonumber(v.style) or 0
             world_lights[#world_lights+1] = {
-                intensity = (tonumber(v.light) * 1.5) * v_intensity,
+                intensity = (tonumber(v.light) * 0.75) * v_intensity,
                 origin = v_origin,
                 cluster = find_cluster( v_origin ),
                 style = _style,
             }
+        else
+            if v.classname == "misc_deadsoldier" then PrintTable(v) end
+            v.angles = v.angles or v.angle
+            local x = ConvertEntity(v)
+            if x then
+                x.origin = x.origin or v.origin
+                x.angles = x.angles or v.angles
+                x.classname = x.classname or v.classname
+                x.targetname = x.targetname or v.targetname
+                x.spawnflags = x.spawnflags or v.spawnflags
+                local t = "\n{"
+                for k, v in pairs(x) do 
+                    t = t .. ("\n\"%s\" \"%s\""):format(tostring(k), tostring(v))
+                end
+                t = t .. "\n}"
+                entity_data = entity_data .. t
+
+                --print(t)
+            end
         end
     end
+
+    --error("")
 
     coroutine.yield("Writing World Lights")
     local _worldlights = OpenLump( LUMP_WORLDLIGHTS, true )
@@ -834,7 +935,7 @@ LightMappedGeneric
         _worldlights:WriteFloat(0) --stopdot
         _worldlights:WriteFloat(0) --stopdot2
         _worldlights:WriteFloat(0) --exponent
-        _worldlights:WriteFloat(1000) --radius
+        _worldlights:WriteFloat(500) --radius
         _worldlights:WriteFloat(0) --constant_attn
         _worldlights:WriteFloat(1) --linear_attn
         _worldlights:WriteFloat(0) --quadratic_attn
@@ -864,7 +965,7 @@ LightMappedGeneric
     -- PHYSICS
 
     local function QuickLedge(shape)
-        local points, cplanes = vphys.ConvexFromPlanes( shape, 0.01 )
+        local points, cplanes = vphys.ConvexFromPlanes( shape, 0.01, QUAKE2_SCALE )
         local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
         local template = ivp.PlanesToTemplate( points, ps_planes )
         local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
@@ -989,7 +1090,7 @@ for i=1, #water_surfaces do
         surf_plane.normal.x,
         surf_plane.normal.y,
         surf_plane.normal.z,
-        surf_plane.dist)
+        surf_plane.dist * QUAKE2_SCALE)
 
     _keydata = _keydata .. [[
 fluid {

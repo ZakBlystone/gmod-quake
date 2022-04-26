@@ -64,11 +64,10 @@ else
         TranscoderTest(a[1], true)
     end)
 
-    return
-
 end
 
-if true then return end
+--if true then return end
+if SERVER then return end
 
 quake2.PAK_Load( "quake2/pak0.pak" )
 quake2.PCX_Load( "pics/colormap.pcx", true )
@@ -330,12 +329,34 @@ if not MODELS_CONVERTED then
 
 end
 
+if not SOUNDS_CONVERTED then
+
+    print("Converting Sounds")
+    local files = quake2.PAK_List("*.wav")
+    local virtual = {}
+    for _, path in ipairs(files) do
+        local out_path = path:gsub("^sound/", "sound/quake2/")
+        print(out_path)
+        local stream, offset, size = quake2.PAK_Open(path)
+        local data = stream:Read(size)
+        virtual[out_path] = gmod.GMA_BufferFile(data, size)
+    end
+
+    gmod.GMA_Write("quake2_sounds", virtual)
+    gmod.GMA_Mount("quake2_sounds")
+
+    SOUNDS_CONVERTED = true
+
+end
+
 --ConvertPCX("env/*.pcx", false)
 --ConvertWAL("*.wal")
 
 -- WAL CONVERSION TEST
 
 --[[]]
+
+if true then return end
 
 local s = SysTime()
 local models = {}

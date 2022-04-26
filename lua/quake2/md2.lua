@@ -1,5 +1,8 @@
 module("quake2", package.seeall)
 
+QUAKE2_SCALE = 1.1
+QUAKE2_TEX_SCALE = 1 / QUAKE2_SCALE
+
 model_cache = model_cache or {}
 model_meta = model_meta or {}
 
@@ -96,11 +99,12 @@ if CLIENT then
         LERP_NORMALS[i] = Vector()
     end
 
-    function meta:Draw( pos, angles, frame, skin_num )
+    function meta:Draw( pos, angles, skin_num, old_frame, frame, frac )
 
         skin_num = skin_num or 0
         local sk = self.skins[skin_num+1]
         if not sk then return end
+        old_frame = old_frame or 0
 
         if not models_material or models_material:IsError() then
             models_material = Material("quake2/q2_models") 
@@ -111,18 +115,19 @@ if CLIENT then
         --print(sk)
 
         local num = self.num_frames
-        local frac = math.fmod( frame, 1 )
-        local f0 = math.Clamp(math.floor(frame+1), 0, num)
-        local f1 = math.Clamp(f0+1, 0, num)
+        local f0 = math.Clamp(math.floor(old_frame+1), 0, num)
+        local f1 = math.Clamp(math.floor(frame+1), 0, num)
         local ff0 = self.frames[f0]
         local ff1 = self.frames[f1]
         local tris, st = self.tris, self.st
+
+        if ff0 == nil or ff1 == nil then print("Frame index out of bounds") return end
 
         rmatrix:Identity()
         rmatrix:SetTranslation(pos)
         rmatrix:SetAngles(angles)
 
-        render.SetLightingOrigin( pos )
+        --render.SetLightingOrigin( pos )
         cam.PushModelMatrix(rmatrix)
 
         local lverts = LERP_VERTS
@@ -265,6 +270,10 @@ function MD2_Load( path )
                 tobyte(data[j]) * frame.scale[1] + frame.translate[1], 
                 tobyte(data[j+1]) * frame.scale[2] + frame.translate[2], 
                 tobyte(data[j+2]) * frame.scale[3] + frame.translate[3]
+
+            x = x * QUAKE2_SCALE
+            y = y * QUAKE2_SCALE
+            z = z * QUAKE2_SCALE
 
             fminx, fminy, fminz = min(x, fminx), min(y, fminy), min(z, fminz)
             fmaxx, fmaxy, fmaxz = max(x, fmaxx), max(y, fmaxy), max(z, fmaxz)

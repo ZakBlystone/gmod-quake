@@ -152,7 +152,9 @@ function ConvertConvexListToPhys( convex, merge )
 
 end
 
-function ConvexFromPlanes( planes, merge ) --normal, dist
+function ConvexFromPlanes( planes, merge, scale ) --normal, dist
+
+    scale = scale or 1
 
     local convex = PlaneConvexList()
     merge = HL2PHY( merge )
@@ -160,7 +162,7 @@ function ConvexFromPlanes( planes, merge ) --normal, dist
     local cplanes = {}
     for _,p in ipairs(planes) do
         
-        local cplane = ConvertPlane( p.normal * -1, -p.dist )
+        local cplane = ConvertPlane( p.normal * -1, -p.dist * scale )
         convex:Add(cplane)
 
     end

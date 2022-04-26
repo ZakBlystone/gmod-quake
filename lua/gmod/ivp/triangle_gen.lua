@@ -389,10 +389,10 @@ function meta:CalcTriangleRepresentation()
 			local point_c = td_point_line.start_point
 			local dist_flag = td_base_line:PointLiesToTheLeft(point_c)
 			if dist_flag == 1 then
-				print("Lies on wrong side: " .. #td_lines)
+				--print("Lies on wrong side: " .. #td_lines)
 				continue
 			elseif dist_flag == 2 then
-				print("Lies too near to triangle: " .. #td_lines)
+				--print("Lies too near to triangle: " .. #td_lines)
 				continue
 			end
 			--print("Side OK")
