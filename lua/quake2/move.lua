@@ -1,0 +1,453 @@
+module("quake2", package.seeall)
+
+STEPSIZE = 18
+DI_NODIR = -1
+
+local function point_contents(origin)
+
+    return util.PointContents(origin)
+
+end
+
+local function move_trace(origin, mins, maxs, endpos, ent, mask)
+
+    local tr = nil
+
+    if mins ~= nil and maxs ~= nil then
+        tr = util.TraceHull( {
+            start = origin,
+            endpos = endpos,
+            filter = ent,
+            mins = mins,
+            maxs = maxs,
+            mask = mask or CONTENTS_SOLID,
+        } )
+    else
+        tr = util.TraceLine( {
+            start = origin,
+            endpos = endpos,
+            filter = ent,
+            mask = mask or CONTENTS_SOLID,
+        } )
+    end
+
+    local vec = endpos - origin
+    return {
+        fraction = tr.Fraction,
+        endpos = origin + vec * tr.Fraction,
+        startsolid = tr.StartSolid,
+        allsolid = tr.AllSolid,
+        plane = {normal = tr.HitNormal, dist = tr.HitNormal:Dot( tr.HitPos ) },
+        contents = tr.Contents,
+        ent = tr.Entity,
+    }
+
+end
+
+function move_check_bottom(ent)
+
+    local mins, maxs = ent:GetCollisionBounds()
+    local origin = ent:GetPos()
+    local start = Vector()
+
+    mins:Add(origin)
+    maxs:Add(origin)
+
+
+    start.z = mins.z - 1
+    for x=0, 1 do
+        for y=0, 1 do
+            start.x = (x == 1) and maxs.x or mins.x
+            start.y = (y == 1) and maxs.y or mins.y
+
+            if bit.band(point_contents(start), CONTENTS_SOLID) == 0 then
+                goto realcheck
+            end
+        end
+    end
+
+    do return true end
+
+::realcheck::
+
+    local stop = Vector()
+    start.z = mins.z
+    start.x = (mins.x + maxs.x) / 2
+    stop.x = start.x
+
+    start.y = (mins.y + maxs.y) / 2
+    stop.y = start.y
+
+    stop.z = start.z - 2 * STEPSIZE
+
+    local trace = move_trace(start, nil, nil, stop, ent, MASK_NPCSOLID)
+    if trace.fraction == 1 then return false end
+
+    local mid, bottom = trace.endpos.z, trace.endpos.z
+    for x=0, 1 do
+        for y=0, 1 do
+
+            start.x = (x == 1) and maxs.x or mins.x
+            start.y = (y == 1) and maxs.y or mins.y
+
+            stop.x = start.x
+            stop.y = start.y
+
+            local trace = move_trace(start, nil, nil, stop, ent, MASK_NPCSOLID)
+            if trace.fraction ~= 1 and trace.endpos.z > bottom then
+                bottom = trace.endpos.z
+            end
+
+            if trace.fraction == 1 and mid - trace.endpos.z > STEPSIZE then
+                return false
+            end
+        end
+    end
+
+    return true
+
+end
+
+-- TODO: figure out relink
+function move_step(ent, move, relink)
+
+    local stepsize = 0
+    local old_org = ent:GetPos()
+    local new_org = old_org + move
+    local water_level = ent:WaterLevel()
+    local mins, maxs = ent:GetCollisionBounds()
+
+    if ent.CanFly or ent.CanSwim then
+
+        for i=1, 2 do
+            
+            if i == 1 and ent.enemy then
+
+                if not IsValid(ent.goalentity) then
+                    ent.goalentity = ent.enemy
+                end
+
+                if not IsValid(ent.goalentity) then continue end
+
+                local dz = ent:GetPos().z - ent.goalentity:GetPos().z
+                if ent.goalentity:IsPlayer() then
+                    if dz > 40 then new_org.z = new_org.z - 8 end
+                    if not (ent.CanSwim and water_level < 2) then
+                        if dz < 30 then
+                            new_org.z = new_org.z + 8
+                        end
+                    end
+                else
+                    if dz > 8 then
+                        new_org.z = new_org.z - 8
+                    elseif dz > 0 then
+                        new_org.z = new_org.z - dz
+                    elseif dz < -8 then
+                        new_org.z = new_org.z + 8
+                    else
+                        new_org.z = new_org.z + dz
+                    end
+                end
+
+            end
+
+            local trace = move_trace(ent:GetPos(), mins, maxs, new_org, ent, MASK_NPCSOLID)
+
+            -- fly monsters don't enter water voluntarily
+            if ent.CanFly then
+                if water_level == 0 then
+                    local test = trace.endpos + Vector(0,0, mins.z + 1 )
+                    if bit.band(point_contents(test), MASK_WATER) ~= 0 then
+                        return false
+                    end
+                end
+            end
+
+            -- swim monsters don't exit water voluntarily
+            if ent.CanSwim then
+                if water_level < 2 then
+                    local test = trace.endpos + Vector(0,0, mins.z + 1 )
+                    if bit.band(point_contents(test), MASK_WATER) == 0 then
+                        return false
+                    end
+                end
+            end
+
+            if trace.fraction == 1 then
+                ent:SetPos( trace.endpos )
+                return true
+            end
+
+            if not IsValid(ent.enemy) then break end
+
+        end
+
+        return false
+
+    end
+
+    if bit.band(ent.ai_flags, AI_NOSTEP) == 0 then
+        stepsize = STEPSIZE
+    else
+        stepsize = 1
+    end
+
+    new_org.z = new_org.z + stepsize
+    local endp = Vector(new_org)
+    endp.z = endp.z - stepsize * 2
+
+    local trace = move_trace(new_org, mins, maxs, endp, ent, MASK_NPCSOLID)
+    if trace.allsolid then return false end
+    if trace.startsolid then
+        new_org.z = new_org.z - stepsize
+        trace = move_trace(new_org, mins, maxs, endp, ent, MASK_NPCSOLID)
+        if trace.allsolid or trace.startsolid then return false end
+    end
+
+    -- don't go into water
+    if water_level == 0 then
+        local test = trace.endpos + Vector(0,0, mins.z + 1 )
+        if bit.band(point_contents(test), MASK_WATER) ~= 0 then
+            return false
+        end
+    end
+
+    if trace.fraction == 1 then
+        if ent:IsFlagSet(FL_PARTIALGROUND) then -- might need to set this
+            ent:SetPos( ent:GetPos() + move )
+            ent:SetGroundEntity(nil)
+            return true
+        else
+            return false -- walked off an edge
+        end
+    end
+
+    ent:SetPos( trace.endpos )
+
+    if not move_check_bottom(ent) then
+        if ent:IsFlagSet(FL_PARTIALGROUND) then
+            return true
+        end
+    end
+
+    if ent:IsFlagSet(FL_PARTIALGROUND) then
+        ent:RemoveFlags(FL_PARTIALGROUND)
+    end
+
+    ent:SetGroundEntity( trace.ent )
+
+    return true
+
+end
+
+local function anglemod(yaw)
+    if yaw < 0 then yaw = yaw + 360 end
+    return math.fmod(yaw, 360)
+end
+
+function move_change_yaw(ent)
+
+    local angles = ent:GetAngles()
+
+    local current = anglemod(angles.yaw)
+    local ideal = ent.ideal_yaw
+
+    if current == ideal then return end
+
+    local move = ideal - current
+    local speed = ent.yaw_speed
+
+    if ideal > current then
+        if move >= 180 then move = move - 360 end
+    else
+        if move <= -180 then move = move + 360 end
+    end
+
+    if move > 0 then
+        if move > speed then move = speed end
+    else
+        if move < -speed then move = -speed end
+    end
+
+    ent:SetAngles(angles.pitch, anglemod(current + move), angles.roll)
+
+end
+
+function move_step_direction(ent, yaw, dist)
+
+    ent.ideal_yaw = yaw
+
+    yaw = math.rad(yaw)
+    local vec = Vector( math.cos(yaw) * dist, math.sin(yaw) * dist, 0 )
+
+    local old_org = ent:GetPos()
+
+    if move_step(ent, vec, false) then
+
+        local delta = ent:GetAngles().yaw - ent.ideal_yaw
+        if delta > 45 and delta < 315 then
+            ent:SetPos( old_org )
+        end
+
+        return true
+
+    end
+
+    return false
+
+end
+
+function move_fix_check_bottom(ent)
+
+    ent:AddFlags( FL_PARTIALGROUND )
+
+end
+
+function move_new_chase_dir(actor, enemy, dist)
+
+    if not IsValid(actor) or not IsValid(enemy) then return end
+
+    local d = {0,0}
+
+    -- TODO: might be negative, check for round-to-zero
+    local olddir = anglemod( math.floor( actor.ideal_yaw / 45 ) * 45 )
+    local turnaround = anglemod(olddir - 180)
+
+    local tdir = 0
+    local delta = enemy:GetPos() - actor:GetPos()
+
+    if delta.x > 10 then
+        d[1] = 0
+    elseif delta.x < -10 then
+        d[1] = 180 
+    else
+        d[1] = DI_NODIR
+    end
+
+    if delta.y < -10 then
+        d[2] = 270
+    elseif delta.y > 10 then
+        d[2] = 90
+    else
+        d[2] = DI_NODIR
+    end
+
+    if d[1] ~= DI_NODIR and d[2] ~= DI_NODIR then
+        if d[1] == 0 then
+            tdir = d[2] == 90 and 45 or 315
+        else
+            tdir = d[2] == 90 and 135 or 215
+        end
+
+        if tdir ~= turnaround and move_step_direction(actor, tdir, dist) then
+            return
+        end
+    end
+
+    if bit.band(math.random(3), 1) ~= 0 or math.abs(delta.y) > math.abs(delta.x) then
+        d[1], d[2] = d[2], d[1]
+    end
+
+    if d[1] ~= DI_NODIR and (d[1] ~= turnaround) and move_step_direction(actor, d[1], dist) then
+        return
+    end
+
+    if d[2] ~= DI_NODIR and (d[2] ~= turnaround) and move_step_direction(actor, d[2], dist) then
+        return
+    end
+
+    -- no direct path to player, pick another direction
+    if olddir ~= DI_NODIR and move_step_direction(actor, olddir, dist) then
+        return
+    end
+
+    if math.random(2) == 1 then
+
+        for tdir = 0, 315, 45 do
+            if tdir ~= turnaround and move_step_direction(actor, tdir, dist) then
+                return
+            end
+        end
+
+    else
+
+        for tdir = 315, 0, -45 do
+            if tdir ~= turnaround and move_step_direction(actor, tdir, dist) then
+                return
+            end
+        end
+
+    end
+
+    if turnaround ~= DI_NODIR and move_step_direction(actor, turnaround, dist) then
+        return
+    end
+
+    actor.ideal_yaw = olddir -- can't move
+
+    if not move_check_bottom(actor) then
+        move_fix_check_bottom(actor)
+    end
+
+end
+
+function move_close_enough(ent, goal, dist)
+
+    if not IsValid(ent) or not IsValid(goal) then return false end
+
+    local gmin, gmax = goal:GetCollisionBounds()
+    local emin, emax = ent:GetCollisionBounds()
+    local eorigin = ent:GetPos()
+    local gorigin = goal:GetPos()
+
+    emin:Add(eorigin)
+    emax:Add(eorigin)
+
+    gmin:Add(gorigin)
+    gmax:Add(gorigin)
+
+    for i=1, 3 do
+
+        if gmin[i] > emax[i] + dist then return false end
+        if gmax[i] < emin[i] - dist then return false end
+
+    end
+
+    return true
+
+end
+
+function move_to_goal(ent, dist)
+
+    goal = ent.goalentity
+    if not IsValid(goal) then return end
+
+    if not IsValid(ent:GetGroundEntity()) and not (ent.CanFly or ent.CanSwim) then
+        return
+    end
+
+    if IsValid(ent.enemy) and move_close_enough(ent, ent.enemy, dist) then
+        return
+    end
+
+    if math.random(3) == 1 or not move_step_direction(ent, ent.ideal_yaw, dist) then
+        if ent.inuse then
+            move_new_chase_dir(ent, goal, dist)
+        end
+    end
+
+end
+
+function move_walk(ent, yaw, dist)
+
+    local ground = ent:GetGroundEntity()
+    if not IsValid(ground) and not (ent.CanFly or ent.CanSwim) then
+        return
+    end
+
+    yaw = math.rad(yaw)
+    local vec = Vector( math.cos(yaw) * dist, math.sin(yaw) * dist, 0 )
+
+    move_step(ent, vec, true)
+
+end

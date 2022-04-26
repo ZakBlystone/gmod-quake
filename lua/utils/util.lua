@@ -280,6 +280,25 @@ function v_abs(v)
     return v
 end
 
+function v_to_yaw(vec)
+
+    local yaw = 0
+    if vec.x == 0 then
+        yaw = 0
+        if vec.y > 0 then
+            yaw = 90
+        elseif vec.y < 0 then
+            yaw = -90
+        end
+    else
+        yaw = math.atan2( vec.y, vec.x ) * 180 / math.pi
+        if yaw < 0 then yaw = yaw + 360 end
+    end
+
+    return yaw
+
+end
+
 if SERVER then 
     local vecs = {
         Vector(10,2,6),

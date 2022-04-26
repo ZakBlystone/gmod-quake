@@ -1,3 +1,4 @@
+module("quake2", package.seeall)
 
 AddCSLuaFile()
 
@@ -25,10 +26,7 @@ function ENT:Initialize()
         elseif bit.band(flags, 32) ~= 0 then frame = 5
         end
 
-        self:SetFrame( 0 )
-        timer.Simple(0.1, function()
-            self:SetFrame(frame)
-        end)
+        self:SetFrame(frame)
     end
 
 end

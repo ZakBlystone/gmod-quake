@@ -1,3 +1,4 @@
+module("quake2", package.seeall)
 
 AddCSLuaFile()
 
@@ -24,6 +25,57 @@ function ENT:Initialize()
 
     self:SetCollisionGroup(COLLISION_GROUP_NPC)
     self:InitBox( Vector(-16,-16,-24), Vector(16,16,32), MOVETYPE_STEP )
+
+	if SERVER then
+		self.info.stand = self.Stand
+		self.info.walk = self.Walk
+		self.info.dodge = self.Dodge
+		self.info.attack = self.Attack
+		self.info.sight = self.Sight
+
+		self.info.stand(self)
+		self:Start_Walk()
+	end
+
+end
+
+function ENT:Idle()
+
+end
+
+function ENT:Stand()
+
+	if self.info.current_move == self.Soldier_Move_Stand3 or math.random() < 0.8 then
+		self.info.current_move = self.Soldier_Move_Stand1
+	else
+		self.info.current_move = self.Soldier_Move_Stand3
+	end
+
+end
+
+function ENT:Walk()
+
+end
+
+function ENT:Dodge()
+
+end
+
+function ENT:Attack()
+
+end
+
+function ENT:Sight()
+
+end
+
+function ENT:Cock()
+
+	if self:GetFrame() == self.Frames.stand322 then
+		self:DoSound( self.Sound_Cock ) -- softer cock
+	else
+		self:DoSound( self.Sound_Cock ) -- harder cock
+	end
 
 end
 
@@ -503,4 +555,98 @@ ENT.Frames = {
 	death608 = 472,
 	death609 = 473,
 	death610 = 474,
+}
+
+ENT.Soldier_Frames_Stand1 = mframes{
+	{ai_stand, 0, ENT.Idle},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil}
+}
+
+ENT.Soldier_Frames_Stand3 = mframes{
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, ENT.Cock},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil}
+};
+
+ENT.Soldier_Move_Stand1 = movedata{
+	ENT.Frames.stand101,
+	ENT.Frames.stand130,
+	ENT.Soldier_Frames_Stand1,
+	ENT.Stand,
+}
+
+ENT.Soldier_Move_Stand3 = movedata{
+	ENT.Frames.stand301,
+	ENT.Frames.stand339,
+	ENT.Soldier_Frames_Stand3,
+	ENT.Stand,
 }

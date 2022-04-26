@@ -1,3 +1,4 @@
+module("quake2", package.seeall)
 
 AddCSLuaFile()
 
@@ -90,6 +91,12 @@ function ENT:Draw()
     self:SetModelScale(0.001)
     --self:SetModelScale(1)
     self:DrawModel()
+    
+    local old_frame, new_frame = self.old_frame, self.new_frame
+    if not self.Animated then
+        old_frame = self:GetFrame()
+        new_frame = old_frame
+    end
 
     if self.md2 then
         self:SetRenderBounds( self.md2.mins, self.md2.maxs )
@@ -97,8 +104,8 @@ function ENT:Draw()
             self:GetPos(), 
             self:GetAngles(), 
             self:CurrentSkin(),
-            self.OldFrame,
-            self.NewFrame,
+            old_frame,
+            new_frame,
             self:FrameInterp()
         )
     end

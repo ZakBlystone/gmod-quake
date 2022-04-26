@@ -1,3 +1,4 @@
+module("quake2", package.seeall)
 
 AddCSLuaFile()
 
@@ -5,6 +6,7 @@ DEFINE_BASECLASS( "q2_base_model" )
 
 ENT.Base = "q2_base_model"
 ENT.Skin_Num = 0
+ENT.Animated = true
 
 function ENT:Initialize()
 
@@ -19,19 +21,188 @@ function ENT:Initialize()
 
     end
 
+    if SERVER then
+
+        self.dead_monster = false
+        self.is_monster = true
+        self.info = {
+            current_move = nil,
+            ai_flags = 0,
+            next_frame = 0,
+            scale = 1.0,
+
+            stand = function(ent) end,
+            idle = function(ent) end,
+            search = function(ent) end,
+            walk = function(ent) end,
+            run = function(ent) end,
+            dodge = function(ent) end,
+            attack = function(ent) end,
+            melee = function(ent) end,
+            sight = function(ent) end,
+            check_attack = function(ent) end,
+
+            pause_time = 0,
+            attack_finished = 0,
+
+            saved_goal = Vector(0,0,0),
+            search_time = 0,
+            trail_time = 0,
+            last_sighting = Vector(0,0,0),
+            attack_state = 0,
+            lefty = 0,
+            idle_time = 0,
+            link_count = 0,
+
+            power_armor_type = 0,
+            power_armor_power = 0,
+        }
+
+    end
+
+end
+
+function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
+
+end
+
+function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, flashtype )
+
+end
+
+function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
+
+end
+
+function ENT:FireGrenade( start, dir, damage, speed, flashtype )
+
+end
+
+function ENT:FireRocket( start, dir, damage, speed, flashtype )
+
+end
+
+function ENT:FireRailgun( start, dir, damage, kick, flashtype )
+
+end
+
+function ENT:FireBFG( start, dir, damage, speed, kick, damage_radius, flashtype )
+
+end
+
+function ENT:MoveFrame()
+
+    local move = self.info.current_move
+    if move == nil then return end
+
+    local info = self.info
+    if info.next_frame ~= 0 and 
+    info.next_frame >= move.first_frame and
+    info.next_frame <= move.last_frame then
+
+        if self:GetFrame() ~= info.next_frame then
+            self:SetFrame( info.next_frame )
+            info.ai_flags = bit.band(info.ai_flags, bit.bnot( AI_HOLD_FRAME ))
+        end
+
+        info.next_frame = 0
+
+    else
+
+        info.next_frame = 0
+
+        if self:GetFrame() == move.last_frame then
+            if move.end_func then
+                move.end_func(self)
+                move = info.current_move
+                if self.dead_monster then return end
+            end
+        end
+
+        if self:GetFrame() < move.first_frame or
+        self:GetFrame() > move.last_frame then
+            info.ai_flags = bit.band(info.ai_flags, bit.bnot( AI_HOLD_FRAME ))
+            self:SetFrame( move.first_frame )
+        else
+            if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
+                self:SetFrame( self:GetFrame() + 1 )
+
+                if self:GetFrame() > move.last_frame then
+                    self:SetFrame( move.first_frame )
+                end
+            end
+        end
+
+    end
+
+    local index = self:GetFrame() - move.first_frame
+    if move.frame[index].ai ~= nil then
+        if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
+            move.frame[index].ai(self, move.frame[index].dist * info.scale)
+        else
+            move.frame[index].ai(self, 0)
+        end
+    end
+
+    if move.frame[index].think ~= nil then
+        move.frame[index].think(self)
+    end
+
+end
+
+function ENT:Start_Triggered()
+    -- Hide until activated
+end
+
+function ENT:Start_Go()
+
+    self.think = self.MonsterThink
+
+end
+
+function ENT:Start()
+
+end
+
+function ENT:Start_Walk_Go()
+
+    local flags = self:GetSpawnFlags()
+    if bit.band(flags, 2) == 0 and CurTime() < 2 then
+        self:DropToFloor()
+    end
+
+    if self.yaw_speed == 0 then self.yaw_speed = 20 end
+    if self.viewheight == 0 then self.viewheight = 25 end
+
+    if bit.band(flags, 2) ~= 0 then
+        self:Start_Triggered()
+    else
+        self:Start_Go()
+    end
+
+end
+
+function ENT:Start_Walk()
+
+    self.think = self.Start_Walk_Go
+    self:Start()
+
+end
+
+function ENT:MonsterThink()
+
+    self:MoveFrame()
+
 end
 
 function ENT:Think()
 
     if CLIENT then return end
 
-    local f = self:GetFrame() + 1
-    if f > 11 then f = 0 end
-    --if f == 2 then self:DoSound(self.Sound_Attack) end
-    --if f == 6 then self:DoSound(self.Sound_Cock) end
-    self:SetFrame( f )
-    --self:SetFrame(1)
+    if self.think then self.think( self ) end
+
     self:NextThink( CurTime() + self:FrameTime() )
+
     return true
 
 end

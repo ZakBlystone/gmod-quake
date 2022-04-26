@@ -41,6 +41,8 @@ Load("gmod/vtf.lua")
 Load("gmod/map_transcoder.lua")
 Load("gmod/map_tester.lua")
 
+Load("quake2/ai.lua")
+Load("quake2/move.lua")
 Load("quake2/pak.lua")
 Load("quake2/pcx.lua")
 Load("quake2/wal.lua")

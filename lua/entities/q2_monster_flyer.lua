@@ -1,3 +1,4 @@
+module("quake2", package.seeall)
 
 AddCSLuaFile()
 
@@ -8,6 +9,7 @@ ENT.PrintName = "Flyer"
 ENT.Model = "models/monsters/flyer/tris.md2"
 ENT.StartHealth = 50
 ENT.GibHealth = 0
+ENT.CanFly = true
 
 ENT.Sound_Idle = Sound("quake2/flyer/flyidle1.wav")
 ENT.Sound_Death = Sound("quake2/flyer/flydeth1.wav")
