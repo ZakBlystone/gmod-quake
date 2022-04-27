@@ -141,6 +141,7 @@ end
 
 function ENT:Dead()
 
+	self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_STEP )
 	self.dead_monster = true
 
 end

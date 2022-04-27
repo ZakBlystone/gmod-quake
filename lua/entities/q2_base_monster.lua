@@ -74,9 +74,9 @@ function ENT:MuzzlePos( flashtype )
 
 	util.v_project_source( 
 	self:GetPos(), 
-	monster_flash_offset[flashtype],
-	forward * self.Scale,
-	right * self.Scale,
+	monster_flash_offset[flashtype] * (self.Scale),
+	forward,
+	right,
 	start
 	)
 
@@ -87,6 +87,9 @@ end
 function ENT:SimpleFlash( flashtype )
 
     local flash, forward = self:MuzzlePos(flashtype)
+
+    flash = flash + Vector(0,0,6)
+
     local effectdata = EffectData()
     effectdata:SetEntity(self)
     effectdata:SetStart( flash )
@@ -111,7 +114,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
         Src = start,
         Attacker = self,
         Damage = damage * 4,
-        Force = kick,
+        Force = kick / 4,
         Dir = dir,
         Spread = Vector(hspread / 5000, vspread / 5000),
         IgnoreEntity = self,
@@ -121,12 +124,13 @@ end
 
 function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, flashtype )
 
+    start = start + Vector(0,0,6)
     self:SimpleFlash( flashtype )
     self:FireBullets({
         Src = start,
         Attacker = self,
         Damage = damage * 4,
-        Force = kick,
+        Force = kick / 4,
         Num = count,
         Dir = dir,
         Spread = Vector(hspread / 5000, vspread / 5000),

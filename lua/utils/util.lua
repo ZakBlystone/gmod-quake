@@ -302,9 +302,8 @@ end
 function v_project_source(point, distance, forward, right, res)
 
     res = res or Vector()
-	res[1] = point[1] + forward[1] * distance[1] + right[1] * distance[2];
-	res[2] = point[2] + forward[2] * distance[1] + right[2] * distance[2];
-	res[3] = point[3] + forward[3] * distance[1] + right[3] * distance[2] + distance[3];
+    res:Set( point + forward * distance.x + right * distance.y )
+    res.z = res.z + distance.z
     return res
 
 end

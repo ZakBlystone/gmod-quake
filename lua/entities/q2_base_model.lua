@@ -34,7 +34,7 @@ function ENT:Initialize()
 	if CLIENT then
         self.md2 = quake2.MD2_Load(self.Model)
     end
-	self:SetModel( "models/props_c17/gravestone004a.mdl" )
+	self:SetModel( "models/quake2/hitbox_monster.mdl" )
 
 end
 
@@ -83,7 +83,7 @@ if ( SERVER ) then return end
 
 function ENT:Draw()
 
-    local mins, maxs = self:GetCollisionBounds()
+    --local mins, maxs = self:GetCollisionBounds()
     --render.DrawWireframeBox( self:GetPos(), self:GetAngles(), mins, maxs, Color(255,100,100) )
 
     -- Dumb hack

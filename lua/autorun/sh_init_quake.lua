@@ -38,6 +38,7 @@ Load("gmod/bsp.lua")
 Load("gmod/phys.lua")
 Load("gmod/vphys.lua")
 Load("gmod/vtf.lua")
+Load("gmod/hitbox.lua")
 Load("gmod/map_transcoder.lua")
 Load("gmod/map_tester.lua")
 
