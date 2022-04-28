@@ -31,16 +31,16 @@ function ENT:Initialize()
             next_frame = 0,
             scale = 1.0,
 
-            stand = function(ent) end,
-            idle = function(ent) end,
-            search = function(ent) end,
-            walk = function(ent) end,
-            run = function(ent) end,
-            dodge = function(ent) end,
-            attack = function(ent) end,
-            melee = function(ent) end,
-            sight = function(ent) end,
-            check_attack = function(ent) end,
+            stand = nil,
+            idle = nil,
+            search = nil,
+            walk = nil,
+            run = nil,
+            dodge = nil,
+            attack = nil,
+            melee = nil,
+            sight = nil,
+            check_attack = nil,
 
             pause_time = 0,
             attack_finished = 0,
@@ -266,15 +266,9 @@ function ENT:MonsterThink()
 
 end
 
-function ENT:Think()
-
-    if CLIENT then return end
+function ENT:QThink()
 
     if self.think then self.think( self ) end
-
-    self:NextThink( CurTime() + self:FrameTime() )
-
-    return true
 
 end
 

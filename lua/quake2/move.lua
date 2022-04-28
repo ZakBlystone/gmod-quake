@@ -3,13 +3,13 @@ module("quake2", package.seeall)
 STEPSIZE = 18
 DI_NODIR = -1
 
-local function point_contents(origin)
+function point_contents(origin)
 
     return util.PointContents(origin)
 
 end
 
-local function move_trace(origin, mins, maxs, endpos, ent, mask)
+function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     local tr = nil
 
@@ -43,6 +43,8 @@ local function move_trace(origin, mins, maxs, endpos, ent, mask)
     }
 
 end
+
+local move_trace = g_trace
 
 function move_check_bottom(ent)
 

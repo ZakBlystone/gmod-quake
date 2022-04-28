@@ -4,10 +4,12 @@ AddCSLuaFile()
 
 DEFINE_BASECLASS( "base_anim" )
 
+ENT.IsQuake2 = true
 ENT.PrintName = "Quake 2 Entity"
 ENT.Author = "Zak"
 ENT.Animated = false
 ENT.Sound_Gib = Sound("quake2/misc/udeath.wav")
+ENT.AutomaticFrameAdvance = true
 
 -- dead flags
 DEAD_NO = 0
@@ -54,6 +56,8 @@ SKILL_MEDIUM = 1
 SKILL_HARD = 2
 SKILL_HARDPLUS = 3
 
+MELEE_DISTANCE = 80
+
 function ENT:Skill()
 
     return SKILL_EASY
@@ -65,22 +69,6 @@ function ENT:SetupDataTables()
 	self:NetworkVar( "Int", 0, "Frame" )
     self:NetworkVar( "Int", 1, "Event" )
 
-    if CLIENT then
-        self:NetworkVarNotify( "Frame", function( ent, _, old, new )
-            ent:OnFrameChanged( old, new )
-        end )
-    end
-
-end
-
-function ENT:OnFrameChanged( old, new )
-
-    self.frame_interp_time = RealTime()
-    self.old_frame = old
-    self.new_frame = new
-
-    --print(old, new)
-
 end
 
 function ENT:Pain( other, dmg )
@@ -91,12 +79,44 @@ function ENT:Die( other, dmg )
 
 end
 
+function ENT:Think()
+
+    if CLIENT then
+        if self.old_pos:Length() == 0 then
+            return
+        end
+
+        local dt = self:FrameInterp()
+        self:SetPos( self.old_pos * (1-dt) + self.new_pos * dt )
+    end
+
+end
+
+function ENT:QThink()
+
+end
+
+function ENT:QPostThink()
+
+end
+
 function ENT:FrameInterp()
 
-    local dt = RealTime() - self.frame_interp_time
+    local dt = RealTime() - level.sync_time
     dt = dt / self:FrameTime()
     dt = math.min(dt, 1)
     return dt
+
+end
+
+-- A new network frame as come in
+function ENT:BeginFrame()
+
+    self.old_pos = self.new_pos
+    self.new_pos = self:GetPos()
+
+    self.old_frame = self.new_frame
+    self.new_frame = self:GetFrame()
 
 end
 
@@ -107,6 +127,9 @@ end
 function ENT:InitFields()
 
     self.frame_interp_time = 0
+    self.pos_interp_time = 0
+    self.old_pos = self:GetPos()
+    self.new_pos = self:GetPos()
     self.old_frame = 0
     self.new_frame = 0
     self.yaw_speed = 0

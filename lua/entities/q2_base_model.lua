@@ -19,9 +19,20 @@ ENT.GibHealth = -10
 
 function ENT:InitBox(mins, maxs, movetype)
 
+    self.movetype = movetype
+
     self:SetSolid(SOLID_BBOX)
-    self:SetMoveType( movetype or MOVETYPE_NONE)
+    self:SetMoveType(MOVETYPE_NONE)
     self:SetCollisionBounds(mins * self.Scale, maxs * self.Scale)
+
+end
+
+function ENT:CheckGround()
+
+    if self.CanSwim or self.CanFly then return end
+    if self.velocity.z > 100 then
+        self:SetGroundEntity(nil) return
+    end
 
 end
 
