@@ -1,5 +1,12 @@
 module("quake2", package.seeall)
 
+local enemy_vis = false
+local enemy_infront = false
+local enemy_range = 0
+local enemy_yaw = 0
+
+G_LOOP_SAFE = 0
+
 local function anglemod(yaw)
     if yaw < 0 then yaw = yaw + 360 end
     return math.fmod(yaw, 360)
@@ -7,6 +14,7 @@ end
 
 function ai_set_sight_client()
 
+    loop_safe()
     level.sight_client = nil
 
     local function test(client)
@@ -33,11 +41,14 @@ function ai_move(self, dist)
 
     print("AI MOVE")
 
+    loop_safe()
     move_walk(self, self:GetAngles().yaw, dist)
 
 end
 
 function ai_stand(self, dist)
+
+    loop_safe()
 
     if dist ~= 0 then
 
@@ -68,18 +79,18 @@ function ai_stand(self, dist)
 
     if ai_find_target(self) then return end
 
-    if CurTime() > self.info.pause_time then
+    if level.time > self.info.pause_time then
         self.info.walk(self)
         return
     end
 
     local spawnflags = self:GetSpawnFlags()
-    if bit.band(spawnflags, 1) ~= 0 and CurTime() > self.info.idle_time then
+    if bit.band(spawnflags, 1) ~= 0 and level.time > self.info.idle_time then
         if self.info.idle_time ~= 0 then
             self.info.idle(self)
-            self.info.idle_time = CurTime() + 15 + math.random() * 15
+            self.info.idle_time = level.time + 15 + math.random() * 15
         else
-            self.info.idle_time = CurTime() + math.random() * 15
+            self.info.idle_time = level.time + math.random() * 15
         end
     end
 
@@ -87,24 +98,28 @@ end
 
 function ai_walk(self, dist)
 
+    loop_safe()
+
     if not IsValid(self) then return false end
 
     move_to_goal(self, dist)
 
     if ai_find_target(self) then return end
 
-    if self.info.search ~= nil and CurTime() > self.info.idle_time then
+    if self.info.search ~= nil and level.time > self.info.idle_time then
         if self.info.idle_time ~= 0 then
             self.info.search(self)
-            self.info.idle_time = CurTime() + 15 + math.random() * 15
+            self.info.idle_time = level.time + 15 + math.random() * 15
         else
-            self.info.idle_time = CurTime() + math.random() * 15
+            self.info.idle_time = level.time + math.random() * 15
         end
     end
     
 end
 
 function ai_charge(self, dist)
+
+    loop_safe()
 
     local v = Vector()
     if IsValid(self.enemy) then
@@ -113,7 +128,7 @@ function ai_charge(self, dist)
 
     end
 
-    self.ideal_yaw = v_to_yaw(v)
+    self.ideal_yaw = util.v_to_yaw(v)
     move_change_yaw(self)
 
     if dist ~= 0 then
@@ -123,6 +138,8 @@ function ai_charge(self, dist)
 end
 
 function ai_turn(self, dist)
+
+    loop_safe()
 
     if dist ~= 0 then
         move_walk(self, self:GetAngles().yaw, dist)
@@ -138,6 +155,8 @@ end
 
 function ai_range(self, other)
 
+    loop_safe()
+
     if not IsValid(self) or not IsValid(other) then return 0 end
 
     local len = self:GetPos():Distance(other:GetPos())
@@ -149,6 +168,8 @@ function ai_range(self, other)
 end
 
 function ai_visible(self, other)
+    
+    loop_safe()
 
     if not IsValid(self) or not IsValid(other) then return false end
 
@@ -175,11 +196,88 @@ function ai_infront(self, other)
 
 end
 
+function ai_hunt_target(self)
+
+    loop_safe()
+
+    if not IsValid(self) then return false end
+
+    self.goalentity = self.enemy
+
+    if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
+        self.info.stand(self)
+    else
+        self.info.run(self)
+    end
+
+    local vec = Vector()
+    if ai_visible(self, self.enemy) then
+        vec = self.enemy:GetPos() - self:GetPos()
+    end
+
+    self.ideal_yaw = util.v_to_yaw(vec)
+
+    if bit.band(self.info.ai_flags, AI_STAND_GROUND) == 0 then
+        ai_attack_finished(self, 1)
+    end
+
+end
+
+function ai_attack_finished(self, time)
+
+    loop_safe()
+
+    if not IsValid(self) then return end
+
+    self.info.attack_finished = level.time + time;
+
+end
+
 function ai_found_target(self)
+
+    loop_safe()
+
+    if not IsValid(self) or not IsValid(self.enemy) then
+        return
+    end
+
+    if self.enemy:IsPlayer() then
+        level.sight_entity = self
+        level.sight_entity_framenum = level.framenum
+        --level.sight_entity.light_level = 128
+    end
+
+    self.show_hostile = level.time + 1
+    self.info.last_sighting = self.enemy:GetPos()
+
+    if self.combat_target == nil then
+        ai_hunt_target(self)
+        return
+    end
+
+    self.movetarget = ents.FindByName(self.combat_target)
+    self.goalentity = self.movetarget
+
+    if not IsValid(self.movetarget) then
+        self.movetarget = self.enemy
+        self.goalentity = self.movetarget
+        ai_hunt_target(self)
+        return
+    end
+
+    self.combattarget = nil
+    self.info.ai_flags = bit.bor(self.info.ai_flags, AI_COMBAT_POINT)
+
+    self.movetarget:SetName("")
+    self.info.pause_time = 0
+
+    self.info.run(self)
 
 end
 
 function ai_find_target(self)
+
+    loop_safe()
 
     if not IsValid(self) then return false end
 
@@ -233,7 +331,7 @@ function ai_find_target(self)
 
         if not ai_visible(self, client) then return false end
         if r == RANGE_NEAR then
-            if client.show_hostile and client.show_hostile < CurTime() 
+            if client.show_hostile and client.show_hostile < level.time 
             and not ai_infront(self, client) then
                 return false
             end
@@ -242,6 +340,8 @@ function ai_find_target(self)
         end
 
         self.enemy = client
+
+        print("FOUND TARGET (SEEN): " .. tostring(client))
 --[[
 		if (strcmp(self->enemy->classname, "player_noise") != 0)
 		{
@@ -271,11 +371,13 @@ function ai_find_target(self)
 
         -- TODO: we don't have access to area info either :(
         
-        self.ideal_yaw = v_to_yaw( delta )
+        self.ideal_yaw = util.v_to_yaw( delta )
         move_change_yaw(self)
 
         self.info.ai_flags = bit.bor(self.info.ai_flags, AI_SOUND_TARGET)
         self.enemy = client
+
+        print("FOUND TARGET (HEARD): " .. tostring(client))
 
     end
 
@@ -291,6 +393,8 @@ end
 
 function ai_facing_ideal(self)
 
+    loop_safe()
+
     if not IsValid(self) then return false end
 
     local delta = anglemod( self:GetAngles().yaw - self.ideal_yaw )
@@ -300,9 +404,9 @@ function ai_facing_ideal(self)
 
 end
 
-local enemy_range = 0
-local enemy_yaw = 0
 function monster_check_attack(self)
+
+    loop_safe()
 
     if not IsValid(self) or not IsValid(self.enemy) then return false end
 
@@ -313,11 +417,16 @@ function monster_check_attack(self)
         local spot2 = self.enemy:GetPos()
         spot2.z = spot2.z + (self.viewheight or 24)
 
+        debugoverlay.Line(spot1, spot2, 1, Color(255,255,255))
+
         -- check for clear shot
-        local trace = g_trace(spot1, nil, nil, spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
-        if trace.ent ~= self.enemy then return false end
+        -- aabb to clear hitbox holes
+        local trace = g_trace(spot1, Vector(-8,-8,-8), Vector(8,8,8), spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
+        PrintTable(trace)
+        if trace.ent ~= self.enemy then print("NO CLEAR SHOT") return false end
     end
 
+    print("CHECKING RANGE")
     if enemy_range == RANGE_MELEE then
         if self:Skill() == SKILL_EASY and math.random(3) ~= 0 then
             return false
@@ -333,7 +442,7 @@ function monster_check_attack(self)
     end
 
     if self.info.attack == nil then return false end
-    if CurTime() < self.info.attack_finished then return false end
+    if level.time < self.info.attack_finished then return false end
     if enemy_range == RANGE_FAR then return false end
 
     local chance = 0
@@ -352,7 +461,7 @@ function monster_check_attack(self)
 
     if math.random() < chance then
         self.info.attack_state = AS_MISSILE
-        self.info.attack_finished = CurTime() + 2 * math.random()
+        self.info.attack_finished = level.time + 2 * math.random()
         return true
     end
 
@@ -369,6 +478,8 @@ function monster_check_attack(self)
 end
 
 function ai_run_melee(self)
+
+    loop_safe()
     
     if not IsValid(self) then return false end
 
@@ -388,6 +499,8 @@ end
 
 function ai_run_missile(self)
 
+    loop_safe()
+
     if not IsValid(self) then return false end
 
     self.ideal_yaw = enemy_yaw
@@ -405,6 +518,8 @@ function ai_run_missile(self)
 end
 
 function ai_run_slide(arguments, distance)
+
+    loop_safe()
    
     if not IsValid(self) then return false end
 
@@ -423,6 +538,235 @@ function ai_run_slide(arguments, distance)
 end
 
 function ai_check_attack(self)
+
+    loop_safe()
+
+    if not IsValid(self) then enemy_vis = false return false end
+
+    if IsValid(self.goalentity) and false then
+
+        print("CHECK ATTACK, HAS GOAL!")
+
+        if bit.band(self.info.ai_flags, AI_COMBAT_POINT) ~= 0 then 
+            return false 
+        end
+
+        if bit.band(self.info.ai_flags, AI_SOUND_TARGET) ~= 0 and not ai_visible(self, self.goalentity) then
+            if IsValid(self.enemy) and level.time - self.enemy.last_sound_time > 5.0 then
+                if self.goalentity == self.enemy then
+                    if self.movetarget then
+                        self.goalentity = self.movetarget
+                    else
+                        self.goalentity = nil
+                    end
+                end
+            end
+
+            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_SOUND_TARGET))
+
+            if bit.band(self.info.ai_flags, AI_TEMP_STAND_GROUND) ~= 0 then
+                self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(bit.bor(AI_TEMP_STAND_GROUND, AI_STAND_GROUND)))
+            end
+        else
+            self.show_hostile = level.time + 1
+            return false
+        end
+
+    end
+
+    enemy_vis = false
+
+    local dead = false
+
+    if not IsValid(self.enemy) then
+        dead = true
+    elseif bit.band(self.info.ai_flags, AI_MEDIC) ~= 0 then
+        if self.enemy:Health() > 0 then
+            dead = true
+            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_MEDIC))
+        end
+    else
+        if bit.band(self.info.ai_flags, AI_BRUTAL) ~= 0 then
+            if self.enemy:Health() <= -80 then
+                dead = true
+            end
+        else
+            if self.enemy:Health() <= 0 then
+                dead = true
+            end
+        end
+    end
+
+    if dead then
+        self.enemy = nil
+
+        if IsValid(self.old_enemy) and self.old_enemy:Health() > 0 then
+            self.enemy = self.old_enemy
+            self.old_enemy = nil
+            ai_hunt_target(self)
+        else
+            if IsValid(self.movetarget) then
+                self.goalentity = self.movetarget
+                self.info.walk(self)
+            else
+                self.info.pause_time = level.time + 100000000
+                self.info.stand(self)
+            end
+
+            return true
+        end
+    end
+
+    self.show_hostile = level.time + 1
+
+    enemy_vis = ai_visible(self, self.enemy)
+
+    if enemy_vis then
+        self.info.search_time = level.time + 5
+        self.info.last_sighting = self.enemy:GetPos()
+    end
+
+    if #player.GetAll() > 1 and self.info.search_time < level.time then
+        if ai_find_target(self) then return true end
+    end
+
+    if IsValid(self.enemy) then
+        enemy_infront = ai_infront(self, self.enemy)
+        enemy_range = ai_range(self, self.enemy)
+        local d = self.enemy:GetPos() - self:GetPos()
+        enemy_yaw = util.v_to_yaw(d)
+    end
+
+    if self.info.attack_state == AS_MISSILE then
+        ai_run_missile(self)
+        return true
+    end
+
+    if self.info.attack_state == AS_MELEE then
+        ai_run_melee(self)
+        return true
+    end
+
+    if not enemy_vis then return false end
+
+    return self.info.check_attack(self)
+
+end
+
+function ai_run(self, dist)
+
+    loop_safe()
+
+    if not IsValid(self) then return end
+
+    if bit.band(self.info.ai_flags, AI_COMBAT_POINT) ~= 0 then
+        print("COMBAT POINT!")
+        move_to_goal(self, dist)
+        return
+    end
+
+    if bit.band(self.info.ai_flags, AI_SOUND_TARGET) ~= 0 then
+        print("SOUND TARGET!")
+        if IsValid(self.enemy) then
+
+            local d = self.enemy:GetPos() - self:GetPos()
+            if d:Length() < 64 then
+                self.info.ai_flags = bit.bor(self.info.ai_flags, AI_STAND_GROUND, AI_TEMP_STAND_GROUND)
+                self.info.stand(self)
+                return
+            end
+
+        end
+
+        move_to_goal(self, dist)
+
+        if not ai_find_target(self) then return end
+    end
+
+    if ai_check_attack(self) then return end
+
+    if self.info.attack_state == AS_SLIDING then
+        print("SLIDE!")
+        ai_run_slide(self, dist)
+        return
+    end
+
+    print("KEEP GOING")
+
+    if enemy_vis then
+        move_to_goal(self, dist)
+        self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_LOST_SIGHT))
+        self.info.last_sighting = self.enemy:GetPos()
+        return
+    end
+
+    if self.info.search_time ~= 0 and level.time > self.info.search_time + 20 then
+        move_to_goal(self, dist)
+        self.info.search_time = 0
+        return
+    end
+
+    local temp_goal = level.ai_temp_goal
+    local save = self.goalentity
+    self.goalentity = temp_goal
+
+    local new = false
+    local marker = nil
+    if bit.band(self.info.ai_flags, AI_LOST_SIGHT) == 0 then
+        self.info.ai_flags = bit.bor(self.info.ai_flags, AI_LOST_SIGHT, AI_PURSUIT_LAST_SEEN)
+        self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( bit.bor(AI_PURSUE_NEXT, AI_PURSUE_TEMP) ))
+        new = true
+    end
+
+    if bit.band(self.info.ai_flags, AI_PURSUE_NEXT) ~= 0 then
+        self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( AI_PURSUE_NEXT ))
+        self.info.search_time = level.time + 5
+
+        if bit.band(self.info.ai_flags, AI_PURSUE_TEMP) ~= 0 then
+            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( AI_PURSUE_TEMP ))
+            marker = nil
+            self.info.last_sighting = self.info.saved_goal
+            new = true
+        elseif bit.band(self.info.ai_flags, AI_PURSUIT_LAST_SEEN) ~= 0 then
+            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( AI_PURSUIT_LAST_SEEN ))
+            --TODO: player trails
+            --marker = ptrail_pickfirst(self)
+        else
+            --marker = ptrail_picknext(self)
+        end
+
+        if IsValid(marker) then
+            self.info.last_sighting = marker:GetPos()
+            self.info.trail_time = marker.timestamp
+            local p,y,r = self:GetAngles():Unpack()
+            y = marker:GetAngles().yaw
+            self.ideal_yaw = y
+            new = true
+        end
+    end
+
+    local v = self:GetPos() - self.info.last_sighting
+    local d1 = v:Length()
+    if d1 <= dist then
+        self.info.ai_flags = bit.bor(self.info.ai_flags, AI_PURSUE_NEXT)
+        dist = d1
+    end
+
+    self.goalentity:SetPos(self.info.last_sighting)
+
+
+    if new then
+        local mins, maxs = self:GetCollisionBounds()
+        local tr = g_trace( self:GetPos(), mins, maxs, self.info.last_sighting, self, MASK_PLAYERSOLID )
+
+        if tr.fraction < 1 then
+            print("CLOSE?")
+        end
+    end
+
+    move_to_goal(self, dist)
+
+    self.goalentity = save
 
 end
 

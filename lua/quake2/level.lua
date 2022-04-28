@@ -16,9 +16,32 @@ if SERVER then
         sound_entity = nil,
         sound2_entity = nil,
         time = 0,
+        loop_safe = 0,
     }
 
+    hook.Add("InitPostEntity", "q2_level_init", function()
+    
+        local tg = ents.FindByName("ai_temp_goal")
+        if not IsValid(tg) then
+            tg = ents.Create("q2_base_entity")
+            tg:SetPos(Vector(0,0,0))
+            tg:Spawn()
+            level.ai_temp_goal = tg
+        end
+        level.ai_temp_goal = tg
+
+    end)
+
+    function loop_safe()
+        level.loop_safe = level.loop_safe + 1
+        if level.loop_safe > 100 then
+            error("INFINITE LOOP DETECTED!")
+        end
+    end
+
     function level_run_frame()
+
+        level.loop_safe = 0
 
         level.framenum = level.framenum + 1
         level.time = level.framenum * FRAMETIME

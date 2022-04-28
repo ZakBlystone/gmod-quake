@@ -43,6 +43,7 @@ function ENT:Initialize()
 		self.info.dodge = self.Dodge
 		self.info.attack = self.Attack
 		self.info.sight = self.Sight
+		self.info.run = self.Run
 
 		self.info.stand(self)
 		self:Start_Walk()
@@ -112,6 +113,7 @@ end
 function ENT:Die(other, dmg)
 
 	self.deadflag = DEAD_DEAD
+	self.takedamage = DAMAGE_YES
 
 	if self:Health() <= self.GibHealth then
 		self:DoSound( self.Sound_Gib )
@@ -150,9 +152,24 @@ function ENT:Walk()
 
 end
 
+function ENT:Walk1_Random()
+
+end
+
 function ENT:Run()
 
-	self.info.current_move = self.Soldier_Move_Stand1
+	if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
+		self.info.current_move = self.Soldier_Move_Stand1
+		return
+	end
+
+	if self.info.current_move == self.Soldier_Move_Walk1 or
+	self.info.current_move == self.Soldier_Move_Walk2 or 
+	self.info.current_move == self.Soldier_Move_Start_Run then
+		self.info.current_move = self.Soldier_Move_Run
+	else
+		self.info.current_move = self.Soldier_Move_Start_Run
+	end
 
 end
 
@@ -162,9 +179,25 @@ end
 
 function ENT:Attack()
 
+	loop_safe()
+
+	self.info.current_move = self.Soldier_Move_Attack4
+
 end
 
 function ENT:Sight()
+
+	if math.random() < 0.5 then
+		self:DoSound( self.Sound_Sight, CHAN_VOICE )
+	else
+		self:DoSound( self.Sound_Search, CHAN_VOICE )
+	end
+	
+	if self:Skill() > SKILL_EASY and ai_range(self, self.enemy) >= RANGE_MID then
+		if math.random() > 0.5 then
+			self.info.current_move = self.Soldier_Move_Attack6
+		end
+	end
 
 end
 
@@ -195,6 +228,63 @@ function ENT:Fire( flash_number )
 	local start = self:MuzzlePos( flashindex )
 	local aim = forward
 	self:FireWeapon( start, aim, flashindex )
+
+end
+
+function ENT:Refire(k)
+
+	if k == 2 then
+
+		if not IsValid(self.enemy) or self.enemy:Health() <= 0 then return end
+
+		if (self:Skill() == SKILL_HARDPLUS and math.random() < 0.5) or ai_range(self, self.enemy) == RANGE_MELEE then
+			self.info.next_frame = self.Frames.attak102
+		end
+
+	elseif k == 3 then
+
+		if level.time + 0.4 < self.info.pause_time then
+			self.info.next_frame = self.Frames.attak303
+		end
+
+	elseif k == 6 then
+
+		if not IsValid(self.enemy) or self.enemy:Health() <= 0 then return end
+		if ai_range(self, self.enemy) < RANGE_MID then return end
+		if self:Skill() == SKILL_HARDPLUS then
+			self.info.next_frame = self.Frames.runs03
+		end
+
+	end
+
+end
+
+function ENT:DuckDown()
+
+	if bit.band(self.info.ai_flags, AI_DUCKED) ~= 0 then return end
+
+	self.info.ai_flags = bit.bor( self.info.ai_flags, AI_DUCKED )
+	-- TODO: modify hitbox max z - 32
+	self.takedamage = DAMAGE_YES
+	self.info.pause_time = level.time + 1
+
+end
+
+function ENT:DuckHold()
+
+	if level.time >= self.info.pause_time then
+		self.info.ai_flags = bit.band( self.info.ai_flags, bit.bnot(AI_HOLD_FRAME))
+	else
+		self.info.ai_flags = bit.bor( self.info.ai_flags, AI_HOLD_FRAME )
+	end
+
+end
+
+function ENT:DuckUp()
+
+	self.info.ai_flags = bit.band( self.info.ai_flags, bit.bnot(AI_DUCKED))
+	-- TODO: modify hitbox max z + 32
+	self.takedamage = DAMAGE_AIM
 
 end
 
@@ -1135,4 +1225,219 @@ ENT.Soldier_Move_Death6 = movedata{
    	ENT.Frames.death610,
    	ENT.Soldier_Frames_Death6,
    	ENT.Dead,
+};
+
+ENT.Soldier_Frames_Walk1 = mframes{
+	{ai_walk, 3, nil},
+	{ai_walk, 6, nil},
+	{ai_walk, 2, nil},
+	{ai_walk, 2, nil},
+	{ai_walk, 2, nil},
+	{ai_walk, 1, nil},
+	{ai_walk, 6, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 3, nil},
+	{ai_walk, -1, ENT.Walk1_Random},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil},
+	{ai_walk, 0, nil}
+}
+
+ENT.Soldier_Move_Walk1 = movedata{
+	ENT.Frames.walk101,
+   	ENT.Frames.walk133,
+   	ENT.Soldier_Frames_Walk1,
+   	nil,
+};
+
+ENT.Soldier_Frames_Walk2 = mframes{
+	{ai_walk, 4, nil},
+	{ai_walk, 4, nil},
+	{ai_walk, 9, nil},
+	{ai_walk, 8, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 1, nil},
+	{ai_walk, 3, nil},
+	{ai_walk, 7, nil},
+	{ai_walk, 6, nil},
+	{ai_walk, 7, nil}
+}
+
+ENT.Soldier_Move_Walk2 = movedata{
+	ENT.Frames.walk209,
+   	ENT.Frames.walk218,
+   	ENT.Soldier_Frames_Walk2,
+   	nil,
+};
+
+ENT.Soldier_Frames_Start_Run = mframes{
+	{ai_run, 7, nil},
+	{ai_run, 5, nil}
+}
+
+ENT.Soldier_Move_Start_Run = movedata{
+	ENT.Frames.run01,
+   	ENT.Frames.run01,
+   	ENT.Soldier_Frames_Start_Run,
+   	ENT.Run,
+};
+
+ENT.Soldier_Frames_Run = mframes{
+	{ai_run, 10, nil},
+	{ai_run, 11, nil},
+	{ai_run, 11, nil},
+	{ai_run, 16, nil},
+	{ai_run, 10, nil},
+	{ai_run, 15, nil}
+}
+
+ENT.Soldier_Move_Run = movedata{
+	ENT.Frames.run03,
+   	ENT.Frames.run08,
+   	ENT.Soldier_Frames_Run,
+   	nil,
+};
+
+ENT.Soldier_Frames_Attack1 = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Fire, 0},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Refire, 1},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Cock},
+	{ai_charge, 0, ENT.Refire, 2},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+}
+
+ENT.Soldier_Move_Attack1 = movedata{
+	ENT.Frames.attak101,
+   	ENT.Frames.attak112,
+   	ENT.Soldier_Frames_Attack1,
+   	ENT.Run,
+};
+
+ENT.Soldier_Frames_Attack2 = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Fire, 1},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Refire, 1},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Cock},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Refire, 2},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+}
+
+ENT.Soldier_Move_Attack2 = movedata{
+	ENT.Frames.attak201,
+   	ENT.Frames.attak218,
+   	ENT.Soldier_Frames_Attack2,
+   	ENT.Run,
+};
+
+ENT.Soldier_Frames_Attack3 = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Fire, 2},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Refire, 3},
+	{ai_charge, 0, ENT.DuckUp},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},	
+}
+
+ENT.Soldier_Move_Attack3 = movedata{
+	ENT.Frames.attak301,
+   	ENT.Frames.attak309,
+   	ENT.Soldier_Frames_Attack3,
+   	ENT.Run,
+};
+
+ENT.Soldier_Frames_Attack4 = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Fire, 3},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},	
+}
+
+ENT.Soldier_Move_Attack4 = movedata{
+	ENT.Frames.attak401,
+   	ENT.Frames.attak406,
+   	ENT.Soldier_Frames_Attack4,
+   	ENT.Run,
+};
+
+ENT.Soldier_Frames_Attack6 = mframes{
+	{ai_charge, 10, nil},
+	{ai_charge, 4, nil},
+	{ai_charge, 12, nil},
+	{ai_charge, 11, ENT.Fire, 7},
+	{ai_charge, 13, nil},
+	{ai_charge, 18, nil},
+	{ai_charge, 15, nil},
+	{ai_charge, 14, nil},
+	{ai_charge, 11, nil},
+	{ai_charge, 8, nil},
+	{ai_charge, 11, nil},
+	{ai_charge, 12, nil},
+	{ai_charge, 12, nil},
+	{ai_charge, 17, ENT.Refire, 6}
+}
+
+ENT.Soldier_Move_Attack6 = movedata{
+	ENT.Frames.runs01,
+   	ENT.Frames.runs14,
+   	ENT.Soldier_Frames_Attack6,
+   	ENT.Run,
+};
+
+ENT.Soldier_Frames_Duck = mframes{
+	{ai_move, 5, ENT.DuckDown},
+	{ai_move, -1, ENT.DuckHold},
+	{ai_move, 1, nil},
+	{ai_move, 0, ENT.DuckUp},
+	{ai_move, 5, nil},
+};
+
+ENT.Soldier_Move_Duck = movedata{
+	ENT.Frames.duck01,
+   	ENT.Frames.duck05,
+   	ENT.Soldier_Frames_Duck,
+   	ENT.Run
 };

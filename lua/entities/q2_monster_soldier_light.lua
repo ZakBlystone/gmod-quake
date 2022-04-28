@@ -30,3 +30,21 @@ function ENT:FireWeapon( start, aim, flashindex )
     self:FireBlaster(start, aim, 5, 600, flashindex)
 
 end
+
+function ENT:Refire(k)
+
+	BaseClass.Refire(self, k)
+
+	if k == 1 then
+
+		if IsValid(self.enemy) and self.enemy:Health() <= 0 then return end
+
+		if (self:Skill() == SKILL_HARDPLUS and math.random() < 0.5) or ai_range(self, self.enemy) == RANGE_MELEE then
+			self.info.next_frame = self.Frames.attak102
+		else
+			self.info.next_frame = self.Frames.attak110
+		end
+
+	end
+
+end

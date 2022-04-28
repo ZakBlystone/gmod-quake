@@ -271,13 +271,14 @@ function move_change_yaw(ent)
         if move < -speed then move = -speed end
     end
 
-    ent:SetAngles(angles.pitch, anglemod(current + move), angles.roll)
+    ent:SetAngles(Angle(angles.pitch, anglemod(current + move), angles.roll))
 
 end
 
 function move_step_direction(ent, yaw, dist)
 
     ent.ideal_yaw = yaw
+    move_change_yaw(ent)
 
     yaw = math.rad(yaw)
     local vec = Vector( math.cos(yaw) * dist, math.sin(yaw) * dist, 0 )
@@ -310,6 +311,9 @@ function move_new_chase_dir(actor, enemy, dist)
     if not IsValid(actor) or not IsValid(enemy) then return end
 
     local d = {0,0}
+
+    debugoverlay.Line( actor:GetPos() + Vector(0,0,30), actor:GetPos() + Vector( math.cos(actor.ideal_yaw / 57.3), math.sin(actor.ideal_yaw / 57.3), 1 ) * 30, 4, Color(255,100,100) )
+    debugoverlay.Line( actor:GetPos(), enemy:GetPos(), 4, Color(100,200,80) )
 
     -- TODO: might be negative, check for round-to-zero
     local olddir = anglemod( math.floor( actor.ideal_yaw / 45 ) * 45 )
@@ -385,6 +389,7 @@ function move_new_chase_dir(actor, enemy, dist)
         return
     end
 
+    print("CAN'T MOVE")
     actor.ideal_yaw = olddir -- can't move
 
     if not move_check_bottom(actor) then
@@ -425,7 +430,7 @@ function move_to_goal(ent, dist)
     if not IsValid(goal) then return end
 
     if not IsValid(ent:GetGroundEntity()) and not (ent.CanFly or ent.CanSwim) then
-        return
+        --return
     end
 
     if IsValid(ent.enemy) and move_close_enough(ent, ent.enemy, dist) then
@@ -433,9 +438,7 @@ function move_to_goal(ent, dist)
     end
 
     if math.random(3) == 1 or not move_step_direction(ent, ent.ideal_yaw, dist) then
-        if ent.inuse then
-            move_new_chase_dir(ent, goal, dist)
-        end
+        move_new_chase_dir(ent, goal, dist)
     end
 
 end

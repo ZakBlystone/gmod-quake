@@ -58,9 +58,13 @@ SKILL_HARDPLUS = 3
 
 MELEE_DISTANCE = 80
 
+DAMAGE_NO = 0
+DAMAGE_YES = 1
+DAMAGE_AIM = 2
+
 function ENT:Skill()
 
-    return SKILL_EASY
+    return SKILL_HARD
 
 end
 
@@ -139,11 +143,16 @@ function ENT:InitFields()
     self.viewheight = 0
     self.deadflag = 0
     self.velocity = Vector(0,0,0)
+    self.takedamage = DAMAGE_YES
 
 end
 
 function ENT:Initialize()
 
     self:InitFields()
+
+end
+
+function ENT:Draw()
 
 end

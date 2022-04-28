@@ -12,15 +12,6 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    self:NextThink( CurTime() + self:FrameTime() )
-
-    if CLIENT then
-
-        print("CLIENT INIT")
-        self:InitFrames()
-
-    end
-
     if SERVER then
 
         self.dead_monster = false
@@ -40,7 +31,7 @@ function ENT:Initialize()
             attack = nil,
             melee = nil,
             sight = nil,
-            check_attack = nil,
+            check_attack = monster_check_attack,
 
             pause_time = 0,
             attack_finished = 0,
@@ -142,6 +133,15 @@ end
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
     self:SimpleFlash( flashtype )
+    self:FireBullets({
+        Src = start,
+        Attacker = self,
+        Damage = damage * 4,
+        Force = 10,
+        Dir = dir,
+        Spread = Vector(0,0,0),
+        IgnoreEntity = self,
+    })
 
 end
 
@@ -162,6 +162,8 @@ function ENT:FireBFG( start, dir, damage, speed, kick, damage_radius, flashtype 
 end
 
 function ENT:MoveFrame()
+
+    self.info.check_attack = monster_check_attack
 
     local move = self.info.current_move
     if move == nil then return end
@@ -211,6 +213,7 @@ function ENT:MoveFrame()
         if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
             move.frame[index].ai(self, move.frame[index].dist * info.scale)
         else
+            print("HOLDING FRAME")
             move.frame[index].ai(self, 0)
         end
     end
@@ -238,7 +241,7 @@ end
 function ENT:Start_Walk_Go()
 
     local flags = self:GetSpawnFlags()
-    if bit.band(flags, 2) == 0 and CurTime() < 2 then
+    if bit.band(flags, 2) == 0 and level.time < 2 then
         self:DropToFloor()
     end
 
@@ -269,42 +272,6 @@ end
 function ENT:QThink()
 
     if self.think then self.think( self ) end
-
-end
-
-function ENT:InitFrames()
-
-    --[[print("INIT FRAMES")
-    self.StandingFrames = {}
-    local frame_index = {}
-    for k,v in pairs(self.Frames) do
-        local x = k:match("stand(%d+)")
-        if x then
-            frame_index[#frame_index+1] = {tonumber(x), k}
-        end
-    end
-    table.sort(frame_index, function(a,b) return a[1] < b[1] end)
-
-    for _, idx in ipairs(frame_index) do
-        self.StandingFrames[#self.StandingFrames+1] = self.Frames[ idx[2] ]
-    end]]
-
-end
-
-if false then
-
-    function ENT:CurrentFrame()
-
-        --[[if self.StandingFrames == nil then return 0 end
-        if #self.StandingFrames > 0 then
-            local f = (CurTime() + math.abs(self:GetPos().x) ) * 12
-            f = math.fmod(f, #self.StandingFrames-1)
-            local frac = math.fmod(f, 1)
-            local frame = (self.StandingFrames[math.floor(f)+1] or 0) + frac
-            return frame
-        end]]
-        return self:GetFrame()
-    end
 
 end
 
