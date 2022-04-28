@@ -131,7 +131,7 @@ function ENT:Die(other, dmg)
 		return
 	end
 
-	local r = 1 --math.random(5)
+	local r = math.random(5)
 	if r == 1 then self.info.current_move = self.Soldier_Move_Death1
 	elseif r == 2 then self.info.current_move = self.Soldier_Move_Death2
 	elseif r == 3 then self.info.current_move = self.Soldier_Move_Death3 -- remove when headshot calc ready
@@ -217,6 +217,21 @@ function ENT:FireWeapon( start, aim, flashindex )
 
 end
 
+function ENT:CalcSpread(start, target)
+
+	local aim = (target - start)
+	local ang = aim:Angle()
+	local r = ang:Right() * (util.crandom() * 500)
+	local u = ang:Up() * (util.crandom() * 250)
+	local ep = start + ang:Forward() * 8192
+	ep:Add(r)
+	ep:Add(u)
+	aim = ep - start
+	aim:Normalize()
+	return aim
+
+end
+
 function ENT:Fire( flash_number )
 
 	self:DoSound(self.Sound_Attack)
@@ -226,7 +241,15 @@ function ENT:Fire( flash_number )
 	local flashindex = self.Flashes[flash_number+1]
 
 	local start = self:MuzzlePos( flashindex )
-	local aim = forward
+	local aim = nil
+
+	if flash_number == 5 or flash_number == 6 then
+		aim = forward
+	else
+		local target = self.enemy:GetPos() + Vector(0,0,24)
+		aim = self:CalcSpread(start, target)
+	end
+
 	self:FireWeapon( start, aim, flashindex )
 
 end

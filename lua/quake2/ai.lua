@@ -85,7 +85,7 @@ function ai_stand(self, dist)
     end
 
     local spawnflags = self:GetSpawnFlags()
-    if bit.band(spawnflags, 1) ~= 0 and level.time > self.info.idle_time then
+    if bit.band(spawnflags, 1) ~= 0 and level.time > self.info.idle_time and self.info.idle ~= nil then
         if self.info.idle_time ~= 0 then
             self.info.idle(self)
             self.info.idle_time = level.time + 15 + math.random() * 15

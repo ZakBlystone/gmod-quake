@@ -31,6 +31,21 @@ function ENT:FireWeapon( start, aim, flashindex )
 
 end
 
+function ENT:CalcSpread(start, target)
+
+	local aim = (target - start)
+	local ang = aim:Angle()
+	local r = ang:Right() * (util.crandom() * 200)
+	local u = ang:Up() * (util.crandom() * 100)
+	local ep = start + ang:Forward() * 8192
+	ep:Add(r)
+	ep:Add(u)
+	aim = ep - start
+	aim:Normalize()
+	return aim
+
+end
+
 function ENT:Refire(k)
 
 	BaseClass.Refire(self, k)

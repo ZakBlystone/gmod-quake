@@ -64,7 +64,7 @@ DAMAGE_AIM = 2
 
 function ENT:Skill()
 
-    return SKILL_HARD
+    return SKILL_HARDPLUS
 
 end
 

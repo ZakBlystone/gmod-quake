@@ -32,9 +32,23 @@ if SERVER then
 
     end)
 
+    hook.Add("PostCleanupMap", "q2_level_postclean", function()
+    
+        print("RECREATE TEMP GOAL")
+        local tg = ents.FindByName("ai_temp_goal")
+        if not IsValid(tg) then
+            tg = ents.Create("q2_base_entity")
+            tg:SetPos(Vector(0,0,0))
+            tg:Spawn()
+            level.ai_temp_goal = tg
+        end
+        level.ai_temp_goal = tg
+
+    end)
+
     function loop_safe()
         level.loop_safe = level.loop_safe + 1
-        if level.loop_safe > 100 then
+        if level.loop_safe > 1000 then
             error("INFINITE LOOP DETECTED!")
         end
     end

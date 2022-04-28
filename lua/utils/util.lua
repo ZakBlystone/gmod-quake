@@ -308,6 +308,12 @@ function v_project_source(point, distance, forward, right, res)
 
 end
 
+function crandom()
+
+    return 2 * (math.random() - 0.5)
+
+end
+
 if SERVER then 
     local vecs = {
         Vector(10,2,6),
