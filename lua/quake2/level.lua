@@ -53,7 +53,30 @@ if SERVER then
         end
     end
 
+    local function level_run_think(ent)
+
+        local thinktime = ent.nextthink or 0
+
+        if thinktime <= 0 then return true end
+        if thinktime > level.time + 0.001 then return true end
+
+        ent.nextthink = 0
+
+        ent:QThink()
+        ent:QPostThink()
+        return false
+    end
+
+    local function level_run_entity(ent)
+        level_run_think(ent)
+    end
+
     function level_run_frame()
+
+        for _,v in ipairs(player.GetAll()) do
+            v.velocity = v:GetVelocity()
+            v.viewheight = 24
+        end
 
         level.loop_safe = 0
 
@@ -65,8 +88,7 @@ if SERVER then
         for _,v in ipairs(ents.GetAll()) do
             if not v.IsQuake2 then continue end
 
-            v:QThink()
-            v:QPostThink()
+            level_run_entity(v)
         end
 
         net.Start("q2_level_sync")

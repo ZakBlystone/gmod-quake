@@ -56,7 +56,10 @@ function ai_stand(self, dist)
 
     end
 
+    print("STAND: " .. self.info.pause_time)
+
     if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
+        print("WE ARE STANDING GROUND")
         if IsValid(self.enemy) then
             local v = self.enemy:GetPos() - self:GetPos()
             self.ideal_yaw = util.v_to_yaw(v)
@@ -80,12 +83,15 @@ function ai_stand(self, dist)
     if ai_find_target(self) then return end
 
     if level.time > self.info.pause_time then
+        print("WE WANT TO WALK")
         self.info.walk(self)
         return
     end
 
+    print("IDLE CHECK")
+
     local spawnflags = self:GetSpawnFlags()
-    if bit.band(spawnflags, 1) ~= 0 and level.time > self.info.idle_time and self.info.idle ~= nil then
+    if bit.band(spawnflags, 1) == 0 and level.time > self.info.idle_time and self.info.idle ~= nil then
         if self.info.idle_time ~= 0 then
             self.info.idle(self)
             self.info.idle_time = level.time + 15 + math.random() * 15
@@ -102,6 +108,7 @@ function ai_walk(self, dist)
 
     if not IsValid(self) then return false end
 
+    print("WE ARE TRYING TO MOVE TO GOAL: " .. dist)
     move_to_goal(self, dist)
 
     if ai_find_target(self) then return end
@@ -250,12 +257,12 @@ function ai_found_target(self)
     self.show_hostile = level.time + 1
     self.info.last_sighting = self.enemy:GetPos()
 
-    if self.combat_target == nil then
+    if self.combattarget == nil then
         ai_hunt_target(self)
         return
     end
 
-    self.movetarget = ents.FindByName(self.combat_target)
+    self.movetarget = ents.FindByName(self.combattarget)
     self.goalentity = self.movetarget
 
     if not IsValid(self.movetarget) then

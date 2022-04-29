@@ -54,6 +54,20 @@ function ENT:Initialize()
 
     end
 
+    self:SetCollisionGroup(COLLISION_GROUP_NPC)
+
+end
+
+function ENT:HasFlagAI( flag )
+    return bit.band(self.info.ai_flags, flag) ~= 0
+end
+
+function ENT:ClearFlagAI( flag )
+    self.info.ai_flags = bit.band( self.info.ai_flags, bit.bnot(flag) )
+end
+
+function ENT:SetFlagAI( flag )
+    self.info.ai_flags = bit.bor( self.info.ai_flags, flag )
 end
 
 function ENT:MuzzlePos( flashtype )
@@ -101,6 +115,8 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
     debugoverlay.Line(start, start+dir*1000, 0.5, Color(100,255,100))
 
     self:SimpleFlash( flashtype )
+    if true then return end
+
     self:FireBullets({
         Src = start,
         Attacker = self,
@@ -117,6 +133,8 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
 
     start = start + Vector(0,0,6)
     self:SimpleFlash( flashtype )
+    if true then return end
+
     self:FireBullets({
         Src = start,
         Attacker = self,
@@ -133,6 +151,8 @@ end
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
     self:SimpleFlash( flashtype )
+    if true then return end
+
     self:FireBullets({
         Src = start,
         Attacker = self,
@@ -161,12 +181,22 @@ function ENT:FireBFG( start, dir, damage, speed, kick, damage_radius, flashtype 
 
 end
 
+function ENT:FireHit( aim, damage, kick )
+
+    return false
+
+end
+
 function ENT:MoveFrame()
 
     self.info.check_attack = monster_check_attack
 
+    print(self.info.idle_time)
+
     local move = self.info.current_move
     if move == nil then return end
+
+    self.nextthink = level.time + self:FrameTime()
 
     local info = self.info
     if info.next_frame ~= 0 and 
@@ -231,10 +261,64 @@ end
 function ENT:Start_Go()
 
     self.think = self.MonsterThink
+    self.nextthink = level.time + self:FrameTime()
+
+    if self.target ~= nil then
+
+        local notcombat, fixup, target = false, false, nil
+        for _,v in ipairs(ents.FindByName(self.target)) do
+            if v:GetClass() == "q2_point_combat" then
+                self.combattarget = self.target
+                fixup = true
+            else
+                notcombat = true
+            end
+        end
+
+        if notcombat and self.combattarget ~= nil then
+            print(self:GetClass() .. " has target with mixed types")
+        end
+
+        if fixup then self.target = nil end
+
+    end
+
+
+    if self.target then
+
+        self.goalentity = ents.FindByName(self.target)[1]
+        self.movetarget = self.goalentity
+
+        if not IsValid(self.movetarget) then
+            self.target = nil
+            self.info.pause_time = 100000000
+            self.info.stand(self)
+        elseif self.movetarget:GetClass() == "q2_path_corner" then
+            local v = self.goalentity:GetPos() - self:GetPos()
+            self.ideal_yaw = util.v_to_yaw(v)
+            local a = self:GetAngles()
+            a.yaw = self.ideal_yaw
+            self:SetAngles( a )
+            self.info.walk(self)
+            self.target = nil
+        else
+            self.goalentity = nil
+            self.movetarget = nil
+            self.target = nil
+        end
+
+    else
+
+        self.info.pause_time = 100000000
+        self.info.stand(self)
+
+    end
 
 end
 
 function ENT:Start()
+
+    self.nextthink = level.time + self:FrameTime()
 
 end
 
@@ -243,6 +327,11 @@ function ENT:Start_Walk_Go()
     local flags = self:GetSpawnFlags()
     if bit.band(flags, 2) == 0 and level.time < 2 then
         self:DropToFloor()
+        if IsValid(self:GetGroundEntity()) then
+            if not move_walk(self, 0, 0) then
+                print(self:GetClass() .. " stuck in solid")
+            end
+        end
     end
 
     if self.yaw_speed == 0 then self.yaw_speed = 20 end
@@ -281,6 +370,30 @@ function ENT:CurrentSkin()
         current_skin = current_skin + 1
     end
     return current_skin
+end
+
+function ENT:FlyCheck()
+
+    if self:WaterLevel() ~= 0 then return end
+    if math.random() > 0.5 then return end
+    
+    self.think = self.FliesOn
+    self.nextthink = level.time + 5 + 10 * math.random()
+
+end
+
+function ENT:FliesOn()
+
+    self:SetFlagFX( EF_FLIES )
+    self.think = self.FliesOff
+    self.nextthink = level.time + 60
+
+end
+
+function ENT:FliesOff()
+
+    self:ClearFlagFX( EF_FLIES )
+
 end
 
 print("RELOAD MONSTER")

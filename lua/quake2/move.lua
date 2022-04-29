@@ -426,7 +426,7 @@ end
 
 function move_to_goal(ent, dist)
 
-    goal = ent.goalentity
+    local goal = ent.goalentity
     if not IsValid(goal) then return end
 
     if not IsValid(ent:GetGroundEntity()) and not (ent.CanFly or ent.CanSwim) then

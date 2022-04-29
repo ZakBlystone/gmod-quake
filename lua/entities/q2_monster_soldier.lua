@@ -34,7 +34,6 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    self:SetCollisionGroup(COLLISION_GROUP_NPC)
     self:InitBox( Vector(-16,-16,-24), Vector(16,16,32), MOVETYPE_STEP )
 
 	if SERVER then
@@ -73,7 +72,7 @@ end
 
 function ENT:Pain(other, dmg)
 
-	if CurTime() < self.pain_debounce_time then
+	if level.time < self.pain_debounce_time then
 
 		if self.velocity.z > 100 and
 		(self.info.current_move == self.Soldier_Move_Pain1 or
@@ -88,7 +87,7 @@ function ENT:Pain(other, dmg)
 
 	end
 
-	self.pain_debounce_time = CurTime() + 3
+	self.pain_debounce_time = level.time + 3
 
 	self:DoSound(self.Sound_Pain, CHAN_VOICE)
 
@@ -150,9 +149,19 @@ end
 
 function ENT:Walk()
 
+	if math.random() < 0.5 then
+		self.info.current_move = self.Soldier_Move_Walk1
+	else
+		self.info.current_move = self.Soldier_Move_Walk2
+	end
+
 end
 
 function ENT:Walk1_Random()
+
+	if math.random() > 0.1 then
+		self.info.next_frame = self.Frames.walk101
+	end
 
 end
 
@@ -173,7 +182,45 @@ function ENT:Run()
 
 end
 
-function ENT:Dodge()
+function ENT:Dodge( attacker, eta )
+
+	if not IsValid(attacker) then return end
+
+	local r = math.random()
+	if r > 0.25 then return end
+
+	if not IsValid(self.enemy) then
+		self.enemy = attacker
+		ai_found_target(self)
+	end
+
+	if self:Skill() == SKILL_EASY then
+		self.info.current_move = self.Soldier_Move_Duck
+		return
+	end
+
+	self.info.pause_time = level.time + eta + 0.3
+	r = math.random()
+
+	if self:Skill() == SKILL_MEDIUM then
+		if r > 0.33 then
+			self.info.current_move = self.Soldier_Move_Duck
+		else
+			self.info.current_move = self.Soldier_Move_Attack3
+		end
+		return
+	end
+
+	if self:Skill() >= SKILL_HARD then
+		if r > 0.66 then
+			self.info.current_move = self.Soldier_Move_Duck
+		else
+			self.info.current_move = self.Soldier_Move_Attack3
+		end
+		return
+	end
+
+	self.info.current_move = self.Soldier_Move_Attack3
 
 end
 
@@ -232,7 +279,7 @@ function ENT:CalcSpread(start, target)
 
 end
 
-function ENT:Fire( flash_number )
+function ENT:Shoot( flash_number )
 
 	self:DoSound(self.Sound_Attack)
 
@@ -246,7 +293,7 @@ function ENT:Fire( flash_number )
 	if flash_number == 5 or flash_number == 6 then
 		aim = forward
 	else
-		local target = self.enemy:GetPos() + Vector(0,0,24)
+		local target = self.enemy:GetPos() + Vector(0,0,self.viewheight)
 		aim = self:CalcSpread(start, target)
 	end
 
@@ -284,9 +331,9 @@ end
 
 function ENT:DuckDown()
 
-	if bit.band(self.info.ai_flags, AI_DUCKED) ~= 0 then return end
+	if self:HasFlagAI(AI_DUCKED) then return end
 
-	self.info.ai_flags = bit.bor( self.info.ai_flags, AI_DUCKED )
+	self:SetFlagAI(AI_DUCKED)
 	-- TODO: modify hitbox max z - 32
 	self.takedamage = DAMAGE_YES
 	self.info.pause_time = level.time + 1
@@ -296,16 +343,16 @@ end
 function ENT:DuckHold()
 
 	if level.time >= self.info.pause_time then
-		self.info.ai_flags = bit.band( self.info.ai_flags, bit.bnot(AI_HOLD_FRAME))
+        self:ClearFlagAI( AI_HOLD_FRAME )
 	else
-		self.info.ai_flags = bit.bor( self.info.ai_flags, AI_HOLD_FRAME )
+        self:SetFlagAI( AI_HOLD_FRAME )
 	end
 
 end
 
 function ENT:DuckUp()
 
-	self.info.ai_flags = bit.band( self.info.ai_flags, bit.bnot(AI_DUCKED))
+    self:ClearFlagAI( AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
 
@@ -952,10 +999,10 @@ ENT.Soldier_Frames_Death1 = mframes{
 	{ai_move, 0, nil},
 
 	{ai_move, 0, nil},
-	{ai_move, 0, ENT.Fire, 5},
+	{ai_move, 0, ENT.Shoot, 5},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
-	{ai_move, 0, ENT.Fire, 6},
+	{ai_move, 0, ENT.Shoot, 6},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
@@ -1344,7 +1391,7 @@ ENT.Soldier_Move_Run = movedata{
 ENT.Soldier_Frames_Attack1 = mframes{
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
-	{ai_charge, 0, ENT.Fire, 0},
+	{ai_charge, 0, ENT.Shoot, 0},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, ENT.Refire, 1},
@@ -1368,7 +1415,7 @@ ENT.Soldier_Frames_Attack2 = mframes{
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
-	{ai_charge, 0, ENT.Fire, 1},
+	{ai_charge, 0, ENT.Shoot, 1},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, ENT.Refire, 1},
@@ -1394,7 +1441,7 @@ ENT.Soldier_Move_Attack2 = movedata{
 ENT.Soldier_Frames_Attack3 = mframes{
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
-	{ai_charge, 0, ENT.Fire, 2},
+	{ai_charge, 0, ENT.Shoot, 2},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, ENT.Refire, 3},
@@ -1413,7 +1460,7 @@ ENT.Soldier_Move_Attack3 = movedata{
 ENT.Soldier_Frames_Attack4 = mframes{
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
-	{ai_charge, 0, ENT.Fire, 3},
+	{ai_charge, 0, ENT.Shoot, 3},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},	
@@ -1430,7 +1477,7 @@ ENT.Soldier_Frames_Attack6 = mframes{
 	{ai_charge, 10, nil},
 	{ai_charge, 4, nil},
 	{ai_charge, 12, nil},
-	{ai_charge, 11, ENT.Fire, 7},
+	{ai_charge, 11, ENT.Shoot, 7},
 	{ai_charge, 13, nil},
 	{ai_charge, 18, nil},
 	{ai_charge, 15, nil},
