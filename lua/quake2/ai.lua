@@ -428,7 +428,7 @@ function monster_check_attack(self)
 
         -- check for clear shot
         -- aabb to clear hitbox holes
-        local trace = g_trace(spot1, Vector(-8,-8,-8), Vector(8,8,8), spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
+        local trace = g_trace(spot1, Vector(-2,-2,-2), Vector(2,2,2), spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
         PrintTable(trace)
         if trace.ent ~= self.enemy then print("NO CLEAR SHOT") return false end
     end

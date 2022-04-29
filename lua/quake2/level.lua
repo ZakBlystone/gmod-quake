@@ -76,6 +76,7 @@ if SERVER then
         for _,v in ipairs(player.GetAll()) do
             v.velocity = v:GetVelocity()
             v.viewheight = 24
+            v.takedamage = true
         end
 
         level.loop_safe = 0
@@ -89,6 +90,13 @@ if SERVER then
             if not v.IsQuake2 then continue end
 
             level_run_entity(v)
+        end
+
+        for _,v in ipairs(player.GetAll()) do
+            if v.velocity ~= v:GetVelocity() then
+                v:SetVelocity(v.velocity)
+                print("Player Pushed")
+            end
         end
 
         net.Start("q2_level_sync")

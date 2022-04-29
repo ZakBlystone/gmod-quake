@@ -183,7 +183,71 @@ end
 
 function ENT:FireHit( aim, damage, kick )
 
-    return false
+    if not IsValid(self.enemy) then return end
+    local dir = self.enemy:GetPos() - self:GetPos()
+    local range = dir:Length()
+
+    if range > aim.x then return false end
+
+    local mins, maxs = self:GetCollisionBounds()
+    local emins, emaxs = self.enemy:GetCollisionBounds()
+    if aim.x > mins.x and aim.y < maxs.y then
+        range = range - emaxs.x
+    else
+        if aim.x < 0 then
+            aim.x = emins.x
+        else
+            aim.x = emaxs.x
+        end
+    end
+
+    local point = self:GetPos() + dir * range
+    local tr = g_trace(self:GetPos(), Vector(-2,-2,-2), Vector(2,2,2), point, self, MASK_SHOT)
+
+    if tr.fraction < 1 then
+
+        if not IsValid(tr.ent) then return false end
+
+        if not tr.ent.takedamage then return false end
+        if tr.is_monster or tr.ent:IsPlayer() then
+            tr.ent = self.enemy
+        end
+
+    end
+
+    local ang = self:GetAngles()
+    local forward = ang:Forward()
+    local right = ang:Right()
+    local up = ang:Up()
+    
+    local point = self:GetPos() + forward * range
+    point = point + aim.y * right
+    point = point + aim.z * up
+
+    local dir = point - self:GetPos()
+    local kvec = (self.enemy:GetPos() + emins) + (emaxs - emins) * .5
+    kvec:Sub(point)
+    kvec:Normalize()
+
+    self.enemy.velocity = self.enemy.velocity + kvec * kick
+
+    if self.enemy.velocity.z > 0 then
+        self.enemy:SetGroundEntity(nil)
+    end
+
+    local d = DamageInfo()
+    d:SetDamage( damage )
+    d:SetDamageType( DMG_SLASH )
+    d:SetAttacker( self )
+    d:SetDamageForce( kvec * kick * 100 )
+    d:SetReportedPosition( point )
+
+    self.enemy:TakeDamageInfo(d)
+
+    --debugoverlay.Line(point, point + kvec * 300, 10, Color(180,255,0))
+    --debugoverlay.Box(point, Vector(-2,-2,-2), Vector(2,2,2), 10, Color(100,0,0))
+
+    return true
 
 end
 
