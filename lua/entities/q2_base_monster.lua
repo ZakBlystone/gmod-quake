@@ -115,7 +115,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
     debugoverlay.Line(start, start+dir*1000, 0.5, Color(100,255,100))
 
     self:SimpleFlash( flashtype )
-    if true then return end
+    --if true then return end
 
     self:FireBullets({
         Src = start,
@@ -133,7 +133,7 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
 
     start = start + Vector(0,0,6)
     self:SimpleFlash( flashtype )
-    if true then return end
+    --if true then return end
 
     self:FireBullets({
         Src = start,
@@ -151,7 +151,7 @@ end
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
     self:SimpleFlash( flashtype )
-    if true then return end
+    --if true then return end
 
     self:FireBullets({
         Src = start,
@@ -255,7 +255,7 @@ function ENT:MoveFrame()
 
     self.info.check_attack = monster_check_attack
 
-    print(self.info.idle_time)
+    --print(self.info.idle_time)
 
     local move = self.info.current_move
     if move == nil then return end
@@ -419,12 +419,6 @@ end
 function ENT:MonsterThink()
 
     self:MoveFrame()
-
-end
-
-function ENT:QThink()
-
-    if self.think then self.think( self ) end
 
 end
 

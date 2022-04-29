@@ -218,6 +218,8 @@ function ENT:InfantryMachineGun()
             local target = self.enemy:GetPos() + self.enemy.velocity * -0.2
             target.z = target.z + self.enemy.viewheight 
             forward = (target - start):GetNormalized()
+        else
+            forward = ang:Forward()
         end
     else
         flash_number = MZ2_INFANTRY_MACHINEGUN_2 + (self:GetFrame() - self.Frames.death211)

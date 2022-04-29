@@ -68,6 +68,7 @@ if SERVER then
     end
 
     local function level_run_entity(ent)
+        --if ent.is_monster then return end
         level_run_think(ent)
     end
 

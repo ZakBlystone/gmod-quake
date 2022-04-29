@@ -80,6 +80,13 @@ local converters = {
     ["monster_flyer"] = "q2_monster_flyer",
     ["monster_gunner"] = "q2_monster_gunner",
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
+    ["func_button"] = "q2_func_button",
+    ["func_conveyor"] = "q2_func_water",
+    ["func_explosive"] = "q2_func_explosive",
+    ["func_plat"] = "q2_func_plat",
+    ["func_train"] = "q2_func_train",
+    ["func_wall"] = "q2_func_wall",
+    ["func_water"] = "q2_func_water",
 }
 
 converters["target_explosion"] = function( ent )
@@ -89,17 +96,10 @@ converters["target_explosion"] = function( ent )
     }
 end
 
-converters["func_door"] = function( ent )
+local function MoveDir(angles)
 
-    local sf = tonumber(ent.spawnflags or "0")
-    local START_OPEN = bit.band(sf, 1) ~= 0
-    local REVERSE = bit.band(sf, 2) ~= 0
-    local CRUSHER = bit.band(sf, 4) ~= 0
-    local NOMONSTER = bit.band(sf, 8) ~= 0
-    local TOGGLE = bit.band(sf, 32) ~= 0
     local movedir = Angle(0,0,0)
-
-    local angles = ent.angles or Angle(0,0,0)
+    local angles = angles or Angle(0,0,0)
 
     if angles.y == -1 then
         movedir.p = -90
@@ -108,6 +108,46 @@ converters["func_door"] = function( ent )
     else
         movedir = angles
     end
+
+    return movedir
+
+end
+
+--[[converters["func_button"] = function( ent )
+
+    local angles = ent.angles or Angle(0,0,0)
+    local movedir = MoveDir(angles)
+
+    local ret = {
+        model = ent.model,
+        spawnflags = bit.bor(256,512,1024),
+        angles = Angle(0,0,0),
+        angle = 0,
+        wait = ent.wait or 3,
+        lip = ent.lip,
+        speed = ent.speed or 80,
+        movedir = movedir,
+    }
+
+    PrintTable(ent)
+
+    --error("FOUND BUTTON")
+
+    return ret
+
+end]]
+
+converters["func_door"] = function( ent )
+
+    local sf = tonumber(ent.spawnflags or "0")
+    local START_OPEN = bit.band(sf, 1) ~= 0
+    local REVERSE = bit.band(sf, 2) ~= 0
+    local CRUSHER = bit.band(sf, 4) ~= 0
+    local NOMONSTER = bit.band(sf, 8) ~= 0
+    local TOGGLE = bit.band(sf, 32) ~= 0
+
+    local angles = ent.angles or Angle(0,0,0)
+    local movedir = MoveDir(angles)
 
     local spawnflags = 0
     if ent.targetname == nil then spawnflags = bit.bor(spawnflags, 1024) end
@@ -893,7 +933,7 @@ LightMappedGeneric
                 style = _style,
             }
         else
-            if v.classname == "misc_deadsoldier" then PrintTable(v) end
+            if v.classname == "func_plat" then PrintTable(v) end
             v.angles = v.angles or v.angle
             local x = ConvertEntity(v)
             if x then
@@ -902,6 +942,14 @@ LightMappedGeneric
                 x.classname = x.classname or v.classname
                 x.targetname = x.targetname or v.targetname
                 x.spawnflags = x.spawnflags or v.spawnflags
+                x.q2_model = x.q2_model or v.model --hack
+                x.q2_target = x.q2_target or v.target
+
+                for k,v in pairs(v) do
+                    if k == "classname" then continue end
+                    if not x["q2_" .. k] then x["q2_" .. k] = v end
+                end
+                
                 local t = "\n{"
                 for k, v in pairs(x) do 
                     t = t .. ("\n\"%s\" \"%s\""):format(tostring(k), tostring(v))

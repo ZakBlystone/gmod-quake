@@ -63,7 +63,7 @@ function GMA_Write( name,
             error("File entry is not valid")
         end
 
-        print("Add File: " .. k)
+        --print("Add File: " .. k)
 
         file_listing[#file_listing+1] = {
             name = string.lower(k), 
@@ -121,7 +121,7 @@ function GMA_Write( name,
         local before = gma:Tell()
         gma:Write( v.data )
         local diff = gma:Tell() - before
-        print("Write File: " .. v.name .. " : " .. diff .. " bytes")
+        --print("Write File: " .. v.name .. " : " .. diff .. " bytes")
     end
     
     gma:Close()
@@ -146,7 +146,7 @@ function GMA_Mount( name )
 
     local b,files = game.MountGMA( "data/" .. name .. gma_ext )
     if b then
-        PrintTable(files)
+        --PrintTable(files)
     else
         print("Error mounting GMA")
     end

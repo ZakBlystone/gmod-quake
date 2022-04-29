@@ -51,32 +51,9 @@ end
 
 function ENT:CurrentSkin() return 0 end
 
-function ENT:DoSound( snd, chan )
-
-    if snd == nil then return end
-    if type(snd) == "table" then
-        snd = snd[math.random(1, #snd)]
-    end
-
-    self:EmitSound(snd, 100, 100, 1, chan or CHAN_VOICE)
-
-end
-
 function ENT:OnTakeDamage(dmg)
 
     BaseClass.OnTakeDamage(self, dmg)
-
-    local prev_health = self:Health()
-
-    self:SetHealth( prev_health - dmg:GetDamage() )
-
-    if self:Health() > 0 then
-        self:Pain( dmg:GetAttacker(), dmg )
-    end
-
-    if self:Health() <= 0 and prev_health > 0 then
-        self:Die( dmg:GetAttacker(), dmg )
-    end
 
     if self:Health() <= self.GibHealth then
         local explode = ents.Create("env_explosion")
@@ -89,6 +66,7 @@ function ENT:OnTakeDamage(dmg)
     end
 
 end
+
 
 if ( SERVER ) then return end
 

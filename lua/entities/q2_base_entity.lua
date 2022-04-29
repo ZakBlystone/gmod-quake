@@ -222,7 +222,7 @@ SPLASH_BLOOD = 6
 
 function ENT:Skill()
 
-    return SKILL_MEDIUM
+    return SKILL_HARDPLUS
 
 end
 
@@ -267,7 +267,26 @@ function ENT:Think()
 
 end
 
+function ENT:DoSound( snd, chan )
+
+    if snd == nil then return end
+    if type(snd) == "table" then
+        snd = snd[math.random(1, #snd)]
+    end
+
+    self:EmitSound(snd, 100, 100, 1, chan or CHAN_VOICE)
+
+end
+
+function ENT:QUse()
+
+    if self.use then self.use( self ) end
+
+end
+
 function ENT:QThink()
+
+    if self.think then self.think( self ) end
 
 end
 
@@ -327,5 +346,25 @@ function ENT:Initialize()
 end
 
 function ENT:Draw()
+
+end
+
+function ENT:OnTakeDamage(dmg)
+
+    BaseClass.OnTakeDamage(self, dmg)
+
+    if not self.takedamage then return end
+
+    local prev_health = self:Health()
+
+    self:SetHealth( prev_health - dmg:GetDamage() )
+
+    if self:Health() > 0 then
+        self:Pain( dmg:GetAttacker(), dmg )
+    end
+
+    if self:Health() <= 0 and prev_health > 0 then
+        self:Die( dmg:GetAttacker(), dmg )
+    end
 
 end

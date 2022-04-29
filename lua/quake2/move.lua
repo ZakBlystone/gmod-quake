@@ -389,7 +389,7 @@ function move_new_chase_dir(actor, enemy, dist)
         return
     end
 
-    print("CAN'T MOVE")
+    --print("CAN'T MOVE")
     actor.ideal_yaw = olddir -- can't move
 
     if not move_check_bottom(actor) then
@@ -447,7 +447,7 @@ function move_walk(ent, yaw, dist)
 
     local ground = ent:GetGroundEntity()
     if not IsValid(ground) and not (ent.CanFly or ent.CanSwim) then -- TODO: Fix ground entity stuff :/
-        print("NOT ON GROUND")
+        --print("NOT ON GROUND")
         --return
     end
 

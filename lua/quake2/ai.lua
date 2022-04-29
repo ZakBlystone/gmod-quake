@@ -39,7 +39,7 @@ end
 
 function ai_move(self, dist)
 
-    print("AI MOVE")
+    --print("AI MOVE")
 
     loop_safe()
     move_walk(self, self:GetAngles().yaw, dist)
@@ -56,10 +56,10 @@ function ai_stand(self, dist)
 
     end
 
-    print("STAND: " .. self.info.pause_time)
+    --print("STAND: " .. self.info.pause_time)
 
     if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
-        print("WE ARE STANDING GROUND")
+        --print("WE ARE STANDING GROUND")
         if IsValid(self.enemy) then
             local v = self.enemy:GetPos() - self:GetPos()
             self.ideal_yaw = util.v_to_yaw(v)
@@ -83,12 +83,12 @@ function ai_stand(self, dist)
     if ai_find_target(self) then return end
 
     if level.time > self.info.pause_time then
-        print("WE WANT TO WALK")
+        --print("WE WANT TO WALK")
         self.info.walk(self)
         return
     end
 
-    print("IDLE CHECK")
+    --print("IDLE CHECK")
 
     local spawnflags = self:GetSpawnFlags()
     if bit.band(spawnflags, 1) == 0 and level.time > self.info.idle_time and self.info.idle ~= nil then
@@ -108,7 +108,7 @@ function ai_walk(self, dist)
 
     if not IsValid(self) then return false end
 
-    print("WE ARE TRYING TO MOVE TO GOAL: " .. dist)
+    --print("WE ARE TRYING TO MOVE TO GOAL: " .. dist)
     move_to_goal(self, dist)
 
     if ai_find_target(self) then return end
@@ -429,11 +429,11 @@ function monster_check_attack(self)
         -- check for clear shot
         -- aabb to clear hitbox holes
         local trace = g_trace(spot1, Vector(-2,-2,-2), Vector(2,2,2), spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
-        PrintTable(trace)
+        --PrintTable(trace)
         if trace.ent ~= self.enemy then print("NO CLEAR SHOT") return false end
     end
 
-    print("CHECKING RANGE")
+    --print("CHECKING RANGE")
     if enemy_range == RANGE_MELEE then
         if self:Skill() == SKILL_EASY and math.random(3) ~= 0 then
             return false
@@ -552,7 +552,7 @@ function ai_check_attack(self)
 
     if IsValid(self.goalentity) and false then
 
-        print("CHECK ATTACK, HAS GOAL!")
+        --print("CHECK ATTACK, HAS GOAL!")
 
         if bit.band(self.info.ai_flags, AI_COMBAT_POINT) ~= 0 then 
             return false 
@@ -767,7 +767,7 @@ function ai_run(self, dist)
         local tr = g_trace( self:GetPos(), mins, maxs, self.info.last_sighting, self, MASK_PLAYERSOLID )
 
         if tr.fraction < 1 then
-            print("CLOSE?")
+            --print("CLOSE?")
         end
     end
 
