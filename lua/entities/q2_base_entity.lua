@@ -272,14 +272,14 @@ function ENT:Think()
 
 end
 
-function ENT:DoSound( snd, chan )
+function ENT:DoSound( snd, chan, atten )
 
     if snd == nil then return end
     if type(snd) == "table" then
         snd = snd[math.random(1, #snd)]
     end
 
-    self:EmitSound(snd, 75, 100, 1, chan or CHAN_VOICE)
+    self:EmitSound(snd, atten or 75, 100, 1, chan or CHAN_VOICE)
 
 end
 

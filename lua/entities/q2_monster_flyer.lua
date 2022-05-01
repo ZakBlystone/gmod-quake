@@ -8,7 +8,7 @@ ENT.Base = "q2_base_monster"
 ENT.PrintName = "Flyer"
 ENT.Model = "models/monsters/flyer/tris.md2"
 ENT.StartHealth = 50
-ENT.GibHealth = -10
+ENT.GibHealth = -50
 ENT.CanFly = true
 
 ENT.Sound_Idle = Sound("quake2/flyer/flyidle1.wav")
@@ -179,7 +179,7 @@ function ENT:Slash( side )
     end
 
     self:FireHit(aim, 5, 0)
-    self:DoSound(self.Sound_Melee_Swing)
+    self:DoSound(self.Sound_Melee_Swing, CHAN_WEAPON)
 
 end
 
@@ -201,13 +201,13 @@ function ENT:Pain(other, dmg)
 
     local n = math.random(3)
     if n == 1 then 
-        self:DoSound(self.Sound_Pain1)
+        self:DoSound(self.Sound_Pain1, CHAN_VOICE)
         self.info.current_move = self.Flyer_Move_Pain1
     elseif n == 2 then
-        self:DoSound(self.Sound_Pain2)
+        self:DoSound(self.Sound_Pain2, CHAN_VOICE)
         self.info.current_move = self.Flyer_Move_Pain2
     else
-        self:DoSound(self.Sound_Pain1)
+        self:DoSound(self.Sound_Pain1, CHAN_VOICE)
         self.info.current_move = self.Flyer_Move_Pain3
     end
 
@@ -215,8 +215,8 @@ end
 
 function ENT:Die(other, dmg) 
 
-    self:DoSound( self.Sound_Death )
-    self.nextthink = level.time + 2
+    self:DoSound( self.Sound_Death, CHAN_VOICE, 100 )
+    self.nextthink = level.time + 0.25
     self.think = self.Explode
 
 end
