@@ -793,7 +793,7 @@ function mframes(t)
         v.ai = v[1]
         v.dist = v[2]
         v.think = v[3]
-        v.args = {v[4]} --todo, pack remaining args
+        v.args = {v[4], v[5]} --todo, pack remaining args
     end
     return t
 

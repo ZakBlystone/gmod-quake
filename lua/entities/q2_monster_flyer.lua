@@ -132,7 +132,7 @@ function ENT:CheckNextMove()
 
 end
 
-function ENT:Shoot( barrel )
+function ENT:Shoot( barrel, r )
 
     if not IsValid(self.enemy) then return end
 
@@ -154,6 +154,10 @@ function ENT:Shoot( barrel )
 
     local dir = (endpos - start)
     dir:Normalize()
+
+    local a = dir:Angle()
+    a:RotateAroundAxis( self:GetAngles():Right(), -r*0.5 )
+    dir = a:Forward()
 
     self:DoSound( self.Sound_Attack )
 
@@ -178,7 +182,7 @@ function ENT:Slash( side )
 
     end
 
-    self:FireHit(aim, 5, 0)
+    self:FireHit(aim, 5, 10)
     self:DoSound(self.Sound_Melee_Swing, CHAN_WEAPON)
 
 end
@@ -725,14 +729,14 @@ ENT.Flyer_Frames_Attack2 = mframes{
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
-	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
-	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
-	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
-	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
-	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
-	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
-	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
-	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
+	{ai_charge, -10, ENT.Shoot, 1, 7}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2, 6}, -- right gun
+	{ai_charge, -10, ENT.Shoot, 1, 5}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2, 4}, -- right gun
+	{ai_charge, -10, ENT.Shoot, 1, 3}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2, 2}, -- right gun
+	{ai_charge, -10, ENT.Shoot, 1, 1}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2, 0}, -- right gun
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},
 	{ai_charge, 0, nil},

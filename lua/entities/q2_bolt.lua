@@ -59,6 +59,7 @@ function ENT:Touch(other, tr)
 
     if IsValid(other) and other.takedamage and tr ~= nil then
 
+        local point = self:GetPos()
         local dir = (tr.endpos - tr.start)
         dir:Normalize()
         self:FireBullets({
@@ -73,9 +74,34 @@ function ENT:Touch(other, tr)
             HullSize = 1,
         })
 
-        if math.random() > 0.8 then
-            other:Ignite(0.25, 1)
+        if other:IsPlayer() then
+            other:EmitSound(Sound("HL2Player.BurnPain"))
         end
+
+        --[[local trx = g_trace(point, Vector(-1,-1,-1), Vector(1,1,1), point + dir * 32, self, MASK_SHOT)
+        if trx.ent == other then
+
+            print("DAMAGE: " .. self.dmg)
+
+            local d = DamageInfo()
+            d:SetDamage( self.dmg or 10 )
+            d:SetDamageType( DMG_BULLET )
+            d:SetAttacker( self:GetOwner() or self )
+            d:SetInflictor( self )
+            d:SetDamageForce( self:GetAngles():Forward() * self.dmg )
+            d:SetReportedPosition( trx.endpos )
+            d:SetDamagePosition( trx.endpos )
+            print(trx.endpos)
+
+            trx.ent:EmitSound(Sound("HL2Player.BurnPain"))
+
+            trx.ent:DispatchTraceAttack(d, trx)
+
+            if math.random() > 0.8 then
+                --other:Ignite(0.25, 1)
+            end
+
+        end]]
 
     end
 
