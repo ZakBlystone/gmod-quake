@@ -115,7 +115,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
     debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
 
     self:SimpleFlash( flashtype )
-    if true then return end
+    --if true then return end
 
     self:FireBullets({
         Src = start,
@@ -133,7 +133,7 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
 
     start = start + Vector(0,0,6)
     self:SimpleFlash( flashtype )
-    if true then return end
+    --if true then return end
 
     self:FireBullets({
         Src = start,
@@ -151,9 +151,9 @@ end
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
     self:SimpleFlash( flashtype )
-    if true then return end
+    --if true then return end
 
-    self:FireBullets({
+    --[[self:FireBullets({
         Src = start,
         Attacker = self,
         Damage = damage * 4,
@@ -161,7 +161,16 @@ function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
         Dir = dir,
         Spread = Vector(0,0,0),
         IgnoreEntity = self,
-    })
+    })]]
+
+    local ent = ents.Create("q2_bolt")
+    ent:SetOwner(self)
+    ent.effect = effect
+    ent.dmg = damage * 4
+    ent.speed = speed
+    ent.aimdir = dir
+    ent:SetPos(start)
+    ent:Spawn()
 
 end
 
@@ -174,7 +183,6 @@ function ENT:FireGrenade( start, dir, damage, speed, flashtype )
     ent.aimdir = dir
     ent:SetPos(start)
     ent:Spawn()
-
 
 end
 

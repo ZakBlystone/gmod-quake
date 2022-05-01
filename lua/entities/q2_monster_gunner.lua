@@ -101,7 +101,7 @@ function ENT:Attack()
     else
 
         if math.random() <= 0.5 then
-            self.info.current_Move = self.Gunner_Move_Attack_Grenade
+            self.info.current_move = self.Gunner_Move_Attack_Grenade
         else
             self.info.current_move = self.Gunner_Move_Attack_Chain
         end
@@ -180,6 +180,7 @@ function ENT:ShootGrenade()
     end
 
     local start, forward = self:MuzzlePos(flash_number)
+    forward:Rotate( Angle(0,-5,0) )
     self:FireGrenade( start, forward, 50, 600, flash_number )
 
 end

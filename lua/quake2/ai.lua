@@ -43,6 +43,10 @@ function ai_set_sight_client()
 
 end
 
+function ai_player_noise(ply, pos, noisetype)
+
+end
+
 function ai_move(self, dist)
 
     --print("AI MOVE")

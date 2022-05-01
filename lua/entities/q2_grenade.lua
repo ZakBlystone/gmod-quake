@@ -78,7 +78,7 @@ function ENT:Explode()
     explode:SetOwner(self:GetOwner())
     explode:SetPos(self:GetPos())
     explode:Spawn()
-    explode:SetKeyValue("iMagnitude", 0)
+    explode:SetKeyValue("iMagnitude", 50)
     explode:Fire("Explode")
     self:Remove()
 

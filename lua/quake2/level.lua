@@ -73,16 +73,20 @@ if SERVER then
 
         level_run_think(ent)
 
-        if ent.movetype == MOVETYPE_BOUNCE then
+        if ent.movetype == MOVETYPE_BOUNCE or ent.movetype == MOVETYPE_FLYMISSILE then
             phys_toss(ent)
         end
+
+        ent:QPostFrame()
     end
 
     function level_run_frame()
 
         for _,v in ipairs(player.GetAll()) do
+            local off = v:GetViewOffset()
+            if v:Crouching() then off = v:GetViewOffsetDucked() end
             v.velocity = v:GetVelocity()
-            v.viewheight = 48
+            v.viewheight = off.z
             v.takedamage = true
         end
 

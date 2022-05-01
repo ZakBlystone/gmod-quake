@@ -220,9 +220,13 @@ SPLASH_SLIME = 4
 SPLASH_LAVA = 5
 SPLASH_BLOOD = 6
 
+PNOISE_SELF = 0
+PNOISE_WEAPON = 1
+PNOISE_IMPACT = 2
+
 function ENT:Skill()
 
-    return SKILL_HARD
+    return SKILL_HARDPLUS
 
 end
 
@@ -293,6 +297,10 @@ end
 
 function ENT:QPostThink()
 
+end
+
+function ENT:QPostFrame()
+
     if SERVER then self:SetPosition( self:GetPos() ) end
 
 end
@@ -359,11 +367,24 @@ function ENT:Draw()
 
 end
 
+function ENT:DamageEffects(dmg)
+
+    local loc = dmg:GetDamagePosition()
+    local effectdata = EffectData()
+    print(loc)
+    effectdata:SetOrigin( loc )
+    effectdata:SetScale(6)
+    util.Effect( "BloodImpact", effectdata )
+
+end
+
 function ENT:OnTakeDamage(dmg)
 
     BaseClass.OnTakeDamage(self, dmg)
 
     if not self.takedamage then return end
+
+    self:DamageEffects( dmg )
 
     local prev_health = self:Health()
 

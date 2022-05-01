@@ -33,6 +33,7 @@ function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     local vec = endpos - origin
     return {
+        start = origin,
         fraction = tr.Fraction,
         endpos = origin + vec * tr.Fraction,
         startsolid = tr.StartSolid,
@@ -429,7 +430,7 @@ function move_to_goal(ent, dist)
     local goal = ent.goalentity
     if not IsValid(goal) then return end
 
-    if not IsValid(ent:GetGroundEntity()) and not (ent.CanFly or ent.CanSwim) then
+    if not IsValid(ent.groundentity) and not (ent.CanFly or ent.CanSwim) then
         --return
     end
 
@@ -445,7 +446,7 @@ end
 
 function move_walk(ent, yaw, dist)
 
-    local ground = ent:GetGroundEntity()
+    local ground = ent.groundentity
     if not IsValid(ground) and not (ent.CanFly or ent.CanSwim) then -- TODO: Fix ground entity stuff :/
         --print("NOT ON GROUND")
         --return
