@@ -33,6 +33,7 @@ function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     local vec = endpos - origin
     return {
+        original = tr,
         start = origin,
         fraction = tr.Fraction,
         endpos = origin + vec * tr.Fraction,

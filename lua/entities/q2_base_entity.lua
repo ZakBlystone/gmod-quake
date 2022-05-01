@@ -371,7 +371,6 @@ function ENT:DamageEffects(dmg)
 
     local loc = dmg:GetDamagePosition()
     local effectdata = EffectData()
-    print(loc)
     effectdata:SetOrigin( loc )
     effectdata:SetScale(6)
     util.Effect( "BloodImpact", effectdata )

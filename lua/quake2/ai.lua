@@ -703,7 +703,7 @@ function ai_run(self, dist)
     if ai_check_attack(self) then return end
 
     if self.info.attack_state == AS_SLIDING then
-        print("SLIDE!")
+        --print("SLIDE!")
         ai_run_slide(self, dist)
         return
     end

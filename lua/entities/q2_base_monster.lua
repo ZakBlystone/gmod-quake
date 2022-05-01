@@ -259,7 +259,10 @@ function ENT:FireHit( aim, damage, kick )
     d:SetDamageForce( kvec * kick * 100 )
     d:SetReportedPosition( point )
 
-    self.enemy:TakeDamageInfo(d)
+    --self.enemy:TakeDamageInfo(d)
+    self.enemy:DispatchTraceAttack(d, tr.original)
+
+    util.Decal("Blood", point, point + kvec * 20, self)
 
     --debugoverlay.Line(point, point + kvec * 300, 10, Color(180,255,0))
     --debugoverlay.Box(point, Vector(-2,-2,-2), Vector(2,2,2), 10, Color(100,0,0))
@@ -429,6 +432,35 @@ end
 function ENT:Start_Walk()
 
     self.think = self.Start_Walk_Go
+    self:Start()
+
+end
+
+function ENT:Start_Fly_Go()
+
+    if not move_walk(self, 0, 0) then
+        print(self:GetClass() .. " stuck in solid at " .. tostring(self:GetPos()))
+    end
+
+    if self.yaw_speed == 0 then
+        self.yaw_speed = 10
+    end
+
+    if self.viewheight == 0 then
+        self.viewheight = 25
+    end
+
+    if bit.band(self:GetSpawnFlags(), 2) ~= 0 then
+        self:Start_Triggered()
+    else
+        self:Start_Go()
+    end
+
+end
+
+function ENT:Start_Fly()
+
+    self.think = self.Start_Fly_Go
     self:Start()
 
 end

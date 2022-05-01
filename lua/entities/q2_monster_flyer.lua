@@ -8,26 +8,229 @@ ENT.Base = "q2_base_monster"
 ENT.PrintName = "Flyer"
 ENT.Model = "models/monsters/flyer/tris.md2"
 ENT.StartHealth = 50
-ENT.GibHealth = 0
+ENT.GibHealth = -10
 ENT.CanFly = true
 
 ENT.Sound_Idle = Sound("quake2/flyer/flyidle1.wav")
 ENT.Sound_Death = Sound("quake2/flyer/flydeth1.wav")
-ENT.Sound_Pain = {
-    Sound("quake2/flyer/flypain1.wav"),
-    Sound("quake2/flyer/flypain2.wav"),
-}
+ENT.Sound_Pain1 = Sound("quake2/flyer/flypain1.wav")
+ENT.Sound_Pain2 = Sound("quake2/flyer/flypain2.wav")
 ENT.Sound_Attack = Sound("quake2/flyer/flyatck3.wav")
 ENT.Sound_Sight = Sound("quake2/flyer/flysght1.wav")
 
 ENT.Sound_Melee_Deploy = Sound("quake2/flyer/flyatck1.wav")
 ENT.Sound_Melee_Swing = Sound("quake2/flyer/flyatck2.wav")
 
+local ACTION_nothing = 0
+local ACTION_attack1 = 1
+local ACTION_attack2 = 2
+local ACTION_run = 3
+local ACTION_walk = 4
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
     self:InitBox( Vector(-16,-16,-24), Vector(16,16,32), MOVETYPE_FLY )
+
+    if SERVER then
+		self.info.stand = self.Stand
+		self.info.walk = self.Walk
+        self.info.run = self.Run
+		self.info.attack = self.Attack
+        self.info.melee = self.Melee
+		self.info.sight = self.Sight
+        self.info.idle = self.Idle
+        self.flyer_next_move = 0
+        self.info.stand(self)
+		self:Start_Fly()
+	end
+
+end
+
+function ENT:Idle()
+
+    self:DoSound( self.Sound_Idle )
+
+end
+
+function ENT:Sight()
+
+    self:DoSound( self.Sound_Sight )
+
+end
+
+function ENT:Stand()
+
+    self.info.current_move = self.Flyer_Move_Stand
+    --print("STANDING NOW")
+
+end
+
+function ENT:Walk()
+
+    self.info.current_move = self.Flyer_Move_Walk
+
+end
+
+function ENT:Run()
+
+    if self:HasFlagAI( AI_STAND_GROUND ) then
+        self.info.current_move = self.Flyer_Move_Stand
+    else
+        self.info.current_move = self.Flyer_Move_Run
+    end
+
+end
+
+function ENT:Attack()
+
+    self.info.current_move = self.Flyer_Move_Attack2
+
+end
+
+function ENT:Melee()
+
+    self.info.current_move = self.Flyer_Move_Start_Melee
+
+end
+
+function ENT:PopBlades()
+
+    self:DoSound( self.Sound_Melee_Deploy )
+
+end
+
+function ENT:CheckMelee()
+
+    if ai_range(self, self.enemy) == RANGE_MELEE then
+
+        if math.random() <= 0.8 then
+            self.info.current_move = self.Flyer_Move_Loop_Melee
+        else
+            self.info.current_move = self.Flyer_Move_End_Melee
+        end
+
+    else
+        self.info.current_move = self.Flyer_Move_End_Melee
+    end
+
+end
+
+function ENT:CheckNextMove()
+
+    -- not used, but maybe try it out later
+
+    local nextmove = self.flyer_next_move
+    if nextmove == ACTION_attack1 then
+        self.info.current_move = self.Flyer_Move_Start_Melee
+    elseif nextmove == ACTION_attack2 then
+        self.info.current_move = self.Flyer_Move_Attack2
+    elseif nextmove == ACTION_run then
+        self.info.current_move = self.Flyer_Move_Run
+    end
+
+end
+
+function ENT:Shoot( barrel )
+
+    if not IsValid(self.enemy) then return end
+
+    local flash_number = MZ2_FLYER_BLASTER_1 + (barrel - 1)
+    local effect = 0
+    local frame = self:GetFrame()
+
+    if frame == self.Frames.attak204 or 
+    frame == self.Frames.attak207 or
+    frame == self.Frames.attak210 then
+
+        effect = EF_HYPERBLASTER
+
+    end
+
+    local start, forward = self:MuzzlePos( flash_number )
+    local endpos = self.enemy:GetPos()
+    endpos.z = endpos.z + self.enemy.viewheight
+
+    local dir = (endpos - start)
+    dir:Normalize()
+
+    self:DoSound( self.Sound_Attack )
+
+    self:FireBlaster(start, dir, 1, 1000, flash_number, effect)
+
+end
+
+function ENT:Slash( side )
+
+    -- 1 = left
+    -- 2 = right
+
+    local mins, maxs = self:GetCollisionBounds()
+    local aim
+    if side == 1 then
+
+        aim = Vector(MELEE_DISTANCE, mins.x, 0)
+
+    elseif side == 2 then
+
+        aim = Vector(MELEE_DISTANCE, maxs.x, 0)
+
+    end
+
+    self:FireHit(aim, 5, 0)
+    self:DoSound(self.Sound_Melee_Swing)
+
+end
+
+function ENT:LoopMelee()
+
+    self.info.current_move = self.Flyer_Move_Loop_Melee
+
+end
+
+function ENT:Pain(other, dmg) 
+
+    if level.time < self.pain_debounce_time then
+        return
+    end
+
+    self.pain_debounce_time = level.time + 3
+
+    if self:Skill() == SKILL_HARDPLUS then return end
+
+    local n = math.random(3)
+    if n == 1 then 
+        self:DoSound(self.Sound_Pain1)
+        self.info.current_move = self.Flyer_Move_Pain1
+    elseif n == 2 then
+        self:DoSound(self.Sound_Pain2)
+        self.info.current_move = self.Flyer_Move_Pain2
+    else
+        self:DoSound(self.Sound_Pain1)
+        self.info.current_move = self.Flyer_Move_Pain3
+    end
+
+end
+
+function ENT:Die(other, dmg) 
+
+    self:DoSound( self.Sound_Death )
+    self.nextthink = level.time + 2
+    self.think = self.Explode
+
+end
+
+function ENT:Explode()
+
+    local explode = ents.Create("env_explosion")
+    explode:SetOwner(self)
+    explode:SetPos(self:GetPos())
+    explode:Spawn()
+    explode:SetKeyValue("iMagnitude", 0)
+    explode:Fire("Explode")
+
+    self:Remove()
 
 end
 
@@ -184,3 +387,414 @@ ENT.Frames = {
     pain303 = 149,
     pain304 = 150,
 }
+
+ENT.Flyer_Frames_Stand = mframes{
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil}
+};
+
+ENT.Flyer_Move_Stand = movedata{
+	ENT.Frames.stand01,
+   	ENT.Frames.stand45,
+   	ENT.Flyer_Frames_Stand,
+   	nil
+};
+
+ENT.Flyer_Frames_Walk = mframes{
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 5, nil}
+};
+
+ENT.Flyer_Move_Walk = movedata{
+	ENT.Frames.stand01,
+   	ENT.Frames.stand45,
+   	ENT.Flyer_Frames_Walk,
+   	nil
+};
+
+ENT.Flyer_Frames_Run = mframes{
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil},
+	{ai_run, 10, nil}
+};
+
+ENT.Flyer_Move_Run = movedata{
+	ENT.Frames.stand01,
+   	ENT.Frames.stand45,
+   	ENT.Flyer_Frames_Run,
+   	nil
+};
+
+ENT.Flyer_Frames_Start = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, ENT.CheckNextMove}
+};
+
+ENT.Flyer_Move_Start = movedata{
+	ENT.Frames.start01,
+   	ENT.Frames.start06,
+   	ENT.Flyer_Frames_Start,
+   	nil
+};
+
+ENT.Flyer_Frames_Stop = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, ENT.CheckNextMove}
+};
+
+ENT.Flyer_Move_Stop = movedata{
+	ENT.Frames.stop01,
+   	ENT.Frames.stop07,
+   	ENT.Flyer_Frames_Stop,
+   	nil
+};
+
+ENT.Flyer_Frames_RollRight = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_RollRight = movedata{
+	ENT.Frames.rollr01,
+   	ENT.Frames.rollr09,
+   	ENT.Flyer_Frames_RollRight,
+   	nil
+};
+
+ENT.Flyer_Frames_RollLeft = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_RollLeft = movedata{
+	ENT.Frames.rollf01,
+   	ENT.Frames.rollf09,
+   	ENT.Flyer_Frames_RollLeft,
+   	nil
+};
+
+ENT.Flyer_Frames_Pain3 = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_Pain3 = movedata{
+	ENT.Frames.pain301,
+   	ENT.Frames.pain304,
+   	ENT.Flyer_Frames_Pain3,
+   	ENT.Run,
+};
+
+ENT.Flyer_Frames_Pain2 = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_Pain2 = movedata{
+	ENT.Frames.pain201,
+   	ENT.Frames.pain204,
+   	ENT.Flyer_Frames_Pain2,
+   	ENT.Run,
+};
+
+ENT.Flyer_Frames_Pain1 = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_Pain1 = movedata{
+	ENT.Frames.pain101,
+   	ENT.Frames.pain109,
+   	ENT.Flyer_Frames_Pain1,
+   	ENT.Run,
+};
+
+ENT.Flyer_Frames_Defense = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}, -- Hold this frame
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_Defense = movedata{
+	ENT.Frames.defens01,
+   	ENT.Frames.defens06,
+   	ENT.Flyer_Frames_Defense,
+   	nil,
+};
+
+ENT.Flyer_Frames_BankRight = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_BankRight = movedata{
+	ENT.Frames.bankr01,
+   	ENT.Frames.bankr07,
+   	ENT.Flyer_Frames_BankRight,
+   	nil,
+};
+
+ENT.Flyer_Frames_BankLeft = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Flyer_Move_BankLeft = movedata{
+	ENT.Frames.bankl01,
+   	ENT.Frames.bankl07,
+   	ENT.Flyer_Frames_BankLeft,
+   	nil,
+};
+
+ENT.Flyer_Frames_Attack2 = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
+	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
+	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
+	{ai_charge, -10, ENT.Shoot, 1}, -- left gun
+	{ai_charge, -10, ENT.Shoot, 2}, -- right gun
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+};
+
+ENT.Flyer_Move_Attack2 = movedata{
+	ENT.Frames.attak201,
+   	ENT.Frames.attak217,
+   	ENT.Flyer_Frames_Attack2,
+   	ENT.Run,
+};
+
+ENT.Flyer_Frames_Start_Melee = mframes{
+	{ai_charge, 0, ENT.PopBlades},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+};
+
+ENT.Flyer_Move_Start_Melee = movedata{
+	ENT.Frames.attak101,
+   	ENT.Frames.attak106,
+   	ENT.Flyer_Frames_Start_Melee,
+   	ENT.LoopMelee,
+};
+
+ENT.Flyer_Frames_End_Melee = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+};
+
+ENT.Flyer_Move_End_Melee = movedata{
+	ENT.Frames.attak119,
+   	ENT.Frames.attak121,
+   	ENT.Flyer_Frames_End_Melee,
+   	ENT.Run,
+};
+
+ENT.Flyer_Frames_Loop_Melee = mframes{
+	{ai_charge, 0, nil}, -- Loop Start
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Slash, 1}, -- Left Wing Strike
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.Slash, 2}, /* Right Wing Strike */
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil} -- Loop Ends
+};
+
+ENT.Flyer_Move_Loop_Melee = movedata{
+	ENT.Frames.attak107,
+   	ENT.Frames.attak118,
+   	ENT.Flyer_Frames_Loop_Melee,
+   	ENT.CheckMelee,
+};
