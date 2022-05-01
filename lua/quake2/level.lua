@@ -17,6 +17,7 @@ if SERVER then
         sound2_entity = nil,
         time = 0,
         loop_safe = 0,
+        frametime = FRAMETIME,
     }
 
     hook.Add("InitPostEntity", "q2_level_init", function()
@@ -53,7 +54,7 @@ if SERVER then
         end
     end
 
-    local function level_run_think(ent)
+    function level_run_think(ent)
 
         local thinktime = ent.nextthink or 0
 
@@ -69,14 +70,19 @@ if SERVER then
 
     local function level_run_entity(ent)
         --if ent.is_monster then return end
+
         level_run_think(ent)
+
+        if ent.movetype == MOVETYPE_BOUNCE then
+            phys_toss(ent)
+        end
     end
 
     function level_run_frame()
 
         for _,v in ipairs(player.GetAll()) do
             v.velocity = v:GetVelocity()
-            v.viewheight = 24
+            v.viewheight = 48
             v.takedamage = true
         end
 
@@ -128,6 +134,8 @@ else
             if not v.IsQuake2 then continue end
             v:BeginFrame()
         end
+
+        --print("Receive Sync: " .. level.sync_time)
     end)
 
 end

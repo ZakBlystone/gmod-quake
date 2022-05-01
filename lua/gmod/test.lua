@@ -3,9 +3,13 @@ module("gmod", package.seeall)
 if SERVER then
 
     util.AddNetworkString("__mapswitch")
-    net.Receive("__mapswitch", function()
+    net.Receive("__mapswitch", function(len, ply)
         local map = net.ReadString()
-        RunConsoleCommand("changelevel", map)
+        if not ply:IsAdmin() then
+            print(tostring(ply) .. " has finished converting map: " .. map)
+            return
+        end
+        --RunConsoleCommand("changelevel", map)
     end)
 
 else
@@ -22,11 +26,11 @@ else
             local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
             if src_map then print("bsp loaded") else print("bsp not found") return end
 
-            gmod.Transcode_Quake2( src_map, "map_generation.dat" )
+            gmod.Transcode_Quake2( src_map, "map_generation_" .. qmap .. ".dat" )
 
             if mount then
                 gmod.GMA_Write(qmap, {
-                    ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation.dat")
+                    ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation_" .. qmap .. ".dat")
                 })
                 gmod.GMA_Mount(qmap)
 
@@ -276,6 +280,8 @@ for _,v in ipairs(listing) do
 end]]
 
 --if true then return end
+
+file.CreateDir("quake2_tex")
 
 if not PICS_CONVERTED then
 

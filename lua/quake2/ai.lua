@@ -30,10 +30,16 @@ function ai_set_sight_client()
         return
     end
 
+    local players = player.GetAll()
+    local ply = players[math.random(1,#players)]
+
+    if not IsValid(ply) then return end
+
+    if test(ply) then return end
     -- TODO: Solve this for multiple clients
-    for k, v in ipairs(player.GetAll()) do
-        if test(v) then return end
-    end
+    --[[for k, v in ipairs(player.GetAll()) do
+        if test(ply) then return end
+    end]]
 
 end
 
@@ -698,7 +704,7 @@ function ai_run(self, dist)
         return
     end
 
-    print("KEEP GOING")
+    --print("KEEP GOING")
 
     if enemy_vis then
         move_to_goal(self, dist)

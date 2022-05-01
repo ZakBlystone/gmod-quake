@@ -222,7 +222,7 @@ SPLASH_BLOOD = 6
 
 function ENT:Skill()
 
-    return SKILL_HARDPLUS
+    return SKILL_HARD
 
 end
 
@@ -231,6 +231,7 @@ function ENT:SetupDataTables()
 	self:NetworkVar( "Int", 0, "Frame" )
     self:NetworkVar( "Int", 1, "Event" )
     self:NetworkVar( "Int", 2, "FX" )
+    self:NetworkVar( "Vector", 0, "Position" )
 
 end
 
@@ -274,7 +275,7 @@ function ENT:DoSound( snd, chan )
         snd = snd[math.random(1, #snd)]
     end
 
-    self:EmitSound(snd, 100, 100, 1, chan or CHAN_VOICE)
+    self:EmitSound(snd, 75, 100, 1, chan or CHAN_VOICE)
 
 end
 
@@ -292,6 +293,8 @@ end
 
 function ENT:QPostThink()
 
+    if SERVER then self:SetPosition( self:GetPos() ) end
+
 end
 
 function ENT:FrameInterp()
@@ -306,8 +309,11 @@ end
 -- A new network frame as come in
 function ENT:BeginFrame()
 
+    --print(self:GetClass() .. " SYNC: " .. (self:GetPos() - LocalPlayer():GetPos()):Length()  )
+    --PrintTable( self:GetNetworkVars() )
+
     self.old_pos = self.new_pos
-    self.new_pos = self:GetPos()
+    self.new_pos = self:GetPosition()
 
     self.old_frame = self.new_frame
     self.new_frame = self:GetFrame()
@@ -322,8 +328,8 @@ function ENT:InitFields()
 
     self.frame_interp_time = 0
     self.pos_interp_time = 0
-    self.old_pos = self:GetPos()
-    self.new_pos = self:GetPos()
+    self.old_pos = self:GetPosition()
+    self.new_pos = self:GetPosition()
     self.old_frame = 0
     self.new_frame = 0
     self.yaw_speed = 0
@@ -333,9 +339,13 @@ function ENT:InitFields()
     self.viewheight = 0
     self.deadflag = 0
     self.velocity = Vector(0,0,0)
+    self.avelocity = Vector(0,0,0)
     self.takedamage = DAMAGE_YES
     self.movetype = MOVETYPE_NONE
     self.nextthink = 0
+    self.gravity = 1
+    self.clipmask = 0
+    self.groundentity = nil
 
 end
 

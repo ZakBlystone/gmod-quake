@@ -21,9 +21,13 @@ function ENT:InitBox(mins, maxs, movetype)
 
     self.movetype = movetype
 
-    self:SetSolid(SOLID_BBOX)
-    self:SetMoveType(MOVETYPE_NONE)
-    self:SetCollisionBounds(mins * self.Scale, maxs * self.Scale)
+    if SERVER then
+
+        self:SetSolid(SOLID_BBOX)
+        self:SetMoveType(MOVETYPE_NONE)
+        self:SetCollisionBounds(mins * self.Scale, maxs * self.Scale)
+
+    end
 
 end
 
@@ -31,7 +35,7 @@ function ENT:CheckGround()
 
     if self.CanSwim or self.CanFly then return end
     if self.velocity.z > 100 then
-        self:SetGroundEntity(nil) return
+        self.groundentity = nil return
     end
 
 end
@@ -44,6 +48,7 @@ function ENT:Initialize()
 
 	if CLIENT then
         self.md2 = quake2.MD2_Load(self.Model)
+        self:SetModelScale(0.001)
     end
 	self:SetModel( "models/quake2/hitbox_monster.mdl" )
 

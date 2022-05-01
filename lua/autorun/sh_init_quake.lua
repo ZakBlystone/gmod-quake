@@ -44,6 +44,7 @@ Load("gmod/map_tester.lua")
 
 Load("quake2/ai.lua")
 Load("quake2/level.lua")
+Load("quake2/phys.lua")
 Load("quake2/move.lua")
 Load("quake2/pak.lua")
 Load("quake2/pcx.lua")

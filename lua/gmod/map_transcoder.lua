@@ -3,6 +3,8 @@ module("gmod", package.seeall)
 QUAKE2_SCALE = 1.1 --1.1
 QUAKE2_TEX_SCALE = 1 / QUAKE2_SCALE
 
+file.CreateDir("compile_temp")
+
 local KNOWN = {}
 local structs = {
 	[LUMP_ENTITIES] = KNOWN,

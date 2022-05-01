@@ -217,7 +217,7 @@ function move_step(ent, move, relink)
     if trace.fraction == 1 then
         if ent:IsFlagSet(FL_PARTIALGROUND) then -- might need to set this
             ent:SetPos( ent:GetPos() + move )
-            ent:SetGroundEntity(nil)
+            ent.groundentity = nil
             return true
         else
             return false -- walked off an edge
@@ -236,7 +236,7 @@ function move_step(ent, move, relink)
         ent:RemoveFlags(FL_PARTIALGROUND)
     end
 
-    ent:SetGroundEntity( trace.ent )
+    ent.groundentity = trace.ent
 
     return true
 

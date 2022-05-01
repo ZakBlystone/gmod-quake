@@ -28,6 +28,271 @@ function ENT:Initialize()
 
     self:InitBox( Vector(-16,-16,-24), Vector(16,16,32), MOVETYPE_STEP )
 
+    if SERVER then
+		self.info.stand = self.Stand
+		self.info.walk = self.Walk
+		self.info.dodge = self.Dodge
+		self.info.attack = self.Attack
+		self.info.sight = self.Sight
+		self.info.run = self.Run
+        self.info.search = self.Search
+
+		self.info.stand(self)
+		self:Start_Walk()
+	end
+
+end
+
+function ENT:IdleSound()
+
+    self:DoSound(self.Sound_Idle)
+
+end
+
+function ENT:Fidget()
+
+    if not IsValid(self.enemy) then return end
+    if self:HasFlagAI( AI_STAND_GROUND ) then return end
+    if math.random() <= 0.05 then
+        self.info.current_move = self.Gunner_Move_Fidget
+    end
+
+end
+
+function ENT:Stand()
+
+    self.info.current_move = self.Gunner_Move_Stand
+
+end
+
+function ENT:Walk()
+
+    self.info.current_move = self.Gunner_Move_Walk
+
+end
+
+function ENT:Dodge()
+
+    if not IsValid(attacker) then return end
+
+	local r = math.random()
+	if r > 0.25 then return end
+
+	if not IsValid(self.enemy) then
+		self.enemy = attacker
+		ai_found_target(self)
+	end
+
+    self.info.current_move = self.Gunner_Move_Duck
+
+end
+
+function ENT:Attack()
+
+    --[[if true then
+        self.info.current_move = self.Gunner_Move_Attack_Grenade
+        return
+    end]]
+
+    if ai_range(self, self.enemy) == RANGE_MELEE then
+
+        self.info.current_move = self.Gunner_Move_Attack_Chain
+    
+    else
+
+        if math.random() <= 0.5 then
+            self.info.current_Move = self.Gunner_Move_Attack_Grenade
+        else
+            self.info.current_move = self.Gunner_Move_Attack_Chain
+        end
+
+    end
+
+end
+
+function ENT:Sight()
+
+    self:DoSound(self.Sound_Sight)
+
+end
+
+function ENT:Run()
+
+    if self:HasFlagAI( AI_STAND_GROUND ) then
+
+        self.info.current_move = self.Gunner_Move_Stand
+
+    else
+
+        self.info.current_move = self.Gunner_Move_Run
+
+    end
+
+end
+
+function ENT:Search()
+
+    self:DoSound(self.Sound_Search)
+
+end
+
+function ENT:Cock()
+
+    self:DoSound(self.Sound_Cock)
+
+end
+
+function ENT:Shoot()
+
+    local flash_number = MZ2_GUNNER_MACHINEGUN_1 + (self:GetFrame() - self.Frames.attak216)
+    local start = self:MuzzlePos(flash_number)
+    forward = self:GetAngles():Forward()
+
+    if IsValid(self.enemy) then
+
+        local target = self.enemy:GetPos()
+        target = target + self.enemy.velocity * -0.2
+        target.z = target.z + self.enemy.viewheight
+
+        forward = (target - start):GetNormalized()
+
+    end
+
+    self:DoSound( self.Sound_Attack )
+    self:FireBullet(start, forward, 3, 4, 300, 500, flash_number)
+
+end
+
+function ENT:ShootGrenade()
+
+    self:DoSound( self.Sound_Attack2 )
+
+    local frame = self:GetFrame()
+    local flash_number = 0
+    if frame == self.Frames.attak105 then
+        flash_number = MZ2_GUNNER_GRENADE_1
+    elseif frame == self.Frames.attak108 then
+        flash_number = MZ2_GUNNER_GRENADE_2
+    elseif frame == self.Frames.attak111 then
+        flash_number = MZ2_GUNNER_GRENADE_3
+    else
+        flash_number = MZ2_GUNNER_GRENADE_4
+    end
+
+    local start, forward = self:MuzzlePos(flash_number)
+    self:FireGrenade( start, forward, 50, 600, flash_number )
+
+end
+
+function ENT:ShootChain()
+
+    self.info.current_move = self.Gunner_Move_Fire_Chain
+
+end
+
+function ENT:RefireChain()
+
+    if IsValid(self.enemy) and self.enemy:Health() > 0 then
+
+        if ai_visible(self, self.enemy) then
+
+            if math.random() <= 0.5 then
+                self.info.current_move = self.Gunner_Move_Fire_Chain
+                return
+            end
+
+        end
+
+    end
+
+    self.info.current_move = self.Gunner_Move_EndFire_Chain
+
+end
+
+function ENT:Pain(other, dmg) 
+
+    if level.time < self.pain_debounce_time then
+        return
+    end
+
+    self.pain_debounce_time = level.time + 3
+
+    self:DoSound(self.Sound_Pain)
+
+    if self:Skill() == SKILL_HARDPLUS then return end
+
+    local damage = dmg:GetDamage()
+    if damage <= 10 then
+        self.info.current_move = self.Gunner_Move_Pain3
+    elseif damage <= 25 then
+        self.info.current_move = self.Gunner_Move_Pain2
+    else
+        self.info.current_move = self.Gunner_Move_Pain1
+    end
+
+end
+
+function ENT:Die(other, dmg) 
+
+	if self:Health() <= self.GibHealth then
+		self:DoSound( self.Sound_Gib )
+
+		-- throw gibs here
+		return
+	end
+
+    if self.deadflag == DEAD_DEAD then return end
+
+    self.deadflag = DEAD_DEAD
+	self.takedamage = DAMAGE_YES
+
+    self:DoSound( self.Sound_Death )
+    self.info.current_move = self.Gunner_Move_Death
+
+end
+
+function ENT:Dead()
+
+    self.movetype = MOVETYPE_TOSS
+    self.dead_monster = true
+    self:FlyCheck()
+
+end
+
+function ENT:DuckDown()
+
+	if self:HasFlagAI(AI_DUCKED) then return end
+
+	self:SetFlagAI(AI_DUCKED)
+
+    if self:Skill() >= SKILL_HARD then
+
+        if math.random() > 0.5 then self:ShootGrenade() end
+
+    end
+
+	-- TODO: modify hitbox max z - 32
+	self.takedamage = DAMAGE_YES
+	self.info.pause_time = level.time + 1
+
+end
+
+function ENT:DuckHold()
+
+	if level.time >= self.info.pause_time then
+        self:ClearFlagAI( AI_HOLD_FRAME )
+	else
+        self:SetFlagAI( AI_HOLD_FRAME )
+	end
+
+end
+
+function ENT:DuckUp()
+
+    self:ClearFlagAI( AI_DUCKED )
+	-- TODO: modify hitbox max z + 32
+	self.takedamage = DAMAGE_AIM
+
 end
 
 ENT.Frames = {
@@ -241,3 +506,348 @@ ENT.Frames = {
     duck07 = 207,
     duck08 = 208,
 }
+
+ENT.Gunner_Frames_Fidget = mframes{
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, ENT.IdleSound},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil}
+};
+
+ENT.Gunner_Move_Fidget = movedata{
+	ENT.Frames.stand31,
+    ENT.Frames.stand70,
+	ENT.Gunner_Frames_Fidget,
+   	ENT.Stand,
+};
+
+ENT.Gunner_Frames_Stand = mframes{
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, ENT.Fidget},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, ENT.Fidget},
+
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, nil},
+	{ai_stand, 0, ENT.Fidget}
+};
+
+ENT.Gunner_Move_Stand = movedata{
+	ENT.Frames.stand01,
+    ENT.Frames.stand30,
+	ENT.Gunner_Frames_Stand,
+   	nil,
+};
+
+ENT.Gunner_Frames_Walk = mframes{
+	{ai_walk, 0, nil},
+	{ai_walk, 3, nil},
+	{ai_walk, 4, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 7, nil},
+	{ai_walk, 2, nil},
+	{ai_walk, 6, nil},
+	{ai_walk, 4, nil},
+	{ai_walk, 2, nil},
+	{ai_walk, 7, nil},
+	{ai_walk, 5, nil},
+	{ai_walk, 7, nil},
+	{ai_walk, 4, nil}
+};
+
+ENT.Gunner_Move_Walk = movedata{
+	ENT.Frames.walk07,
+    ENT.Frames.walk19,
+	ENT.Gunner_Frames_Walk,
+   	nil,
+};
+
+ENT.Gunner_Frames_Run = mframes{
+	{ai_run, 26, nil},
+	{ai_run, 9, nil},
+	{ai_run, 9, nil},
+	{ai_run, 9, nil},
+	{ai_run, 15, nil},
+	{ai_run, 10, nil},
+	{ai_run, 13, nil},
+	{ai_run, 6, nil}
+};
+
+ENT.Gunner_Move_Run = movedata{
+	ENT.Frames.run01,
+    ENT.Frames.run08,
+	ENT.Gunner_Frames_Run,
+   	nil,
+};
+
+ENT.Gunner_Frames_RunAndShoot = mframes{
+	{ai_run, 32, nil},
+	{ai_run, 15, nil},
+	{ai_run, 10, nil},
+	{ai_run, 18, nil},
+	{ai_run, 8, nil},
+	{ai_run, 20, nil}
+};
+
+ENT.Gunner_Move_RunAndShoot = movedata{
+	ENT.Frames.runs01,
+    ENT.Frames.runs06,
+	ENT.Gunner_Frames_RunAndShoot,
+   	nil,
+};
+
+ENT.Gunner_Frames_Pain3 = mframes{
+	{ai_move, -3, nil},
+	{ai_move, 1, nil},
+	{ai_move, 1, nil},
+	{ai_move, 0, nil},
+	{ai_move, 1, nil}
+};
+
+ENT.Gunner_Move_Pain3 = movedata{
+	ENT.Frames.pain301,
+    ENT.Frames.pain305,
+	ENT.Gunner_Frames_Pain3,
+   	ENT.Run,
+};
+
+ENT.Gunner_Frames_Pain2 = mframes{
+	{ai_move, -2, nil},
+	{ai_move, 11, nil},
+	{ai_move, 6, nil},
+	{ai_move, 2, nil},
+	{ai_move, -1, nil},
+	{ai_move, -7, nil},
+	{ai_move, -2, nil},
+	{ai_move, -7, nil}
+};
+
+ENT.Gunner_Move_Pain2 = movedata{
+	ENT.Frames.pain201,
+    ENT.Frames.pain208,
+	ENT.Gunner_Frames_Pain2,
+   	ENT.Run,
+};
+
+ENT.Gunner_Frames_Pain1 = mframes{
+	{ai_move, 2, nil},
+	{ai_move, 0, nil},
+	{ai_move, -5, nil},
+	{ai_move, 3, nil},
+	{ai_move, -1, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 1, nil},
+	{ai_move, 1, nil},
+	{ai_move, 2, nil},
+	{ai_move, 1, nil},
+	{ai_move, 0, nil},
+	{ai_move, -2, nil},
+	{ai_move, -2, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Gunner_Move_Pain1 = movedata{
+	ENT.Frames.pain101,
+    ENT.Frames.pain118,
+	ENT.Gunner_Frames_Pain1,
+   	ENT.Run,
+};
+
+ENT.Gunner_Frames_Death = mframes{
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, -7, nil},
+	{ai_move, -3, nil},
+	{ai_move, -5, nil},
+	{ai_move, 8, nil},
+	{ai_move, 6, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil},
+	{ai_move, 0, nil}
+};
+
+ENT.Gunner_Move_Death = movedata{
+	ENT.Frames.death01,
+    ENT.Frames.death11,
+	ENT.Gunner_Frames_Death,
+   	ENT.Dead,
+};
+
+ENT.Gunner_Frames_Duck = mframes{
+	{ai_move, 1, ENT.DuckDown},
+	{ai_move, 1, nil},
+	{ai_move, 1, ENT.DuckHold},
+	{ai_move, 0, nil},
+	{ai_move, -1, nil},
+	{ai_move, -1, nil},
+	{ai_move, 0, ENT.DuckUp},
+	{ai_move, -1, nil}
+};
+
+ENT.Gunner_Move_Duck = movedata{
+	ENT.Frames.duck01,
+    ENT.Frames.duck08,
+	ENT.Gunner_Frames_Duck,
+   	ENT.Run,
+};
+
+ENT.Gunner_Frames_Attack_Chain = mframes{
+	{ai_charge, 0, ENT.Cock},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+};
+
+ENT.Gunner_Move_Attack_Chain = movedata{
+	ENT.Frames.attak209,
+    ENT.Frames.attak215,
+	ENT.Gunner_Frames_Attack_Chain,
+   	ENT.ShootChain,
+};
+
+ENT.Gunner_Frames_Fire_Chain = mframes{
+	{ai_charge, 0, ENT.Shoot},
+	{ai_charge, 0, ENT.Shoot},
+	{ai_charge, 0, ENT.Shoot},
+	{ai_charge, 0, ENT.Shoot},
+	{ai_charge, 0, ENT.Shoot},
+	{ai_charge, 0, ENT.Shoot},
+	{ai_charge, 0, ENT.Shoot},
+	{ai_charge, 0, ENT.Shoot}
+};
+
+ENT.Gunner_Move_Fire_Chain = movedata{
+	ENT.Frames.attak216,
+    ENT.Frames.attak223,
+	ENT.Gunner_Frames_Fire_Chain,
+   	ENT.RefireChain,
+};
+
+ENT.Gunner_Frames_EndFire_Chain = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+};
+
+ENT.Gunner_Move_EndFire_Chain = movedata{
+	ENT.Frames.attak224,
+    ENT.Frames.attak230,
+	ENT.Gunner_Frames_EndFire_Chain,
+   	ENT.Run,
+};
+
+ENT.Gunner_Frames_Attack_Grenade = mframes{
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.ShootGrenade},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.ShootGrenade},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.ShootGrenade},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, ENT.ShootGrenade},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil},
+	{ai_charge, 0, nil}
+};
+
+ENT.Gunner_Move_Attack_Grenade = movedata{
+	ENT.Frames.attak101,
+    ENT.Frames.attak121,
+	ENT.Gunner_Frames_Attack_Grenade,
+   	ENT.Run,
+};

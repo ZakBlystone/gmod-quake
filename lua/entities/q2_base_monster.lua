@@ -112,10 +112,10 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
 
     --print("DAMAGE: " .. tostring(damage))
 
-    debugoverlay.Line(start, start+dir*1000, 0.5, Color(100,255,100))
+    debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
 
     self:SimpleFlash( flashtype )
-    --if true then return end
+    if true then return end
 
     self:FireBullets({
         Src = start,
@@ -133,7 +133,7 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
 
     start = start + Vector(0,0,6)
     self:SimpleFlash( flashtype )
-    --if true then return end
+    if true then return end
 
     self:FireBullets({
         Src = start,
@@ -151,7 +151,7 @@ end
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
     self:SimpleFlash( flashtype )
-    --if true then return end
+    if true then return end
 
     self:FireBullets({
         Src = start,
@@ -166,6 +166,15 @@ function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 end
 
 function ENT:FireGrenade( start, dir, damage, speed, flashtype )
+
+    local ent = ents.Create("q2_grenade")
+    ent:SetOwner(self)
+    ent.delay = 2.5
+    ent.speed = speed
+    ent.aimdir = dir
+    ent:SetPos(start)
+    ent:Spawn()
+
 
 end
 
@@ -232,7 +241,7 @@ function ENT:FireHit( aim, damage, kick )
     self.enemy.velocity = self.enemy.velocity + kvec * kick
 
     if self.enemy.velocity.z > 0 then
-        self.enemy:SetGroundEntity(nil)
+        self.enemy.groundentity = nil
     end
 
     local d = DamageInfo()
@@ -391,7 +400,7 @@ function ENT:Start_Walk_Go()
     local flags = self:GetSpawnFlags()
     if bit.band(flags, 2) == 0 and level.time < 2 then
         self:DropToFloor()
-        if IsValid(self:GetGroundEntity()) then
+        if IsValid(self.groundentity) then
             if not move_walk(self, 0, 0) then
                 print(self:GetClass() .. " stuck in solid")
             end
