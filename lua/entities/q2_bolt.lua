@@ -36,7 +36,6 @@ function ENT:Initialize()
         self:SetCollisionBounds(Vector(-1,-1,-1), Vector(1,1,1))
         self:DoSound( self.SoundFly )
 
-
     end
 
 end
@@ -111,5 +110,72 @@ function ENT:Touch(other, tr)
 end
 
 function ENT:Explode()
+
+end
+
+function ENT:OnRemove()
+
+    BaseClass.OnRemove(self)
+
+    if CLIENT then
+
+        if self.emitter ~= nil then
+
+            for i=1, 100 do
+                local part = self.emitter:Add( "effects/spark", self:GetPos() ) 
+                if part then
+                    part:SetDieTime( 0.25 )
+            
+                    part:SetStartAlpha( 255 )
+                    part:SetEndAlpha( 0 )
+                    part:SetColor( 255, 180, 0 )
+            
+                    part:SetStartSize( 4 )
+                    part:SetEndSize( 0 )
+                    part:SetRoll( math.random() * 360 )
+            
+                    part:SetGravity( Vector( 0, 0, -250 ) )
+                    part:SetVelocity( VectorRand() * 100 )
+                end
+            end
+
+            self.emitter:Finish() 
+
+        end
+
+    else
+
+        self:DoSound( Sound( "quake2/weapons/lashit.wav" ) )
+
+    end
+
+end
+
+function ENT:Think()
+
+    BaseClass.Think(self)
+
+    if CLIENT then
+
+        self.emitter = self.emitter or ParticleEmitter(self:GetPos())
+        self.emitter:SetPos( self:GetPos() )
+
+        local part = self.emitter:Add( "effects/spark", self:GetPos() ) 
+        if part then
+            part:SetDieTime( 0.5 )
+    
+            part:SetStartAlpha( 255 )
+            part:SetEndAlpha( 0 )
+            part:SetColor( 255, 180, 0 )
+    
+            part:SetStartSize( 2 )
+            part:SetEndSize( 0 )
+            part:SetRoll( math.random() * 360 )
+    
+            part:SetGravity( Vector( 0, 0, -150 ) )
+            part:SetVelocity( VectorRand() * 35 )
+        end
+
+    end
 
 end
