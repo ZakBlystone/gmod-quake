@@ -55,7 +55,7 @@ function ENT:Touch(other, tr)
 
         if self.velocity:Length() > 1 then
 
-        --if bit.band(self:GetSpawnFlags(), 1) ~= 0 then
+        --if bit.band(self.spawnflags, 1) ~= 0 then
             self:DoSound( self.SoundBounce )
         --else
             --self:DoSound( self.SoundBounce2 )

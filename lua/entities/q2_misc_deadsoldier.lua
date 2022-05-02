@@ -17,7 +17,7 @@ function ENT:Initialize()
     self:InitBox(Vector(-16,-16,0), Vector(16,16,16))
 
     if SERVER then
-        local flags = self:GetSpawnFlags()
+        local flags = self.spawnflags
         local frame = 0
         if bit.band(flags, 2) ~= 0 then frame = 1
         elseif bit.band(flags, 4) ~= 0 then frame = 2
@@ -25,6 +25,8 @@ function ENT:Initialize()
         elseif bit.band(flags, 16) ~= 0 then frame = 4
         elseif bit.band(flags, 32) ~= 0 then frame = 5
         end
+
+        print("MY FLAGS: " .. flags)
 
         self:SetFrame(frame)
     end

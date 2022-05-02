@@ -408,7 +408,7 @@ end
 
 function ENT:Start_Walk_Go()
 
-    local flags = self:GetSpawnFlags()
+    local flags = self.spawnflags
     if bit.band(flags, 2) == 0 and level.time < 2 then
         self:DropToFloor()
         if IsValid(self.groundentity) then
@@ -421,7 +421,7 @@ function ENT:Start_Walk_Go()
     if self.yaw_speed == 0 then self.yaw_speed = 20 end
     if self.viewheight == 0 then self.viewheight = 25 end
 
-    if bit.band(flags, 2) ~= 0 then
+    if bit.band(flags, 2) ~= 0 and false then -- do this later
         self:Start_Triggered()
     else
         self:Start_Go()
@@ -450,7 +450,7 @@ function ENT:Start_Fly_Go()
         self.viewheight = 25
     end
 
-    if bit.band(self:GetSpawnFlags(), 2) ~= 0 then
+    if bit.band(self.spawnflags, 2) ~= 0 and false then -- do this later
         self:Start_Triggered()
     else
         self:Start_Go()

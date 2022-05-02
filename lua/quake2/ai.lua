@@ -100,7 +100,7 @@ function ai_stand(self, dist)
 
     --print("IDLE CHECK")
 
-    local spawnflags = self:GetSpawnFlags()
+    local spawnflags = self.spawnflags
     if bit.band(spawnflags, 1) == 0 and level.time > self.info.idle_time and self.info.idle ~= nil then
         if self.info.idle_time ~= 0 then
             self.info.idle(self)
@@ -302,7 +302,7 @@ function ai_find_target(self)
     if bit.band(self.info.ai_flags, AI_COMBAT_POINT) ~= 0 then return false end
 
     local heard_it = false
-    local spawnflags = self:GetSpawnFlags()
+    local spawnflags = self.spawnflags
     local client = nil
 
     if level.sight_entity_framenum >= (level.framenum-1) and
@@ -348,7 +348,7 @@ function ai_find_target(self)
 
         if not ai_visible(self, client) then return false end
         if r == RANGE_NEAR then
-            if client.show_hostile and client.show_hostile < level.time 
+            if client.show_hostile ~= 0 and client.show_hostile < level.time 
             and not ai_infront(self, client) then
                 return false
             end

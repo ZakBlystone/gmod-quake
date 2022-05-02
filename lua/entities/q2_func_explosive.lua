@@ -12,7 +12,7 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    local sf = self:GetSpawnFlags()
+    local sf = self.spawnflags
     print("SPAWNFLAGS: " .. sf)
 
     self.takedamage = false

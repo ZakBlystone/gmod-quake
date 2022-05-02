@@ -334,6 +334,9 @@ end
 
 function ENT:InitFields()
 
+    if self.__fields_initialized ~= nil then return end
+    self.__fields_initialized = true
+
     self.frame_interp_time = 0
     self.pos_interp_time = 0
     self.old_pos = self:GetPosition()
@@ -354,12 +357,60 @@ function ENT:InitFields()
     self.gravity = 1
     self.clipmask = 0
     self.groundentity = nil
+    self.show_hostile = 0
+    self.powerarmor_time = 0
+    self.dmg = 0
+    self.radius_dmg = 0
+    self.dmg_radius = 0
+    self.sounds = 0
+    self.count = 0
+    self.noise_index = 0
+    self.noise_index2 = 0
+    self.volume = 0
+    self.attenuation = 0
+    self.wait = 0
+    self.delay = 0
+    self.random = 0
+    self.last_sound_time = 0
+    self.watertype = 0
+    self.waterlevel = 0
+    self.move_origin = Vector(0,0,0)
+    self.move_angles = Angle(0,0,0)
+    self.light_level = 0
+    self.style = 0
+    self.speed = 0
+    self.accel = 0
+    self.decel = 0
+    self.movedir = Vector(0,0,0)
+    self.pos1 = Vector(0,0,0)
+    self.pos2 = Vector(0,0,0)
+    self.mass = 0
+    self.air_finished = 0
+    self.touch_debounce_time = 0
+    self.pain_debounce_time = 0
+    self.damage_debounce_time = 0
+    self.fly_sound_debounce_time = 0
+    self.last_move_time = 0
+    self.spawnflags = 0
+    self.svflags = 0
+    self.timestamp = 0
+    self.angle = 0
 
 end
 
 function ENT:Initialize()
 
     self:InitFields()
+
+end
+
+function ENT:KeyValue( key, value )
+
+    --print( self:GetClass() .. ": " .. key .. " : " .. value)
+    local qkey = string.match(key, "^q2_(.*)")
+    if qkey then
+        field_parse(qkey, value, self)
+    end
 
 end
 
@@ -374,6 +425,14 @@ function ENT:DamageEffects(dmg)
     effectdata:SetOrigin( loc )
     effectdata:SetScale(6)
     util.Effect( "BloodImpact", effectdata )
+
+    if IsValid(dmg:GetAttacker()) and dmg:GetAttacker():IsPlayer() then
+        self.enemy = dmg:GetAttacker()
+
+        if self.info ~= nil and self.info.run ~= nil then
+            self.info.run(self)
+        end
+    end
 
 end
 
