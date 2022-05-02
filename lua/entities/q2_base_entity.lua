@@ -406,59 +406,59 @@ function ENT:InitFields()
     self.new_pos = self:GetPosition()
     self.old_frame = 0
     self.new_frame = 0
-    self.yaw_speed = 0
-    self.ideal_yaw = 0
+    self.yaw_speed = self.yaw_speed or 0
+    self.ideal_yaw = self.ideal_yaw or 0
     self.goalentity = nil
     self.movetarget = nil
-    self.viewheight = 0
-    self.deadflag = 0
-    self.velocity = Vector(0,0,0)
-    self.avelocity = Vector(0,0,0)
-    self.takedamage = DAMAGE_YES
-    self.movetype = MOVETYPE_NONE
-    self.nextthink = 0
-    self.gravity = 1
-    self.clipmask = 0
+    self.viewheight = self.viewheight or 0
+    self.deadflag = self.deadflag or 0
+    self.velocity = self.velocity or Vector(0,0,0)
+    self.avelocity = self.avelocity or Vector(0,0,0)
+    self.takedamage = self.takedamage or DAMAGE_YES
+    self.movetype = self.movetype or MOVETYPE_NONE
+    self.nextthink = self.nextthink or 0
+    self.gravity = self.gravity or 1
+    self.clipmask = self.clipmask or 0
     self.groundentity = nil
-    self.show_hostile = 0
-    self.powerarmor_time = 0
-    self.dmg = 0
-    self.radius_dmg = 0
-    self.dmg_radius = 0
-    self.sounds = 0
-    self.count = 0
-    self.noise_index = 0
-    self.noise_index2 = 0
-    self.volume = 0
-    self.attenuation = 0
-    self.wait = 0
-    self.delay = 0
-    self.random = 0
-    self.last_sound_time = 0
-    self.watertype = 0
-    self.waterlevel = 0
-    self.move_origin = Vector(0,0,0)
-    self.move_angles = Angle(0,0,0)
-    self.light_level = 0
-    self.style = 0
-    self.speed = 0
-    self.accel = 0
-    self.decel = 0
-    self.movedir = Vector(0,0,0)
-    self.pos1 = Vector(0,0,0)
-    self.pos2 = Vector(0,0,0)
-    self.mass = 0
-    self.air_finished = 0
-    self.touch_debounce_time = 0
-    self.pain_debounce_time = 0
-    self.damage_debounce_time = 0
-    self.fly_sound_debounce_time = 0
-    self.last_move_time = 0
-    self.spawnflags = 0
-    self.svflags = 0
-    self.flags = 0
-    self.timestamp = 0
-    self.angle = 0
+    self.show_hostile = self.show_hostile or 0
+    self.powerarmor_time = self.powerarmor_time or 0
+    self.dmg = self.dmg or 0
+    self.radius_dmg = self.radius_dmg or 0
+    self.dmg_radius = self.dmg_radius or 0
+    self.sounds = self.sounds or 0
+    self.count = self.count or 0
+    self.noise_index = self.noise_index or 0
+    self.noise_index2 = self.noise_index2 or 0
+    self.volume = self.volume or 0
+    self.attenuation = self.attenuation or 0
+    self.wait = self.wait or 0
+    self.delay = self.delay or 0
+    self.random = self.random or 0
+    self.last_sound_time = self.last_sound_time or 0
+    self.watertype = self.watertype or 0
+    self.waterlevel = self.waterlevel or 0
+    self.move_origin = self.move_origin or Vector(0,0,0)
+    self.move_angles = self.move_angles or Angle(0,0,0)
+    self.light_level = self.light_level or 0
+    self.style = self.style or 0
+    self.speed = self.speed or 0
+    self.accel = self.accel or 0
+    self.decel = self.decel or 0
+    self.movedir = self.movedir or Vector(0,0,0)
+    self.pos1 = self.pos1 or Vector(0,0,0)
+    self.pos2 = self.pos2 or Vector(0,0,0)
+    self.mass = self.mass or 0
+    self.air_finished = self.air_finished or 0
+    self.touch_debounce_time = self.touch_debounce_time or 0
+    self.pain_debounce_time = self.pain_debounce_time or 0
+    self.damage_debounce_time = self.damage_debounce_time or 0
+    self.fly_sound_debounce_time = self.fly_sound_debounce_time or 0
+    self.last_move_time = self.last_move_time or 0
+    self.spawnflags = self.spawnflags or 0
+    self.svflags = self.svflags or 0
+    self.flags = self.flags or 0
+    self.timestamp = self.timestamp or 0
+    self.angle = self.angle or 0
     self.teammaster = nil
     self.teamchain = nil
 
@@ -493,10 +493,14 @@ function ENT:DamageEffects(dmg)
     util.Effect( "BloodImpact", effectdata )
 
     if IsValid(dmg:GetAttacker()) and dmg:GetAttacker():IsPlayer() then
-        self.enemy = dmg:GetAttacker()
+        if not IsValid(self.enemy) then
+            self.enemy = dmg:GetAttacker()
 
-        if self.info ~= nil and self.info.run ~= nil then
-            self.info.run(self)
+            if self.deadflag == DEAD_NO then
+                if self.info ~= nil and self.info.run ~= nil then
+                    self.info.run(self)
+                end
+            end
         end
     end
 

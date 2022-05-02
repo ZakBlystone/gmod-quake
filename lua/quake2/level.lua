@@ -73,7 +73,7 @@ if SERVER then
         
         level.current_entity = ent
 
-        if ent.is_monster then return end
+        --if ent.is_monster then return end
 
         level_run_think(ent)
 
@@ -96,6 +96,7 @@ if SERVER then
             v.viewheight = off.z
             v.takedamage = true
             v.groundentity = v:GetGroundEntity()
+            v.show_hostile = v.show_hostile or 0
         end
 
         level.loop_safe = 0

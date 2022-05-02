@@ -16,7 +16,7 @@ function ENT:Initialize()
     if SERVER then
         local delay = 2.5
         local aimdir = self.aimdir or Vector(0,0,1)
-        local speed = self.speed or 100
+        local speed = self.speed == 0 and 100 or self.speed
 
         self:SetAngles( aimdir:Angle() )
 
