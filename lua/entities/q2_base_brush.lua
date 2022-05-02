@@ -34,6 +34,23 @@ function ENT:Draw()
 
 end
 
+function ENT:DoSound( )
+
+end
+
+function ENT:DoSound( snd, chan, atten )
+
+    if snd == nil then return end
+    if type(snd) == "table" then
+        snd = snd[math.random(1, #snd)]
+    end
+
+    local mins, maxs = self:GetCollisionBounds()
+    EmitSound( snd, (mins + maxs) / 2, self:EntIndex(), chan or CHAN_AUTO, 1, atten or 75, 0, 100, 0 )
+    --self:EmitSound(snd, atten or 75, 100, 1, chan or CHAN_VOICE)
+
+end
+
 if CLIENT then
 
     hook.Add("PostDrawOpaqueRenderables", "q2_draw_brushes", function()

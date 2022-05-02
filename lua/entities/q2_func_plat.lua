@@ -9,6 +9,9 @@ ENT.PrintName = "Quake 2 Plat"
 ENT.Author = "Zak"
 ENT.Interpolated = true
 
+ENT.Sound_Start = Sound("quake2/plats/pt1_strt.wav")
+ENT.Sound_End = Sound("quake2/plats/pt1_end.wav")
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -190,6 +193,8 @@ function ENT:GoDown()
     self.move.state = STATE_DOWN
     self:MoveCalc(self.move.end_origin, self.HitBottom)
 
+    self:DoSound( self.Sound_Start )
+
 end
 
 function ENT:GoUp()
@@ -200,6 +205,8 @@ function ENT:GoUp()
     self.move.state = STATE_UP
     self:MoveCalc(self.move.start_origin, self.HitTop)
 
+    self:DoSound( self.Sound_Start )
+
 end
 
 function ENT:HitTop()
@@ -209,6 +216,7 @@ function ENT:HitTop()
     self.move.state = STATE_TOP
     self.think = self.GoDown
     self.nextthink = level.time + 3
+    self:DoSound( self.Sound_End )
 
 end
 
@@ -217,6 +225,7 @@ function ENT:HitBottom()
     -- TODO: Team slave
 
     self.move.state = STATE_BOTTOM
+    self:DoSound( self.Sound_End )
 
 end
 

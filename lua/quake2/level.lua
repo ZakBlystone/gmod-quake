@@ -152,6 +152,7 @@ else
 
     hook.Add("HUDPaint", "q2_debug_groundentity", function()
     
+        if true then return end
         local ent = LocalPlayer():GetGroundEntity()
         local v = IsValid(ent) and ent:GetVelocity() or Vector(0,0,0)
         draw.SimpleText( tostring(ent) .. " : " .. tostring(v), "DermaLarge", 0, 500 )
