@@ -161,3 +161,28 @@ function phys_toss( ent )
     end
 
 end
+
+function phys_push( ent, move, amove )
+
+
+    ent:SetPos( ent:GetPos() + move )
+
+    for _, v in ipairs(player.GetAll()) do
+        if v.groundentity == ent then
+            v:SetPos( v:GetPos() + move )
+            --v:SetVelocity( move )
+        end
+    end
+
+end
+
+function phys_pusher( ent )
+
+    if not IsValid(ent) then return end
+    if ent:HasFlag( FL_TEAMSLAVE ) then return end
+
+    -- TODO: team chain
+    phys_push(ent, ent.velocity * level.frametime, ent.avelocity * level.frametime )
+
+
+end

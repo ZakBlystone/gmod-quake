@@ -10,6 +10,7 @@ ENT.Author = "Zak"
 ENT.Animated = false
 ENT.Sound_Gib = Sound("quake2/misc/udeath.wav")
 ENT.AutomaticFrameAdvance = true
+ENT.Interpolated = true
 
 -- dead flags
 DEAD_NO = 0
@@ -212,6 +213,22 @@ TE_EXPLOSION1_BIG = 53
 TE_EXPLOSION1_NP = 54
 TE_FLECHETTE = 55
 
+FL_FLY = 0x00000001
+FL_SWIM = 0x00000002 -- implied immunity to drowining
+FL_IMMUNE_LASER = 0x00000004
+FL_INWATER = 0x00000008
+FL_GODMODE = 0x00000010
+FL_NOTARGET = 0x00000020
+FL_IMMUNE_SLIME = 0x00000040
+FL_IMMUNE_LAVA = 0x00000080
+FL_PARTIALGROUND = 0x00000100 -- not all corners are valid
+FL_WATERJUMP = 0x00000200 -- player jumping out of water
+FL_TEAMSLAVE = 0x00000400 -- not the first on the team
+FL_NO_KNOCKBACK = 0x00000800
+FL_POWER_ARMOR = 0x00001000 -- power armor (if any) is active
+FL_COOP_TAKEN = 0x00002000 -- Another client has already taken it
+FL_RESPAWN = 0x80000000 -- used for item respawning
+
 SPLASH_UNKNOWN = 0
 SPLASH_SPARKS = 1
 SPLASH_BLUE_WATER = 2
@@ -223,6 +240,21 @@ SPLASH_BLOOD = 6
 PNOISE_SELF = 0
 PNOISE_WEAPON = 1
 PNOISE_IMPACT = 2
+
+STATE_TOP = 0
+STATE_BOTTOM = 1
+STATE_UP = 2
+STATE_DOWN = 3
+
+PLAT_LOW_TRIGGER = 1
+
+DOOR_START_OPEN = 1
+DOOR_REVERSE = 2
+DOOR_CRUSHER = 4
+DOOR_NOMONSTER = 8
+DOOR_TOGGLE = 32
+DOOR_X_AXIS = 64
+DOOR_Y_AXIS = 128
 
 function ENT:Skill()
 
@@ -237,6 +269,30 @@ function ENT:SetupDataTables()
     self:NetworkVar( "Int", 2, "FX" )
     self:NetworkVar( "Vector", 0, "Position" )
 
+end
+
+function ENT:HasFlag( flag )
+    return bit.band(self.flags, flag) ~= 0
+end
+
+function ENT:ClearFlag( flag )
+   self.flags = bit.band( self.flags, bit.bnot(flag) )
+end
+
+function ENT:SetFlag( flag )
+    self.flags = bit.bor( self.flags, flag )
+end
+
+function ENT:HasFlagSV( flag )
+    return bit.band(self.svflags, flag) ~= 0
+end
+
+function ENT:ClearFlagSV( flag )
+   self.svflags = bit.band( self.svflags, bit.bnot(flag) )
+end
+
+function ENT:SetFlagSV( flag )
+    self.svflags = bit.bor( self.svflags, flag )
 end
 
 function ENT:HasFlagFX( flag )
@@ -261,7 +317,7 @@ end
 
 function ENT:Think()
 
-    if CLIENT then
+    if CLIENT and self.Interpolated then
         if self.old_pos:Length() == 0 then
             return
         end
@@ -301,7 +357,10 @@ end
 
 function ENT:QPostFrame()
 
-    if SERVER then self:SetPosition( self:GetPos() ) end
+    if SERVER then 
+        self:SetPosition( self:GetPos() )
+        --self:SetAbsVelocity( self.velocity / level.frametime )
+    end
 
 end
 
@@ -320,11 +379,13 @@ function ENT:BeginFrame()
     --print(self:GetClass() .. " SYNC: " .. (self:GetPos() - LocalPlayer():GetPos()):Length()  )
     --PrintTable( self:GetNetworkVars() )
 
-    self.old_pos = self.new_pos
-    self.new_pos = self:GetPosition()
+    if self.Interpolated then
+        self.old_pos = self.new_pos
+        self.new_pos = self:GetPosition()
 
-    self.old_frame = self.new_frame
-    self.new_frame = self:GetFrame()
+        self.old_frame = self.new_frame
+        self.new_frame = self:GetFrame()
+    end
 
 end
 
@@ -333,6 +394,8 @@ function ENT:FrameTime()
 end
 
 function ENT:InitFields()
+
+    if SERVER then quake2.spawn_temp = quake2.ent_spawn_temp[self] end
 
     if self.__fields_initialized ~= nil then return end
     self.__fields_initialized = true
@@ -393,8 +456,11 @@ function ENT:InitFields()
     self.last_move_time = 0
     self.spawnflags = 0
     self.svflags = 0
+    self.flags = 0
     self.timestamp = 0
     self.angle = 0
+    self.teammaster = nil
+    self.teamchain = nil
 
 end
 

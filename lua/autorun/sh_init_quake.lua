@@ -42,6 +42,7 @@ Load("gmod/hitbox.lua")
 Load("gmod/map_transcoder.lua")
 Load("gmod/map_tester.lua")
 
+Load("quake2/settings.lua")
 Load("quake2/ai.lua")
 Load("quake2/fields.lua")
 Load("quake2/level.lua")

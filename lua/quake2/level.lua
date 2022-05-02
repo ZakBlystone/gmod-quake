@@ -18,6 +18,7 @@ if SERVER then
         time = 0,
         loop_safe = 0,
         frametime = FRAMETIME,
+        current_entity = nil,
     }
 
     hook.Add("InitPostEntity", "q2_level_init", function()
@@ -69,10 +70,16 @@ if SERVER then
     end
 
     local function level_run_entity(ent)
+        
+        level.current_entity = ent
+
         if ent.is_monster then return end
 
         level_run_think(ent)
 
+        if ent.movetype == MOVETYPE_PUSH or ent.movetype == MOVETYPE_STOP then
+            phys_pusher(ent)
+        end
         if ent.movetype == MOVETYPE_BOUNCE or ent.movetype == MOVETYPE_FLYMISSILE then
             phys_toss(ent)
         end
@@ -88,6 +95,7 @@ if SERVER then
             v.velocity = v:GetVelocity()
             v.viewheight = off.z
             v.takedamage = true
+            v.groundentity = v:GetGroundEntity()
         end
 
         level.loop_safe = 0
@@ -140,6 +148,14 @@ else
         end
 
         --print("Receive Sync: " .. level.sync_time)
+    end)
+
+    hook.Add("HUDPaint", "q2_debug_groundentity", function()
+    
+        local ent = LocalPlayer():GetGroundEntity()
+        local v = IsValid(ent) and ent:GetVelocity() or Vector(0,0,0)
+        draw.SimpleText( tostring(ent) .. " : " .. tostring(v), "DermaLarge", 0, 500 )
+
     end)
 
 end

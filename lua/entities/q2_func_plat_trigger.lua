@@ -1,0 +1,38 @@
+module("quake2", package.seeall)
+
+AddCSLuaFile()
+
+DEFINE_BASECLASS( "q2_base_brush" )
+
+ENT.Base = "q2_base_brush"
+ENT.PrintName = "Quake 2 Plat Trigger"
+ENT.Author = "Zak"
+
+function ENT:Initialize()
+
+    BaseClass.Initialize(self)
+
+    if SERVER then 
+        self:SetTrigger(true)
+        self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
+    end
+
+end
+
+function ENT:StartTouch(ent)
+
+end
+
+function ENT:Touch(ent)
+
+    if IsValid(self.plat) then
+        self.plat:TriggerTouched(ent)
+    end
+
+end
+
+function ENT:EndTouch(ent)
+
+end
+
+function ENT:Draw() return end

@@ -1,8 +1,5 @@
 module("gmod", package.seeall)
 
-QUAKE2_SCALE = 1.1 --1.1
-QUAKE2_TEX_SCALE = 1 / QUAKE2_SCALE
-
 file.CreateDir("compile_temp")
 
 local KNOWN = {}
@@ -244,6 +241,9 @@ local function ConvertWAL( filename )
 end
 
 function Transcode_Quake2( src_map, out_file )
+
+    local QUAKE2_SCALE = quake2.QUAKE2_SCALE
+    local QUAKE2_TEX_SCALE = quake2.QUAKE2_TEX_SCALE
 
     local function dumpContents(contents)
         for i=0, 31 do

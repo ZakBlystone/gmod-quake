@@ -101,15 +101,46 @@ fields = {
     {"nextmap", "nextmap", F_LSTRING, FFL_SPAWNTEMP},
 }
 
+local default_spawn_temp = {
+    lip = 0,
+    distance = 0,
+    height = 0,
+    noise = nil,
+    pausetime = 0,
+    item = nil,
+    gravity = 1,
+    sky = nil,
+    skyrotate = 0,
+    skyaxis = Vector(0,0,0),
+    minyaw = 0,
+    maxyaw = 0,
+    minpitch = 0,
+    maxpitch = 0,
+    nextmap = nil
+}
+
+spawn_temp = nil
+ent_spawn_temp = {}
+
 local field_lookup = {}
-for _,v in ipairs(fields) do
-    field_lookup[v[1]] = v
-end
+for _,v in ipairs(fields) do field_lookup[v[1]] = v end
+
+hook.Add("OnEntityCreated", "q2_field_init_entity", function(ent)
+
+    ent_spawn_temp[ent] = {}
+
+    print("INIT SPAWN TEMP")
+    for k,v in pairs(default_spawn_temp) do
+        if isvector(v) then v = Vector(v) end
+        ent_spawn_temp[ent][k] = v
+    end
+
+end)
 
 function field_parse(key, value, ent)
 
     if not ent.__fields_initialized then
-        --print("INIT FIELDS FOR ENTITY: " .. ent:GetClass())
+        print("INIT FIELDS FOR ENTITY: " .. ent:GetClass())
         ent:InitFields()
     end
 
@@ -118,9 +149,15 @@ function field_parse(key, value, ent)
         print(key .. " is not a valid field") 
         return 
     end
-    if bit.band(field[4] or 0, FFL_NOSPAWN) ~= 0 then 
+
+    local flags = field[4] or 0
+    if bit.band(flags, FFL_NOSPAWN) ~= 0 then 
         print(key .. " is not a spawn field")
         return
+    end
+    if bit.band(flags, FFL_SPAWNTEMP) ~= 0 then
+        ent = spawn_temp
+        --print("TEMP KEY: " .. key .. " : " .. value)
     end
 
     local base = ent[key]

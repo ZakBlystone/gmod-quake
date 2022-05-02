@@ -79,7 +79,7 @@ function ENT:MuzzlePos( flashtype )
 
 	util.v_project_source( 
 	self:GetPos(), 
-	monster_flash_offset[flashtype] * (self.Scale),
+	monster_flash_offset[flashtype] * (QUAKE2_SCALE),
 	forward,
 	right,
 	start

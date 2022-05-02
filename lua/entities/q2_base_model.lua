@@ -13,7 +13,6 @@ ENT.Spawnable = false
 ENT.AdminOnly = false
 ENT.RenderGroup = RENDERGROUP_OPAQUE
 ENT.Model = "models/deadbods/dude/tris.md2"
-ENT.Scale = 1.1
 ENT.StartHealth = 10
 ENT.GibHealth = -10
 
@@ -25,7 +24,7 @@ function ENT:InitBox(mins, maxs, movetype)
 
         self:SetSolid(SOLID_BBOX)
         self:SetMoveType(MOVETYPE_NONE)
-        self:SetCollisionBounds(mins * self.Scale, maxs * self.Scale)
+        self:SetCollisionBounds(mins * QUAKE2_SCALE, maxs * QUAKE2_SCALE)
 
     end
 
