@@ -9,7 +9,7 @@ if SERVER then
             print(tostring(ply) .. " has finished converting map: " .. map)
             return
         end
-        --RunConsoleCommand("changelevel", map)
+        RunConsoleCommand("changelevel", map)
     end)
 
 else
@@ -20,7 +20,7 @@ else
 
         local co = coroutine.create( function()
 
-            coroutine.yield("Loading Quake2 BSP")
+            coroutine.yield("Loading Quake2 BSP: " .. qmap .. ".bsp")
             quake2.PAK_Load("quake2/pak0.pak")
             quake2.PCX_Load( "pics/colormap.pcx", true )
             local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
@@ -325,6 +325,14 @@ if not MODELS_CONVERTED then
 {
     "$basetexture" "quake2/q2_models"
     "$model" 1
+}]]),
+        ["materials/quake2/q2_models_unlit.vmt"] = gmod.GMA_StringFile([[
+"UnLitGeneric"
+{
+    "$basetexture" "quake2/q2_models"
+    "$model" 1
+    "$vertexcolor" 1
+    "$vertexalpha" 1
 }]]),
         ["gamemodes/quake2/q2_models.txt"] = gmod.GMA_DiskFile("quake2_tex/modelatlas.dat"),
     })

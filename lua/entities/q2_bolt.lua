@@ -119,29 +119,7 @@ function ENT:OnRemove()
 
     if CLIENT then
 
-        if self.emitter ~= nil then
-
-            for i=1, 100 do
-                local part = self.emitter:Add( "effects/spark", self:GetPos() ) 
-                if part then
-                    part:SetDieTime( 0.25 )
-            
-                    part:SetStartAlpha( 255 )
-                    part:SetEndAlpha( 0 )
-                    part:SetColor( 255, 180, 0 )
-            
-                    part:SetStartSize( 4 )
-                    part:SetEndSize( 0 )
-                    part:SetRoll( math.random() * 360 )
-            
-                    part:SetGravity( Vector( 0, 0, -250 ) )
-                    part:SetVelocity( VectorRand() * 100 )
-                end
-            end
-
-            self.emitter:Finish() 
-
-        end
+        CL_ParticleEffect(self:GetPos(), Vector(0,0,0), 0xe0, 10)
 
     else
 
@@ -157,7 +135,7 @@ function ENT:Think()
 
     if CLIENT then
 
-        self.emitter = self.emitter or ParticleEmitter(self:GetPos())
+        --[[self.emitter = self.emitter or ParticleEmitter(self:GetPos())
         self.emitter:SetPos( self:GetPos() )
 
         local part = self.emitter:Add( "effects/spark", self:GetPos() ) 
@@ -174,7 +152,23 @@ function ENT:Think()
     
             part:SetGravity( Vector( 0, 0, -150 ) )
             part:SetVelocity( VectorRand() * 35 )
-        end
+        end]]
+
+        if self.__lcurtime == CurTime() then return end
+        self.__lcurtime = CurTime()
+        CL_ParticleEffect(self:GetPos(), Vector(0,0,0), 0xe0, 1)
+
+        --[[local dlight = DynamicLight( self:EntIndex(), true )
+        if ( dlight ) then
+            dlight.pos = self:GetPos()
+            dlight.r = 255
+            dlight.g = 200
+            dlight.b = 0
+            dlight.brightness = 2
+            dlight.Decay = 1000
+            dlight.Size = 256
+            dlight.DieTime = CurTime() + 0.1
+        end]]
 
     end
 

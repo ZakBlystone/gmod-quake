@@ -78,8 +78,10 @@ if CLIENT then
     local mesh_pos = mesh.Position
     local mesh_normal = mesh.Normal
     local mesh_texcoord = mesh.TexCoord
+    local mesh_color = mesh.Color
     local mesh_advance = mesh.AdvanceVertex
     local models_material = nil
+    local models_material_unlit = nil
 
     local function Lerp(a, b, frac, out)
         vset(out, b)
@@ -96,7 +98,7 @@ if CLIENT then
         LERP_NORMALS[i] = Vector()
     end
 
-    function meta:Draw( pos, angles, skin_num, old_frame, frame, frac )
+    function meta:Draw( pos, angles, skin_num, old_frame, frame, frac, color )
 
         skin_num = skin_num or 0
         local sk = self.skins[skin_num+1]
@@ -107,7 +109,15 @@ if CLIENT then
             models_material = Material("quake2/q2_models") 
         end
 
-        render.SetMaterial( models_material )
+        if not models_material_unlit or models_material_unlit:IsError() then
+            models_material_unlit = Material("quake2/q2_models_unlit")
+        end
+
+        if color ~= nil then
+            render.SetMaterial( models_material_unlit )
+        else
+            render.SetMaterial( models_material )
+        end
         local u0,w0,u1,w1 = quake2.PCX_AtlasCoords("q2_models", sk)
         --print(sk)
 
@@ -151,16 +161,19 @@ if CLIENT then
                 mesh_pos( v0 )
                 mesh_texcoord( 0, u0 + st[1] * (u1 - u0), w0 + st[2] * (w1 - w0) ) 
                 mesh_normal( n0 )
+                if color then mesh_color(color.r, color.g, color.b, color.a) end
                 mesh_advance()
 
                 mesh_pos( v1 )
                 mesh_texcoord( 0, u0 + st[3] * (u1 - u0), w0 + st[4] * (w1 - w0) ) 
                 mesh_normal( n1 )
+                if color then mesh_color(color.r, color.g, color.b, color.a) end
                 mesh_advance()
 
                 mesh_pos( v2 )
                 mesh_texcoord( 0, u0 + st[5] * (u1 - u0), w0 + st[6] * (w1 - w0) ) 
                 mesh_normal( n2 )
+                if color then mesh_color(color.r, color.g, color.b, color.a) end
                 mesh_advance()
                 
             end

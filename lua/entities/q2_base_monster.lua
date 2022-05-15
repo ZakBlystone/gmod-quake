@@ -93,10 +93,12 @@ function ENT:SimpleFlash( flashtype )
 
     local flash, forward = self:MuzzlePos(flashtype)
 
-    flash = flash + Vector(0,0,6)
+    flash = flash --+ Vector(0,0,6)
+
+    debugoverlay.Line(flash, flash+forward*100, 0.5, Color(166,255,50))
 
     local effectdata = EffectData()
-    effectdata:SetEntity(self)
+    --effectdata:SetEntity(self)
     effectdata:SetStart( flash )
     effectdata:SetFlags(5)
     effectdata:SetOrigin( flash )
@@ -104,7 +106,7 @@ function ENT:SimpleFlash( flashtype )
     effectdata:SetAngles( self:GetAngles() )
     effectdata:SetScale(2)
     effectdata:SetMagnitude(2)
-    util.Effect( "ManhackSparks", effectdata )
+    util.Effect( "q2_muzzleflash", effectdata )
 
 end
 
@@ -125,6 +127,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
         Dir = dir,
         Spread = Vector(hspread / 5000, vspread / 5000),
         IgnoreEntity = self,
+        Tracer = 0,
     })
 
 end
@@ -325,7 +328,7 @@ function ENT:MoveFrame()
     local index = 1 + (self:GetFrame() - move.first_frame)
     if move.frame[index].ai ~= nil then
         if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
-            move.frame[index].ai(self, move.frame[index].dist * info.scale)
+            move.frame[index].ai(self, move.frame[index].dist * info.scale * QUAKE2_SCALE)
         else
             print("HOLDING FRAME")
             move.frame[index].ai(self, 0)
