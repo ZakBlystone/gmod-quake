@@ -19,7 +19,21 @@ if SERVER then
         loop_safe = 0,
         frametime = FRAMETIME,
         current_entity = nil,
+        mapname = game.GetMap(),
     }
+
+    hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
+    
+        local spawns = ents.FindByClass("q2_info_player_start")
+        local coop_spawns = ents.FindByClass("q2_info_player_coop")
+        local dm_spawns = ents.FindByClass("q2_info_player_deathmatch")
+
+        for _, spot in ipairs(spawns) do
+            if spot.targetname ~= nil then continue end
+            return spot
+        end
+
+    end)
 
     hook.Add("InitPostEntity", "q2_level_init", function()
     

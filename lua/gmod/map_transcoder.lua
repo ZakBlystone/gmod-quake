@@ -86,7 +86,9 @@ local converters = {
     ["func_plat"] = "q2_func_plat",
     ["func_train"] = "q2_func_train",
     ["func_wall"] = "q2_func_wall",
-    ["func_water"] = "q2_func_water",
+    ["info_player_start"] = "q2_info_player_start",
+    ["info_player_coop"] = "q2_info_player_coop",
+    ["info_player_deathmatch"] = "q2_info_player_deathmatch",
 }
 
 converters["target_explosion"] = function( ent )
