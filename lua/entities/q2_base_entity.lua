@@ -258,7 +258,7 @@ DOOR_Y_AXIS = 128
 
 function ENT:Skill()
 
-    return SKILL_HARDPLUS
+    return SKILL_HARD --SKILL_HARDPLUS
 
 end
 
@@ -348,6 +348,10 @@ end
 function ENT:QThink()
 
     if self.think then self.think( self ) end
+
+    if self.deadflag == DEAD_DEAD then
+        self:SetSolid(SOLID_NONE)
+    end
 
 end
 
