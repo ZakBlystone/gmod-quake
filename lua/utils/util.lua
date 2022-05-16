@@ -68,6 +68,55 @@ local function IndexPix(pix, x, y, width, height)
 
 end
 
+function DownsampleX(pix, width, height)
+
+    local out_pix = {}
+    for y=0, height-1 do
+        for x=0, (width/2)-1 do
+            local r0,g0,b0,a0 = UnpackPix(IndexPix( pix, x*2, y, width, height ))
+            local r1,g1,b1,a1 = UnpackPix(IndexPix( pix, 1+x*2, y, width, height ))
+            out_pix[#out_pix+1] = PackPix((r0+r1)*.5,(g0+g1)*.5,(b0+b1)*.5,(a0+a1)*.5)
+        end
+    end
+    return out_pix
+
+end
+
+function DownsampleY(pix, width, height)
+
+    local out_pix = {}
+    for y=0, (height/2)-1 do
+        for x=0, width-1 do
+            local r0,g0,b0,a0 = UnpackPix(IndexPix( pix, x, y*2, width, height ))
+            local r1,g1,b1,a1 = UnpackPix(IndexPix( pix, x, 1+y*2, width, height ))
+            out_pix[#out_pix+1] = PackPix((r0+r1)*.5,(g0+g1)*.5,(b0+b1)*.5,(a0+a1)*.5)
+        end
+    end
+    return out_pix
+
+end
+
+function Downsample(pix, width, height)
+
+    local out_pix = {}
+    for y=0, (height/2)-1 do
+        for x=0, (width/2)-1 do
+            local r0,g0,b0,a0 = UnpackPix(IndexPix( pix, x*2, y*2, width, height ))
+            local r1,g1,b1,a1 = UnpackPix(IndexPix( pix, 1+x*2, y*2, width, height ))
+            local r2,g2,b2,a2 = UnpackPix(IndexPix( pix, x*2, 1+y*2, width, height ))
+            local r3,g3,b3,a3 = UnpackPix(IndexPix( pix, 1+x*2, 1+y*2, width, height ))
+            out_pix[#out_pix+1] = PackPix(
+                (r0+r1+r2+r3)*.25,
+                (g0+g1+g2+g3)*.25,
+                (b0+b1+b2+b3)*.25,
+                (a0+a1+a2+a3)*.25
+            )
+        end
+    end
+    return out_pix
+
+end
+
 function ResampleTex(pix, width, height, out_width, out_height)
 
     local out_pix = {}

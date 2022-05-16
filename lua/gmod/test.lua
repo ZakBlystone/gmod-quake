@@ -99,7 +99,7 @@ end]]
 
 -- PCX CONVERSION TEST
 
-function ConvertPCX( path, resample )
+function ConvertPCX( path, params )
 
     local pal = quake2.PCX_GetPalette()
 
@@ -123,7 +123,7 @@ function ConvertPCX( path, resample )
 
         file.CreateDir("quake2_tex/" .. path)
         VTF_Write("quake2_tex/" .. out_file, 
-            pix, pcx.width, pcx.height, resample)
+            pix, pcx.width, pcx.height, params)
 
     end
 
@@ -214,7 +214,11 @@ function ConvertPCXAtlas( paths, filename )
     print("Atlas blit took: " .. (SysTime() - s) * 1000 .. "ms")
 
     s = SysTime()
-    VTF_Write(filename, atlas, atlas_width, atlas_height, false)
+    VTF_Write(filename, atlas, atlas_width, atlas_height, {
+        resample = false, 
+        mips = false, 
+        alpha = true
+    })
 
     print("VTF write took: " .. (SysTime() - s) * 1000 .. "ms")
 
@@ -250,7 +254,7 @@ function ConvertWAL( path )
         for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
 
         VTF_Write("quake2_tex/" .. out_file, 
-            pix, wal.width, wal.height, true)
+            pix, wal.width, wal.height, {resample = true, mips = true})
     
     end
 
@@ -286,7 +290,7 @@ file.CreateDir("quake2_tex")
 if not PICS_CONVERTED then
 
     ConvertPCXAtlas({"pics/*.pcx", "sprites/*.pcx"}, "quake2_tex/picatlas.vtf")
-    ConvertPCX("pics/backtile.pcx", false)
+    ConvertPCX("pics/backtile.pcx", {resample = false, mips = false})
     gmod.GMA_Write("quake2_pics", {
         ["materials/quake2/q2_pics.vtf"] = GMA_DiskFile("quake2_tex/picatlas.vtf"),
         ["materials/quake2/q2_pics.vmt"] = gmod.GMA_StringFile([[
@@ -363,8 +367,9 @@ if not SOUNDS_CONVERTED then
 
 end
 
---ConvertPCX("env/*.pcx", false)
---ConvertWAL("*.wal")
+--ConvertPCX("env/*.pcx", {resample = false})
+--ConvertWAL("textures/e1u1/dr02_1.wal")
+ConvertWAL("textures/e1u1/wswall1_2.wal")
 
 -- WAL CONVERSION TEST
 

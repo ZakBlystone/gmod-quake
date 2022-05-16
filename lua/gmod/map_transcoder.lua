@@ -69,6 +69,15 @@ local can_convert = {
 	[LUMP_PHYSDISP] = true,
 }
 
+local skip_convert = {
+    --[LUMP_VISIBILITY] = true,
+    --[LUMP_WORLDLIGHTS] = true,
+    --[LUMP_PAKFILE] = true,
+}
+
+local dev_textures = false
+local lightmap_exponent = 1
+
 local converters = {
     ["info_player_start"] = true,
     ["monster_soldier_light"] = "q2_monster_soldier_light",
@@ -231,7 +240,7 @@ local function ConvertWAL( filename )
     local pix = {}
     for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
     local tmp = file.Open("__tempdata.dat", "wb", "DATA")
-    VTF_Write(tmp, pix, wal.width, wal.height, true)
+    VTF_Write(tmp, pix, wal.width, wal.height, {resample = true, mips = true})
     tmp:Flush()
     tmp:Close()
 
@@ -697,7 +706,7 @@ function Transcode_Quake2( src_map, out_file )
     -- write texinfo
     -- these are the only surface flags in common between quake2 and source
     coroutine.yield("Writing Texture Info")
-    local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_NODRAW, quake2.SURF_TRANS33)
+    local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_TRANS33) --quake2.SURF_NODRAW
     local _texinfo = OpenLump( LUMP_TEXINFO, true )
 
     local __texdata_idx = {}
@@ -755,14 +764,18 @@ function Transcode_Quake2( src_map, out_file )
     local _texdata = OpenLump( LUMP_TEXDATA, true )
     for _,v in ipairs(__texdata_table) do
         local info = quake2.WAL_Info( "textures/" .. v.name .. ".wal" )
-        _texdata:WriteFloat( 0 ) -- reflectivity
-        _texdata:WriteFloat( 0 )
-        _texdata:WriteFloat( 0 )
+        _texdata:WriteFloat( 1 ) -- reflectivity
+        _texdata:WriteFloat( 1 )
+        _texdata:WriteFloat( 1 )
         _texdata:WriteLong( v.idx ) -- string table
-        _texdata:WriteLong( info.width )
-        _texdata:WriteLong( info.height )
-        _texdata:WriteLong( info.width )
-        _texdata:WriteLong( info.height )
+        if dev_textures then
+            for i=1, 4 do _texdata:WriteLong( 128 ) end
+        else
+            _texdata:WriteLong( info.width )
+            _texdata:WriteLong( info.height )
+            _texdata:WriteLong( info.width )
+            _texdata:WriteLong( info.height )
+        end
     end
     _texdata:Close()
 
@@ -771,7 +784,11 @@ function Transcode_Quake2( src_map, out_file )
     local _texdatastring = OpenLump( LUMP_TEXDATA_STRING_DATA, true )
     for _,v in ipairs(__texdata_table) do
         v.offset = _texdatastring:Tell()
-        _texdatastring:Write( "QUAKE2/" .. string.upper( v.name ) )
+        --if dev_textures then
+            --_texdatastring:Write( "DEV/DEV_MEASUREGENERIC01B" )
+        --else
+            _texdatastring:Write( "QUAKE2/" .. string.upper( v.name ) )
+        --end
         _texdatastring:WriteByte( 0 )
     end
     _texdatastring:Close()
@@ -787,7 +804,14 @@ function Transcode_Quake2( src_map, out_file )
     coroutine.yield("Writing Materials")
     local pak = PakFile()
     for _,v in ipairs(__texdata_table) do
-        local vtf = ConvertWAL("textures/" .. v.name .. ".wal")
+        local vtf = nil
+        if dev_textures then
+            local fh = file.Open("materials/dev/dev_measuregeneric01b.vtf", "rb", "GAME")
+            vtf = fh:Read()
+            fh:Close()
+        else
+            vtf = ConvertWAL("textures/" .. v.name .. ".wal")
+        end
         if vtf then
             pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf")
 
@@ -817,7 +841,7 @@ function Transcode_Quake2( src_map, out_file )
             elseif v.is_translucent33 or v.is_translucent66 then
 
                 pak:AddData([[
-LightMappedGeneric
+LightmappedGeneric
 {
     "$basetexture" "quake2/]] .. v.name .. [["
     "$translucent" 1
@@ -828,9 +852,10 @@ LightMappedGeneric
             else
 
                 pak:AddData([[
-LightMappedGeneric
+LightmappedGeneric
 {
     "$basetexture" "quake2/]] .. v.name .. [["
+    "$surfaceprop" "concrete"
 }
 ]], "materials/quake2/" .. v.name .. ".vmt")
 
@@ -862,7 +887,7 @@ LightMappedGeneric
     local lm = src_map.lightmaps
     for i=1, #lm, 3 do
         local r,g,b = tobyte(lm, i, i+2)
-        _lighting:Write( tochar(r,g,b,1) )
+        _lighting:Write( tochar(r,g,b,lightmap_exponent) )
     end
     _lighting:Close()
 
@@ -997,6 +1022,37 @@ LightMappedGeneric
         _worldlights:WriteLong(0) --owner
     end
     _worldlights:Close()
+
+--GMOD doesn't seem to use ambient lighting?
+if false then
+
+    coroutine.yield("Writing Ambient Lighting")
+    local _ambientlights = OpenLump( LUMP_LEAF_AMBIENT_LIGHTING, true )
+
+    -- one sample for testing
+    for i=1, 6 do --cube
+        _ambientlights:WriteByte(100) --r
+        _ambientlights:WriteByte(100)   --g
+        _ambientlights:WriteByte(0)   --b
+        _ambientlights:WriteByte(0xF8)   --exponent
+    end
+    _ambientlights:WriteByte(127) --x
+    _ambientlights:WriteByte(127) --y
+    _ambientlights:WriteByte(127) --z
+    _ambientlights:WriteByte(0) --pad
+    _ambientlights:Close()
+
+    local _ambientlightindex = OpenLump( LUMP_LEAF_AMBIENT_INDEX, true )
+
+    -- for testing, have all leafs use the same sample
+    for k,leaf in ipairs( src_map.leafs ) do
+        _ambientlightindex:WriteUShort(1)
+        _ambientlightindex:WriteUShort(0)
+    end
+    _ambientlightindex:Close()
+
+end
+
 
     -- write entities
     coroutine.yield("Writing Entities")
@@ -1222,6 +1278,15 @@ materialtable {
     
     local offset = 8 + 64 * (4+4+4+4)-- + 4
     for i=0, 63 do
+        if skip_convert[i] then
+            bsp_gen:WriteULong(offset)
+            bsp_gen:WriteULong(0)
+            bsp_gen:WriteULong(versions[i])
+            bsp_gen:WriteULong(0)
+            offset = offset + length
+            continue
+        end
+
         local _input = OpenLump(i, false)
         local version = versions[i]
         local length = _input and _input:Size() or 0
@@ -1239,6 +1304,7 @@ materialtable {
     
     print("Writing BSP Lumps")
     for i=0, 63 do
+        if skip_convert[i] then continue end
         local _input = OpenLump(i, false)
         if _input then
             print(BSP.LumpNames[i+1])

@@ -62,18 +62,50 @@ TEXTUREFLAGS_BORDER = 0x20000000
 TEXTUREFLAGS_UNUSED_40000000 = 0x40000000
 TEXTUREFLAGS_UNUSED_80000000 = 0x80000000
 
-function VTF_Write( fdata, pixels, width, height, resample )
+local default_params = {
+    resample = true,
+    mips = false,
+    alpha = false,
+}
 
-    local flags = bit.bor(TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_POINTSAMPLE, TEXTUREFLAGS_EIGHTBITALPHA)
+local function MipDimensions( level, width, height )
+
+    width = bit.rshift(width, level)
+    height = bit.rshift(height, level)
+    if width < 0 then width = 1 end
+    if height < 0 then height = 1 end
+    return width, height
+
+end
+
+function VTF_Write( fdata, pixels, width, height, params )
+
+    if params == nil then 
+        params = default_params
+    else
+        for k,v in pairs(params) do
+            if params[k] == nil then params[k] = default_params[k] end
+        end
+    end
+
+    --TEXTUREFLAGS_POINTSAMPLE
+    --, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_EIGHTBITALPHA
+    local flags = bit.bor(TEXTUREFLAGS_PWL_CORRECTED, TEXTUREFLAGS_EIGHTBITALPHA)
     local frames = 1
     local first_frame = 0
     local image_format = IMAGE_FORMAT_RGBA8888
     local lores_image_format = IMAGE_FORMAT_DXT1
     local lores_width = 16
     local lores_height = 16
-    local mip_count = 1
     local depth = 1
     local did_resample = false
+    local mips = {}
+
+    --params.mips = false
+
+    if not params.mips then
+        flags = bit.bor(flags, TEXTUREFLAGS_NOMIP)
+    end
 
     if not util.IsPowerOfTwo(width) or not util.IsPowerOfTwo(height) then
 
@@ -81,7 +113,7 @@ function VTF_Write( fdata, pixels, width, height, resample )
             util.NextPowerOfTwo(width), 
             util.NextPowerOfTwo(height)
 
-        if resample then
+        if params.resample then
             pixels = util.ResampleTex(pixels, width, height, rwidth, rheight)
         else
             pixels = util.PadTex(pixels, width, height, rwidth, rheight)
@@ -89,6 +121,29 @@ function VTF_Write( fdata, pixels, width, height, resample )
 
         width, height = rwidth, rheight
         did_resample = true
+
+    end
+
+    mips[1] = pixels
+
+    if params.mips then
+
+        local m_width = width
+        local m_height = height
+        for i=1, 20 do
+            local p_width, p_height = m_width, m_height
+            if m_width ~= 1 then m_width = m_width / 2 end
+            if m_height ~= 1 then m_height = m_height / 2 end
+            if m_width ~= p_width and m_height ~= p_height then
+                mips[i+1] = util.Downsample(mips[i], p_width, p_height)
+            elseif m_width ~= p_width then
+                mips[i+1] = util.DownsampleX(mips[i], p_width, p_height)
+            elseif m_height ~= p_height then
+                mips[i+1] = util.DownsampleY(mips[i], p_width, p_height)
+            end
+
+            if m_width == 1 and m_height == 1 then break end
+        end
 
     end
 
@@ -108,11 +163,11 @@ function VTF_Write( fdata, pixels, width, height, resample )
     f:WriteUShort(frames)
     f:WriteUShort(first_frame)
     f:WriteULong(0) --padding
-    for i=1, 3 do f:WriteFloat(0) end --reflectivity vector
+    for i=1, 3 do f:WriteFloat(1) end --reflectivity vector
     f:WriteULong(0) --padding
     f:WriteFloat(1) --bumpmap scale
     f:WriteULong(image_format)
-    f:WriteByte(mip_count)
+    f:WriteByte(#mips)
     f:WriteULong(lores_image_format)
     f:WriteByte(lores_width)
     f:WriteByte(lores_height)
@@ -127,8 +182,12 @@ function VTF_Write( fdata, pixels, width, height, resample )
     -- hard-coded DXT1 for now
     for i=1, 16 do f:Write("\x00\xC8\x00\xC0\xAA\xAA\xAA\xAA") end
 
-    local num = #pixels
-    for i=1, num do f:WriteULong( pixels[i] ) end
+    for i=#mips, 1, -1 do
+        local mip = mips[i]
+        local num = #mip
+        for i=1, num do f:WriteULong( mip[i] ) end
+        --print("MIP: " .. i .. " : " .. num)
+    end
 
     if opened then f:Close() end
     --print("Wrote VTF")
