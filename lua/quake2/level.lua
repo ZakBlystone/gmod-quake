@@ -48,6 +48,18 @@ if SERVER then
 
     end)
 
+    hook.Add("PreCleanupMap", "q2_level_preclean", function()
+        level.time = 0
+        level.framenum = 0
+        level.sight_entity_framenum = 0
+        level.sound_entity_framenum = 0
+        level.sound2_entity_framenum = 0
+        level.sight_entity = nil
+        level.sound_entity = nil
+        level.sound2_entity = nil
+        level.current_entity = nil
+    end)
+
     hook.Add("PostCleanupMap", "q2_level_postclean", function()
     
         print("RECREATE TEMP GOAL")
