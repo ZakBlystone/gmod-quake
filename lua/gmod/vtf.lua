@@ -126,6 +126,8 @@ function VTF_Write( fdata, pixels, width, height, params )
 
     mips[1] = pixels
 
+    local low_res_mip = nil
+
     if params.mips then
 
         local m_width = width
@@ -142,8 +144,28 @@ function VTF_Write( fdata, pixels, width, height, params )
                 mips[i+1] = util.DownsampleY(mips[i], p_width, p_height)
             end
 
+            if low_res_mip == nil then
+
+                if m_width <= 16 and m_height <= 16 then
+                    low_res_mip = {
+                        mip = mips[i+1],
+                        width = m_width,
+                        height = m_height,
+                    }
+                end
+
+            end
+
             if m_width == 1 and m_height == 1 then break end
         end
+
+    end
+
+    if low_res_mip then
+
+        lores_image_format = IMAGE_FORMAT_RGBA8888
+        lores_width = low_res_mip.width
+        lores_height = low_res_mip.height
 
     end
 
@@ -179,8 +201,16 @@ function VTF_Write( fdata, pixels, width, height, params )
         f:WriteByte(0)
     end
 
-    -- hard-coded DXT1 for now
-    for i=1, 16 do f:Write("\x00\xC8\x00\xC0\xAA\xAA\xAA\xAA") end
+    if low_res_mip then
+
+        for i=1, #low_res_mip.mip do f:WriteULong( low_res_mip.mip[i] ) end
+
+    else
+
+        -- hard-coded DXT1 for now as default
+        for i=1, 16 do f:Write("\x00\xC8\x00\xC0\xAA\xAA\xAA\xAA") end
+
+    end
 
     for i=#mips, 1, -1 do
         local mip = mips[i]
