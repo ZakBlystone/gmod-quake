@@ -2,11 +2,25 @@ module("quake2", package.seeall)
 
 if SERVER then
 
+    function G_SetMoveDir(angles, movedir)
+
+        angles = angles or Angle(0,0,0)
+    
+        if angles.y == -1 then
+            movedir:Set( Vector(0,0,1) )
+        elseif angles.y == -2 then
+            movedir:Set( Vector(0,0,-1) )
+        else
+            movedir:Set( angles:Forward() )
+        end
+    
+    end
+
     function G_UseTargets( ent, activator )
 
         if not IsValid(activator) then return end
 
-        if ent.delay ~= 0 then
+        if ent.delay ~= nil and ent.delay ~= 0 then
 
             level_timer(level.time + ent.delay, function()
             

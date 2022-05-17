@@ -89,6 +89,7 @@ local converters = {
     ["monster_flyer"] = "q2_monster_flyer",
     ["monster_gunner"] = "q2_monster_gunner",
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
+    ["misc_explobox"] = "q2_misc_explobox",
     ["func_button"] = "q2_func_button",
     ["func_conveyor"] = "q2_func_water",
     ["func_explosive"] = "q2_func_explosive",
@@ -99,21 +100,21 @@ local converters = {
     ["info_player_coop"] = "q2_info_player_coop",
     ["info_player_deathmatch"] = "q2_info_player_deathmatch",
     ["point_combat"] = "q2_point_combat",
+    ["target_changelevel"] = "q2_target_changelevel",
+    ["target_explosion"] = "q2_target_explosion",
     ["target_goal"] = "q2_target_goal",
+    ["target_help"] = "q2_target_help",
     ["target_secret"] = "q2_target_secret",
     ["target_speaker"] = "q2_target_speaker",
+    ["target_splash"] = "q2_target_splash",
     ["trigger_always"] = "q2_trigger_always",
     ["trigger_hurt"] = "q2_trigger_hurt",
     ["trigger_multiple"] = "q2_trigger_multiple",
     ["trigger_once"] = "q2_trigger_once",
 }
 
-converters["target_explosion"] = function( ent )
-    return {
-        classname = "env_explosion",
-        iMagnitude = tostring(ent.dmg) or 0,
-    }
-end
+-- TODO: item conversion via table
+converters["item_health_small"] = "q2_base_item"
 
 local function MoveDir(angles)
 

@@ -26,6 +26,8 @@ if SERVER then
         killed_monsters = 0,
         current_entity = nil,
         mapname = game.GetMap(),
+        intermissiontime = 0,
+
         timers = {},
     }
 
@@ -65,6 +67,12 @@ if SERVER then
         level.sound_entity = nil
         level.sound2_entity = nil
         level.current_entity = nil
+        level.total_secrets = 0
+        level.found_secrets = 0
+        level.total_goals = 0
+        level.found_goals = 0
+        level.total_monsters = 0
+        level.killed_monsters = 0
     end)
 
     hook.Add("PostCleanupMap", "q2_level_postclean", function()
@@ -133,7 +141,7 @@ if SERVER then
 
         for i=#level.timers, 1, -1 do
             local t = level.timers[i]
-            if t <= level.time then
+            if t.time <= level.time then
                 t.func()
                 table.remove(level.timers,i)
             end

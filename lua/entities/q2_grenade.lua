@@ -74,6 +74,7 @@ end
 
 function ENT:Explode()
 
+    --TODO: proper damage values
     local explode = ents.Create("env_explosion")
     explode:SetOwner(self:GetOwner())
     explode:SetPos(self:GetPos())

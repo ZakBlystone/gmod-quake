@@ -1,0 +1,36 @@
+module("quake2", package.seeall)
+
+AddCSLuaFile()
+
+DEFINE_BASECLASS( "q2_base_point" )
+
+ENT.Base = "q2_base_point"
+ENT.PrintName = "Secret"
+
+function ENT:Initialize()
+
+    BaseClass.Initialize(self)
+
+    if SERVER then
+        self.use = self.SplashUse
+        G_SetMoveDir( self:GetAngles(), self.movedir )
+
+        if self.count == 0 then self.count = 32 end
+    end
+
+end
+
+function ENT:SplashUse(other, activator)
+
+    local effectdata = EffectData()
+    effectdata:SetEntity(self)
+    effectdata:SetStart( self:GetPos() )
+    effectdata:SetFlags(5)
+    effectdata:SetOrigin( self:GetPos() )
+    effectdata:SetNormal( self.movedir )
+    effectdata:SetAngles( self:GetAngles() )
+    effectdata:SetScale(2)
+    effectdata:SetMagnitude(2)
+    util.Effect( "ManhackSparks", effectdata )
+
+end
