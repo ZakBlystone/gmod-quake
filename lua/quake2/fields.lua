@@ -129,7 +129,7 @@ hook.Add("OnEntityCreated", "q2_field_init_entity", function(ent)
 
     ent_spawn_temp[ent] = {}
 
-    print("INIT SPAWN TEMP")
+    --print("INIT SPAWN TEMP")
     for k,v in pairs(default_spawn_temp) do
         if isvector(v) then v = Vector(v) end
         ent_spawn_temp[ent][k] = v

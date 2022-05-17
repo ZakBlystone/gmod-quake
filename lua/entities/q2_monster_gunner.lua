@@ -235,7 +235,7 @@ end
 
 function ENT:Die(other, dmg) 
 
-	if self:Health() <= self.GibHealth then
+	if self:Health() <= self.GibHealth and false then
 		self:DoSound( self.Sound_Gib )
 
 		-- throw gibs here
@@ -257,6 +257,7 @@ function ENT:Dead()
     self.movetype = MOVETYPE_TOSS
     self.dead_monster = true
     self:FlyCheck()
+    self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
 end
 

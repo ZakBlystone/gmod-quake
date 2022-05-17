@@ -15,6 +15,7 @@ function ENT:Initialize()
     if SERVER then 
         self:SetTrigger(true)
         self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
+        self.touch = self.PlatTouch
     end
 
 end
@@ -23,7 +24,7 @@ function ENT:StartTouch(ent)
 
 end
 
-function ENT:Touch(ent)
+function ENT:PlatTouch(ent)
 
     if IsValid(self.plat) then
         self.plat:TriggerTouched(ent)

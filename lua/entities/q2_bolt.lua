@@ -27,7 +27,7 @@ function ENT:Initialize()
 
         self.nextthink = level.time + 0.5
         self.think = self.ReLoop
-        self.touch = self.Touch
+        self.touch = self.BoltTouch
         self.remove_after = 4
 
         --self:SetSolid(SOLID_NONE)
@@ -50,7 +50,7 @@ function ENT:ReLoop()
 
 end
 
-function ENT:Touch(other, tr)
+function ENT:BoltTouch(other, tr)
 
     if IsValid(self:GetOwner()) and self:GetOwner():IsPlayer() then
         ai_player_noise( self:GetOwner(), self:GetPos(), PNOISE_IMPACT )

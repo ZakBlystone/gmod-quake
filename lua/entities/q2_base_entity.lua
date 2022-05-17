@@ -229,6 +229,10 @@ FL_POWER_ARMOR = 0x00001000 -- power armor (if any) is active
 FL_COOP_TAKEN = 0x00002000 -- Another client has already taken it
 FL_RESPAWN = 0x80000000 -- used for item respawning
 
+SVF_NOCLIENT = 0x00000001
+SVF_DEADMONSTER = 0x00000002
+SVF_MONSTER = 0x00000004
+
 SPLASH_UNKNOWN = 0
 SPLASH_SPARKS = 1
 SPLASH_BLUE_WATER = 2
@@ -258,7 +262,21 @@ DOOR_Y_AXIS = 128
 
 function ENT:Skill()
 
-    return SKILL_HARD --SKILL_HARDPLUS
+    return SKILL_HARDPLUS
+
+end
+
+function ENT:InitBox(mins, maxs, movetype)
+
+    self.movetype = movetype
+
+    if SERVER then
+
+        self:SetSolid(SOLID_BBOX)
+        self:SetMoveType(MOVETYPE_NONE)
+        self:SetCollisionBounds(mins * QUAKE2_SCALE, maxs * QUAKE2_SCALE)
+
+    end
 
 end
 
@@ -339,9 +357,9 @@ function ENT:DoSound( snd, chan, atten )
 
 end
 
-function ENT:QUse()
+function ENT:QUse(other, activator)
 
-    if self.use then self.use( self ) end
+    if self.use then self.use( self, other, activator ) end
 
 end
 

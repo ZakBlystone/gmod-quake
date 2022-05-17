@@ -15,6 +15,7 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     self:InitBox(Vector(-16,-16,0), Vector(16,16,16))
+    self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then
         local flags = self.spawnflags

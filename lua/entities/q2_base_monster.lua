@@ -403,9 +403,62 @@ function ENT:Start_Go()
 
 end
 
+function ENT:MonsterUse(other, activator)
+
+    if not IsValid(activator) then return end
+    if IsValid(self.enemy) then return end
+    if self:Health() <= 0 then return end
+    if bit.band(activator:GetFlags(), FL_NOTARGET) ~= 0 then return end
+    if not activator:IsPlayer() then
+        if not activator:HasFlagAI(AI_GOOD_GUY) then return end
+    end
+
+    self.enemy = activator
+    ai_found_target(self)
+
+end
+
 function ENT:Start()
 
+    if bit.band(self.spawnflags, 4) ~= 0 and not self:HasFlagAI(AI_GOOD_GUY) then
+        self.spawnflags = bit.band(self.spawnflags, bit.bnot(4))
+        self.spawnflags = bit.bor(self.spawnflags, 1)
+    end
+
+    if bit.band(self.spawnflags, 2) ~= 0 and self.targetname == nil then
+        print("triggered " .. self:GetClass() .. " at " .. tostring(self:GetPos()) .. " has no targetname")
+    end
+
+    if not self:HasFlagAI(AI_GOOD_GUY) then
+        level.total_monsters = level.total_monsters + 1
+    end
+
+    -- look at g_monster.c : 758
+
     self.nextthink = level.time + self:FrameTime()
+    self.takedamage = DAMAGE_AIM
+    self.air_finished = level.time + 12
+    --TODO: renderfx |= RF_FRAMELERP -- (don't interpolate origin, animations)
+    self.use = self.MonsterUse
+
+    if self.max_health ~= 0 then
+        self.max_health = self:Health()
+    end
+
+    self.clipmask = MASK_NPCSOLID
+    self.deadflag = DEAD_NO
+    self:ClearFlagSV( SVF_DEADMONSTER )
+
+    --TODO: self.item
+
+    if self.info.current_move ~= nil then
+        --TODO: double-check this
+        local first = self.info.current_move.first_frame
+        local last = self.info.current_move.last_frame
+        self:SetFrame( math.random(first, last) )
+    end
+
+    return true
 
 end
 

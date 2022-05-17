@@ -9,23 +9,23 @@ ENT.PrintName = "Quake 2 Button"
 ENT.Author = "Zak"
 ENT.Sound_Press = Sound("quake2/switches/butn2.wav")
 
-function ENT:Touch( entity )
+function ENT:Initialize()
+
+    BaseClass.Initialize(self)
+
+    self.touch = self.TouchButton
+
+end
+
+function ENT:TouchButton( entity )
 
     if self.debounce_touch and self.debounce_touch > level.time then return end
 
     self:DoSound( self.Sound_Press )
 
-    local targets = ents.FindByName(self.target)
-    for _,v in ipairs(targets) do
+    G_UseTargets( self, entity )
 
-        if v.QUse then v:QUse() end
-        if v:GetClass() == "func_door" then
-            v:Fire("Open")
-        end
-
-    end
-
-    -- temporary
+    -- TODO: temporary
     self.debounce_touch = level.time + 1
 
 end

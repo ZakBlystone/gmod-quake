@@ -114,7 +114,7 @@ function ENT:Die(other, dmg)
 	self.deadflag = DEAD_DEAD
 	self.takedamage = DAMAGE_YES
 
-	if self:Health() <= self.GibHealth then
+	if self:Health() <= self.GibHealth and false then
 		self:DoSound( self.Sound_Gib )
 
 		-- throw gibs here
@@ -143,6 +143,7 @@ end
 function ENT:Dead()
 
 	self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_STEP )
+	self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 	self.dead_monster = true
 
 end

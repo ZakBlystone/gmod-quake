@@ -18,8 +18,15 @@ if SERVER then
         time = 0,
         loop_safe = 0,
         frametime = FRAMETIME,
+        total_secrets = 0,
+        found_secrets = 0,
+        total_goals = 0,
+        found_goals = 0,
+        total_monsters = 0,
+        killed_monsters = 0,
         current_entity = nil,
         mapname = game.GetMap(),
+        timers = {},
     }
 
     hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
@@ -74,6 +81,15 @@ if SERVER then
 
     end)
 
+    function level_timer(time, func)
+
+        level.timers[#level.timers+1] = {
+            func = func,
+            time = time,
+        }
+
+    end
+
     function loop_safe()
         level.loop_safe = level.loop_safe + 1
         if level.loop_safe > 1000 then
@@ -114,6 +130,14 @@ if SERVER then
     end
 
     function level_run_frame()
+
+        for i=#level.timers, 1, -1 do
+            local t = level.timers[i]
+            if t <= level.time then
+                t.func()
+                table.remove(level.timers,i)
+            end
+        end
 
         for _,v in ipairs(player.GetAll()) do
             local off = v:GetViewOffset()
@@ -179,7 +203,15 @@ else
 
     hook.Add("HUDPaint", "q2_debug_groundentity", function()
     
+
         if true then return end
+        local ply = LocalPlayer()
+        local cvec = render.GetSurfaceColor(ply:EyePos() + ply:GetAimVector() * 100, ply:EyePos() + ply:GetAimVector() * 10000)
+
+        surface.SetDrawColor(cvec.x * 255, cvec.y * 255, cvec.z * 255, 255)
+        surface.DrawRect(0,0,128,128)
+
+        
         local ent = LocalPlayer():GetGroundEntity()
         local v = IsValid(ent) and ent:GetVelocity() or Vector(0,0,0)
         draw.SimpleText( tostring(ent) .. " : " .. tostring(v), "DermaLarge", 0, 500 )

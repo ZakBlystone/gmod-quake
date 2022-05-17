@@ -98,6 +98,14 @@ local converters = {
     ["info_player_start"] = "q2_info_player_start",
     ["info_player_coop"] = "q2_info_player_coop",
     ["info_player_deathmatch"] = "q2_info_player_deathmatch",
+    ["point_combat"] = "q2_point_combat",
+    ["target_goal"] = "q2_target_goal",
+    ["target_secret"] = "q2_target_secret",
+    ["target_speaker"] = "q2_target_speaker",
+    ["trigger_always"] = "q2_trigger_always",
+    ["trigger_hurt"] = "q2_trigger_hurt",
+    ["trigger_multiple"] = "q2_trigger_multiple",
+    ["trigger_once"] = "q2_trigger_once",
 }
 
 converters["target_explosion"] = function( ent )

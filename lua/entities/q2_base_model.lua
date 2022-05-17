@@ -16,20 +16,6 @@ ENT.Model = "models/deadbods/dude/tris.md2"
 ENT.StartHealth = 10
 ENT.GibHealth = -10
 
-function ENT:InitBox(mins, maxs, movetype)
-
-    self.movetype = movetype
-
-    if SERVER then
-
-        self:SetSolid(SOLID_BBOX)
-        self:SetMoveType(MOVETYPE_NONE)
-        self:SetCollisionBounds(mins * QUAKE2_SCALE, maxs * QUAKE2_SCALE)
-
-    end
-
-end
-
 function ENT:CheckGround()
 
     if self.CanSwim or self.CanFly then return end
@@ -59,7 +45,7 @@ function ENT:OnTakeDamage(dmg)
 
     BaseClass.OnTakeDamage(self, dmg)
 
-    if self:Health() <= self.GibHealth then
+    --[[if self:Health() <= self.GibHealth then
         local explode = ents.Create("env_explosion")
         explode:SetOwner(self)
         explode:SetPos(self:GetPos())
@@ -67,7 +53,7 @@ function ENT:OnTakeDamage(dmg)
         explode:SetKeyValue("iMagnitude", 0)
         explode:Fire("Explode")
         self:Remove()
-    end
+    end]]
 
 end
 

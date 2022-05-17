@@ -617,9 +617,9 @@ function ai_check_attack(self)
     if dead then
         self.enemy = nil
 
-        if IsValid(self.old_enemy) and self.old_enemy:Health() > 0 then
-            self.enemy = self.old_enemy
-            self.old_enemy = nil
+        if IsValid(self.oldenemy) and self.oldenemy:Health() > 0 then
+            self.enemy = self.oldenemy
+            self.oldenemy = nil
             ai_hunt_target(self)
         else
             if IsValid(self.movetarget) then

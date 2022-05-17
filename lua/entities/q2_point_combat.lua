@@ -1,0 +1,81 @@
+module("quake2", package.seeall)
+
+AddCSLuaFile()
+
+DEFINE_BASECLASS( "q2_base_entity" )
+
+ENT.Base = "q2_base_entity"
+ENT.PrintName = "Point Combat"
+ENT.Author = "Zak"
+
+function ENT:UpdateTransmitState()
+    return TRANSMIT_NEVER
+end
+
+function ENT:Initialize()
+
+    BaseClass.Initialize(self)
+
+    if SERVER then
+        self:InitBox(Vector(-8,-8,-16), Vector(8,8,16), MOVETYPE_NONE)
+        self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
+        self.touch = self.CombatTouch
+    end
+
+end
+
+function ENT:CombatTouch(other)
+
+    if not IsValid(other) then return end
+
+    if self.target ~= nil then
+
+        other.target = self.target
+        other.movetarget = G_PickTarget(other.target)
+        other.goalentity = other.movetarget
+
+        if not IsValid(other.goalentity) then
+
+            print( "point_combat at " .. tostring(self:GetPos()) .. " target " .. self.target .. " does not exist" )
+
+        end
+
+        self.target = nil
+
+    elseif bit.band(self.spawnflags, 1) ~= 0 and not (other.CanSwim or other.CanFly) then
+
+        other.info.pause_time = level.time + 100000000
+        other:SetFlagAI( AI_STAND_GROUND )
+        other.info.stand(other)
+
+    end
+
+    if other.movetarget == self then
+        other.target = nil
+        other.movetarget = nil
+        other.goalentity = other.enemy
+        other:ClearFlagAI( AI_COMBAT_POINT )
+    end
+
+    if self.pathtarget ~= nil then
+
+        local activator = nil
+        local savetarget = self.target
+        self.target = self.pathtarget
+
+        if IsValid(other.enemy) and other.enemy:IsPlayer() then
+            activator = other.enemy
+        elseif IsValid(other.oldenemy) and other.oldenemy:IsPlayer() then
+            activator = other.oldenemy
+        elseif IsValid(other.activator) and other.activator:IsPlayer() then
+            activator = other.activator
+        else
+            activator = other
+        end
+
+        G_UseTargets(self, activator)
+        self.target = savetarget
+
+    end
+
+end

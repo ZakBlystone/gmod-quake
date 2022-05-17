@@ -35,7 +35,7 @@ function ENT:Initialize()
 
         self.nextthink = level.time + (self.delay or delay)
         self.think = self.Explode
-        self.touch = self.Touch
+        self.touch = self.GrenadeTouch
 
         --self:SetSolid(SOLID_NONE)
         self:SetSolid(SOLID_BBOX)
@@ -46,7 +46,7 @@ function ENT:Initialize()
 
 end
 
-function ENT:Touch(other, tr)
+function ENT:GrenadeTouch(other, tr)
 
     --print("RECEIVE TOUCH: " .. tostring(other) .. " : " .. self.velocity:Length())
     if other == self:GetOwner() then return end

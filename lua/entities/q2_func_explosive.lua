@@ -45,7 +45,7 @@ function ENT:Initialize()
 
 end
 
-function ENT:Touch( entity )
+function ENT:ExploTouch( entity )
 
 end
 

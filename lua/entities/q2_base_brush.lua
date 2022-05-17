@@ -38,6 +38,13 @@ function ENT:DoSound( )
 
 end
 
+--TODO: Temporary
+function ENT:Touch( ent )
+
+    if self.touch then self.touch(self, ent, {}) end
+
+end
+
 function ENT:DoSound( snd, chan, atten )
 
     if snd == nil then return end
