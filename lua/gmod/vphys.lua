@@ -141,7 +141,7 @@ function meta:ToPoints( merge )
 
 end
 
-local function PlaneConvexList()
+function PlaneConvexList()
     return setmetatable({ planes = {}, }, meta)
 end
 

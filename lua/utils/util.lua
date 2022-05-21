@@ -357,6 +357,29 @@ function v_project_source(point, distance, forward, right, res)
 
 end
 
+function v_perpendicular(v)
+
+    local pos = 1
+    local minelem = 1
+    local temp = Vector(0,0,0)
+    for i=1, 3 do
+        local d = math.abs(v[i])
+        if d < minelem then
+            pos = i
+            minelem = d
+        end
+    end
+
+    temp[pos] = 1
+
+    local id = 1 / v:Dot(v)
+    local d = v:Dot(temp) * id
+
+    local vec = v * id
+    return (temp - vec * d):GetNormal()
+
+end
+
 function crandom()
 
     return 2 * (math.random() - 0.5)

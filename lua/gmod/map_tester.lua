@@ -191,10 +191,10 @@ local function TestBSPSurfaces( mapfile, path )
 		math.randomseed(0)
 
 		render.SetMaterial( white_mat )
-		--DrawModel( models[1], pos )
+		DrawModel( models[1], pos )
 
-        local phys = physmodels[1]
-        gmod.DrawVCollide( phys )
+        --local phys = physmodels[1]
+        --gmod.DrawVCollide( phys )
 
 	end
 	hook.Add("PostDrawOpaqueRenderables", "mapcompiler_rendertest", RenderTest)

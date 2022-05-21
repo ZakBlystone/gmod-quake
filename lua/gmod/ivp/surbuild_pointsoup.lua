@@ -65,7 +65,18 @@ function GeneratePointSoupPlanes( points, planes )
         if #plane_points < 3 then continue end
 
         center:Div(#plane_points)
-        local x = (plane_points[1] - center)
+
+        local farthest = 0
+        local fpoint = nil
+        for _, p in ipairs(points) do
+            local d = p:DistToSqr(center)
+            if d > farthest then
+                farthest = d
+                fpoint = p
+            end
+        end
+
+        local x = (fpoint - center)
         x:Normalize()
         local y = x:Cross(plane.normal)
         y:Normalize()
@@ -73,7 +84,7 @@ function GeneratePointSoupPlanes( points, planes )
         local function pa(point)
             local dx = x:Dot( point - center )
             local dy = y:Dot( point - center )
-            return math.atan2(dy, dx) * 57.3
+            return math.atan2(dy, dx) --* 57.3
         end
 
         table.sort(plane_points, function(a,b)
