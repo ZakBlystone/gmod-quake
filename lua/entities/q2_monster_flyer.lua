@@ -44,6 +44,9 @@ function ENT:Initialize()
         self.flyer_next_move = 0
         self.info.stand(self)
 		self:Start_Fly()
+
+		self.pain = self.FlyerPain
+		self.die = self.FlyerDie
 	end
 
 end
@@ -193,7 +196,7 @@ function ENT:LoopMelee()
 
 end
 
-function ENT:Pain(other, dmg) 
+function ENT:FlyerPain(other, dmg) 
 
     if level.time < self.pain_debounce_time then
         return
@@ -217,7 +220,7 @@ function ENT:Pain(other, dmg)
 
 end
 
-function ENT:Die(other, dmg) 
+function ENT:FlyerDie(other, dmg) 
 
     self:DoSound( self.Sound_Death, CHAN_VOICE, 100 )
     self.nextthink = level.time + 0.25

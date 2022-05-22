@@ -46,6 +46,9 @@ function ENT:Initialize()
 
 		self.info.stand(self)
 		self:Start_Walk()
+
+		self.pain = self.SoldierPain
+		self.die = self.SoldierDie
 	end
 
 end
@@ -70,7 +73,7 @@ function ENT:Stand()
 
 end
 
-function ENT:Pain(other, dmg)
+function ENT:SoldierPain(other, dmg)
 
 	if level.time < self.pain_debounce_time then
 
@@ -109,7 +112,7 @@ function ENT:Pain(other, dmg)
 
 end
 
-function ENT:Die(other, dmg)
+function ENT:SoldierDie(other, dmg)
 
 	self.deadflag = DEAD_DEAD
 	self.takedamage = DAMAGE_YES

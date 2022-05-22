@@ -39,6 +39,9 @@ function ENT:Initialize()
 
 		self.info.stand(self)
 		self:Start_Walk()
+
+        self.pain = self.GunnerPain
+        self.die = self.GunnerDie
 	end
 
 end
@@ -210,7 +213,7 @@ function ENT:RefireChain()
 
 end
 
-function ENT:Pain(other, dmg) 
+function ENT:GunnerPain(other, dmg) 
 
     if level.time < self.pain_debounce_time then
         return
@@ -233,7 +236,7 @@ function ENT:Pain(other, dmg)
 
 end
 
-function ENT:Die(other, dmg) 
+function ENT:GunnerDie(other, dmg) 
 
 	if self:Health() <= self.GibHealth and false then
 		self:DoSound( self.Sound_Gib )
