@@ -343,11 +343,37 @@ end
 
 function ENT:TriggerSpawn()
 
+    self:SetSolid(SOLID_BBOX)
+    self:ClearFlagSV(SVF_NOCLIENT)
+    self.air_finished = level.time + 12
+    self.takedamage = DAMAGE_AIM
+
+    self:Start_Go()
+
+    if IsValid(self.enemy) and bit.band(self.spawnflags,1) == 0 then
+        if bit.band(self.enemy:GetFlags(), FL_NOTARGET) == 0 then
+            ai_found_target(self)
+            return
+        end
+    end
+
+    self.enemy = nil
+
 end
 
-function ENT:TriggerUsed()
+function ENT:TriggerUsed(other, activator)
 
     print("OK MONSTER WANTS TO SPAWN NOW: " .. tostring(self))
+
+    self.think = self.TriggerSpawn
+    self.nextthink = level.time + level.frametime
+
+    if IsValid(activator) and activator:IsPlayer() then
+        self.enemy = activator
+    end
+
+    self.use = self.MonsterUse
+
 
 end
 

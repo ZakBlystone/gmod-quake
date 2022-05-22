@@ -27,6 +27,7 @@ function ENT:SecretUse(other, activator)
 
     level.found_secrets = level.found_secrets + 1
 
+    G_UseTargets(self, activator)
     self:EmitSound(self.sound_to_play, 75, 100, 1, CHAN_VOICE)
     self:Remove()
 

@@ -41,6 +41,10 @@ function ENT:Initialize()
 
         self.takedamage = DAMAGE_YES
 
+    else
+
+        self:SetHealth(self.health or 100)
+
     end
 
 end
