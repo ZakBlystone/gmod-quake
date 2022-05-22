@@ -40,7 +40,10 @@ if SERVER then
 
             level_timer(level.time + ent.delay, function()
             
+                local prev_delay = ent.delay
+                ent.delay = 0
                 G_UseTargets(ent, activator)
+                ent.delay = prev_delay
 
             end)
             return
@@ -84,7 +87,7 @@ if SERVER then
                     if v.IsPlaceholder then
                     print( tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
                     end
-                    v:QUse(v, activator)
+                    v:QUse(ent, activator)
                 end
 
                 if v:GetClass() == "func_door" then
