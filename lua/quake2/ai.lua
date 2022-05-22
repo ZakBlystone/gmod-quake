@@ -296,6 +296,7 @@ function ai_find_target(self)
 
     loop_safe()
 
+    --if true then return false end
     if not IsValid(self) then return false end
 
     if bit.band(self.info.ai_flags, AI_GOOD_GUY) ~= 0 then return false end
@@ -348,7 +349,7 @@ function ai_find_target(self)
 
         if not ai_visible(self, client) then return false end
         if r == RANGE_NEAR then
-            if client.show_hostile ~= 0 and client.show_hostile < level.time 
+            if client.show_hostile < level.time 
             and not ai_infront(self, client) then
                 return false
             end
@@ -400,7 +401,7 @@ function ai_find_target(self)
 
     ai_found_target(self)
 
-    if bit.band(self.info.ai_flags, AI_SOUND_TARGET) == 0 and self.info.sight then
+    if bit.band(self.info.ai_flags, AI_SOUND_TARGET) == 0 and self.info.sight ~= nil then
         self.info.sight(self, self.enemy)
     end
 

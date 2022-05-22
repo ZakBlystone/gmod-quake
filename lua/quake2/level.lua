@@ -27,7 +27,6 @@ if SERVER then
         current_entity = nil,
         mapname = game.GetMap(),
         intermissiontime = 0,
-
         timers = {},
     }
 
@@ -73,6 +72,7 @@ if SERVER then
         level.found_goals = 0
         level.total_monsters = 0
         level.killed_monsters = 0
+        level.timers = {}
     end)
 
     hook.Add("PostCleanupMap", "q2_level_postclean", function()
@@ -89,12 +89,21 @@ if SERVER then
 
     end)
 
+    local indent = 0
+    local t_idx = 0
+
     function level_timer(time, func)
+
+        --print( string.rep("\t", indent) .. "CREATE TIMER: " .. tostring(t_idx))
+
 
         level.timers[#level.timers+1] = {
             func = func,
             time = time,
+            idx = t_idx,
         }
+
+        t_idx = t_idx + 1
 
     end
 
@@ -139,11 +148,18 @@ if SERVER then
 
     function level_run_frame()
 
+        --print("NUM TIMERS: " .. tostring(#level.timers))
+
         for i=#level.timers, 1, -1 do
             local t = level.timers[i]
             if t.time <= level.time then
+                --print(string.rep("\t", indent) .. "EXEC TIMER[" .. i .. "]: " .. tostring(t.idx))
+                --indent = indent + 1
                 t.func()
+                --indent = indent - 1
                 table.remove(level.timers,i)
+            else
+                --print("remain: " .. t.idx .. " " .. t.time - level.time)
             end
         end
 

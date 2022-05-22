@@ -99,6 +99,7 @@ fields = {
     {"minpitch", "minpitch", F_FLOAT, FFL_SPAWNTEMP},
     {"maxpitch", "maxpitch", F_FLOAT, FFL_SPAWNTEMP},
     {"nextmap", "nextmap", F_LSTRING, FFL_SPAWNTEMP},
+    {"debugstr", "debugstr", F_LSTRING, FFL_SPAWNTEMP}, -- field for debugging
 }
 
 local default_spawn_temp = {
@@ -140,7 +141,7 @@ end)
 function field_parse(key, value, ent)
 
     if not ent.__fields_initialized then
-        print("INIT FIELDS FOR ENTITY: " .. ent:GetClass())
+        --print("INIT FIELDS FOR ENTITY: " .. ent:GetClass())
         ent:InitFields()
     end
 

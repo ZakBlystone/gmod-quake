@@ -8,6 +8,7 @@ ENT.Base = "q2_base_brush"
 ENT.PrintName = "Quake 2 Plat"
 ENT.Author = "Zak"
 ENT.Interpolated = true
+ENT.ShouldNormalize = false
 
 ENT.Sound_Start = Sound("quake2/plats/pt1_strt.wav")
 ENT.Sound_End = Sound("quake2/plats/pt1_end.wav")
@@ -20,22 +21,7 @@ function ENT:Initialize()
         self.nextthink = level.time + 1
         self.movetype = MOVETYPE_PUSH
         self.blocked = self.Blocked
-        self.move = {
-            state = 0,
-            start_origin = Vector(0,0,0),
-            end_origin = Vector(0,0,0),
-            start_angles = Angle(0,0,0),
-            end_angles = Angle(0,0,0),
-            dir = Vector(0,0,0),
-            distance = 0,
-            wait = self.wait,
-            current_speed = 0,
-            move_speed = 0,
-            next_speed = 0,
-            remaining_distance = 0,
-            decel_distance = 0,
-            endfunc = nil,
-        }
+        self.move = self.moveinfo
         
         if self.speed == 0 then
             self.speed = 20
@@ -231,181 +217,42 @@ end
 
 function ENT:AccelMove()
 
-    self.move.remaining_distance = self.move.remaining_distance - self.move.current_speed
-
-    if self.move.current_speed == 0 then
-        self:CalcAccelMove()
-    end
-
-    self:Accelerate()
-
-    if self.move.remaining_distance <= self.move.current_speed then
-        self:MoveFinal()
-        return
-    end
-
-    self.velocity = self.move.dir * self.move.current_speed * 10
-    self.nextthink = level.time + level.frametime
-    self.think = self.AccelMove
+    phys_accel_move(self)
 
 end
 
 function ENT:CalcAccelMove()
 
-    local function AccelerationDistance(target, rate)
-        return target * ((target / rate) + 1) / 2
-    end
-
-    self.move.move_speed = self.move.speed
-
-    if self.move.remaining_distance < self.move.accel then
-        self.move.current_speed = self.move.remaining_distance
-        return
-    end
-
-    local accel_dist = AccelerationDistance(self.move.speed, self.move.accel)
-	local decel_dist = AccelerationDistance(self.move.speed, self.move.decel)
-
-    if self.move.remaining_distance - accel_dist - decel_dist < 0 then
-        local f = (self.move.accel +
-        self.move.decel) / (self.move.accel * self.move.decel)
-
-        self.move.move_speed = (-2 + math.sqrt(4-4*f*(-2 * self.move.remaining_distance))) / (2 * f)
-        decel_dist = AccelerationDistance(self.move.move_speed, self.move.decel)
-    end
-
-    self.move.decel_distance = decel_dist
+    phys_calc_accel_move(self)
 
 end
 
 function ENT:Accelerate()
 
-	if self.move.remaining_distance <= self.move.decel_distance then
-
-		if self.move.remaining_distance < self.move.decel_distance then
-
-			if self.move.next_speed ~= 0 then
-				self.move.current_speed = self.move.next_speed
-				self.move.next_speed = 0
-				return;
-            end
-
-			if self.move.current_speed > self.move.decel then
-				self.move.current_speed = self.move.current_speed - self.move.decel
-            end
-		end
-
-		return;
-	end
-
-	if self.move.current_speed == self.move.move_speed then
-
-		if self.move.remaining_distance - self.move.current_speed <
-        self.move.decel_distance then
-
-			local p1_distance = self.move.remaining_distance - self.move.decel_distance
-			local p2_distance = self.move.move_speed * (1.0 - (p1_distance / self.move.move_speed))
-			local distance = p1_distance + p2_distance
-			self.move.current_speed = self.move.move_speed
-			self.move.next_speed = self.move.move_speed - self.move.decel *
-								   (p2_distance / distance)
-			return
-		end
-
-	end
-
-	if self.move.current_speed < self.move.speed then
-
-		local old_speed = self.move.current_speed
-
-		self.move.current_speed = self.move.current_speed + self.move.accel;
-
-		if self.move.current_speed > self.move.speed then
-			self.move.current_speed = self.move.speed;
-        end
-
-		if self.move.remaining_distance - self.move.current_speed >=
-        self.move.decel_distance then
-			return
-		end
-
-		local p1_distance = self.move.remaining_distance - self.move.decel_distance
-		local p1_speed = (old_speed + self.move.move_speed) / 2.0
-		local p2_distance = self.move.move_speed * (1.0 - (p1_distance / p1_speed))
-		local distance = p1_distance + p2_distance
-		self.move.current_speed =
-			(p1_speed *
-			 (p1_distance /
-		 distance)) + (self.move.move_speed * (p2_distance / distance));
-         self.move.next_speed = self.move.move_speed - self.move.decel *
-							   (p2_distance / distance);
-		return
-	end
+    phys_accelerate(self)
 
 end
 
 function ENT:MoveBegin()
 
-    if self.move.speed * level.frametime >= self.move.remaining_distance then
-        self:MoveFinal()
-        return
-    end
-
-    self.velocity = self.move.dir * self.move.speed
-    local frames = math.floor( (self.move.remaining_distance / self.move.speed) / level.frametime )
-
-    self.move.remaining_distance = self.move.remaining_distance - frames * self.move.speed * level.frametime
-    self.nextthink = level.time + (frames * level.frametime)
-    self.think = self.MoveFinal
-
-    print("BEGIN MOVE: " .. tostring(self.velocity) .. " " .. tostring(self.move.dir) .. " " .. self.move.speed)
-    print("NEXT MOVE IN: " .. frames * level.frametime)
+    phys_move_begin(self)
 
 end
 
 function ENT:MoveCalc(dest, func)
 
-    self.velocity:SetUnpacked(0,0,0)
-    self.move.dir:Set( dest - self:GetPos() )
-    self.move.remaining_distance = self.move.dir:Length()
-    self.move.endfunc = func
-
-    self.move.dir:Normalize()
-
-    print("MOVE DIR: " .. self.move.remaining_distance)
-
-    if self.move.speed == self.move.accel and 
-    self.move.speed == self.move.decel then
-        if level.current_entity == (self:HasFlag(FL_TEAMSLAVE) and self.teammaster or self) then
-            self:MoveBegin()
-        else
-            self.nextthink = level.time + level.frametime
-            self.think = self.MoveBegin
-        end
-    else
-        self.move.current_speed = 0
-        self.think = self.AccelMove
-        self.nextthink = level.time + level.frametime
-    end
+    phys_move_calc(self, dest, func)
 
 end
 
 function ENT:MoveFinal()
 
-    print("MOVE FINAL")
-    if self.move.remaining_distance == 0 then self:MoveDone() return end
-
-    self.velocity = self.move.dir * (self.move.remaining_distance / level.frametime)
-
-    self.think = self.MoveDone
-    self.nextthink = level.time + level.frametime
+    phys_move_final(self)
 
 end
 
 function ENT:MoveDone()
 
-    print("MOVE DONE")
-    self.velocity:SetUnpacked(0,0,0)
-    self.move.endfunc(self)
+    phys_move_done(self)
 
 end

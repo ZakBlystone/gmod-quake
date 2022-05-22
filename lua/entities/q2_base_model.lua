@@ -64,10 +64,6 @@ function ENT:Draw()
 
     --local mins, maxs = self:GetCollisionBounds()
     --render.DrawWireframeBox( self:GetPos(), self:GetAngles(), mins, maxs, Color(255,100,100) )
-
-    -- Dumb hack
-    self:SetModelScale(0.001)
-    --self:SetModelScale(1)
     self:DrawModel()
     
     local old_frame, new_frame = self.old_frame, self.new_frame

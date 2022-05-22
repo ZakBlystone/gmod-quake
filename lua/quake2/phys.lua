@@ -186,3 +186,189 @@ function phys_pusher( ent )
 
 
 end
+
+function phys_move_done(ent)
+
+    --print("MOVE DONE")
+    ent.velocity:SetUnpacked(0,0,0)
+    ent.moveinfo.endfunc(ent)
+
+end
+
+function phys_move_final(ent)
+
+    local move = ent.moveinfo
+    --print("MOVE FINAL")
+    if move.remaining_distance == 0 then phys_move_done(ent) return end
+
+    ent.velocity = move.dir * (move.remaining_distance / level.frametime)
+
+    ent.think = phys_move_done
+    ent.nextthink = level.time + level.frametime
+
+end
+
+function phys_move_begin(ent)
+
+    local move = ent.moveinfo
+    if move.speed * level.frametime >= move.remaining_distance then
+        phys_move_final(ent)
+        return
+    end
+
+    ent.velocity = move.dir * move.speed
+    local frames = math.floor( (move.remaining_distance / move.speed) / level.frametime )
+
+    move.remaining_distance = move.remaining_distance - frames * move.speed * level.frametime
+    ent.nextthink = level.time + (frames * level.frametime)
+    ent.think = phys_move_final
+
+    --print("BEGIN MOVE: " .. tostring(ent.velocity) .. " " .. tostring(move.dir) .. " " .. move.speed)
+    --print("NEXT MOVE IN: " .. frames * level.frametime)
+
+end
+
+function phys_move_calc(ent, dest, func)
+
+    local move = ent.moveinfo
+    ent.velocity:SetUnpacked(0,0,0)
+    move.dir:Set( dest - ent:GetPos() )
+    move.remaining_distance = move.dir:Length()
+    move.endfunc = func
+
+    move.dir:Normalize()
+
+    --print("MOVE DIR: " .. move.remaining_distance)
+
+    if move.speed == move.accel and 
+    move.speed == move.decel then
+        if level.current_entity == (ent:HasFlag(FL_TEAMSLAVE) and ent.teammaster or ent) then
+            phys_move_begin(ent)
+        else
+            ent.nextthink = level.time + level.frametime
+            ent.think = phys_move_begin
+        end
+    else
+        move.current_speed = 0
+        ent.think = phys_accel_move
+        ent.nextthink = level.time + level.frametime
+    end
+
+end
+
+function phys_accel_move(ent)
+
+    local move = ent.moveinfo
+    move.remaining_distance = move.remaining_distance - move.current_speed
+
+    if move.current_speed == 0 then
+        phys_calc_accel_move(ent)
+    end
+
+    phys_accelerate(ent)
+
+    if move.remaining_distance <= move.current_speed then
+        phys_move_final(ent)
+        return
+    end
+
+    ent.velocity = move.dir * move.current_speed * 10
+    ent.nextthink = level.time + level.frametime
+    ent.think = phys_accel_move
+
+end
+
+function phys_calc_accel_move(ent)
+
+    local move = ent.moveinfo
+    local function AccelerationDistance(target, rate)
+        return target * ((target / rate) + 1) / 2
+    end
+
+    move.move_speed = move.speed
+
+    if move.remaining_distance < move.accel then
+        move.current_speed = move.remaining_distance
+        return
+    end
+
+    local accel_dist = AccelerationDistance(move.speed, move.accel)
+	local decel_dist = AccelerationDistance(move.speed, move.decel)
+
+    if move.remaining_distance - accel_dist - decel_dist < 0 then
+        local f = (move.accel +
+        move.decel) / (move.accel * move.decel)
+
+        move.move_speed = (-2 + math.sqrt(4-4*f*(-2 * move.remaining_distance))) / (2 * f)
+        decel_dist = AccelerationDistance(move.move_speed, move.decel)
+    end
+
+    move.decel_distance = decel_dist
+
+end
+
+function phys_accelerate(ent)
+
+    local move = ent.moveinfo
+	if move.remaining_distance <= move.decel_distance then
+
+		if move.remaining_distance < move.decel_distance then
+
+			if move.next_speed ~= 0 then
+				move.current_speed = move.next_speed
+				move.next_speed = 0
+				return;
+            end
+
+			if move.current_speed > move.decel then
+				move.current_speed = move.current_speed - move.decel
+            end
+		end
+
+		return;
+	end
+
+	if move.current_speed == move.move_speed then
+
+		if move.remaining_distance - move.current_speed <
+        move.decel_distance then
+
+			local p1_distance = move.remaining_distance - move.decel_distance
+			local p2_distance = move.move_speed * (1.0 - (p1_distance / move.move_speed))
+			local distance = p1_distance + p2_distance
+			move.current_speed = move.move_speed
+			move.next_speed = move.move_speed - move.decel * (p2_distance / distance)
+			return
+		end
+
+	end
+
+	if move.current_speed < move.speed then
+
+		local old_speed = move.current_speed
+
+		move.current_speed = move.current_speed + move.accel;
+
+		if move.current_speed > move.speed then
+			move.current_speed = move.speed;
+        end
+
+		if move.remaining_distance - move.current_speed >=
+        move.decel_distance then
+			return
+		end
+
+		local p1_distance = move.remaining_distance - move.decel_distance
+		local p1_speed = (old_speed + move.move_speed) / 2.0
+		local p2_distance = move.move_speed * (1.0 - (p1_distance / p1_speed))
+		local distance = p1_distance + p2_distance
+		move.current_speed =
+			(p1_speed *
+			 (p1_distance /
+		 distance)) + (move.move_speed * (p2_distance / distance));
+         move.next_speed = move.move_speed - move.decel *
+							   (p2_distance / distance);
+		return
+	end
+
+end

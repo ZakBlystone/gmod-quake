@@ -7,6 +7,20 @@ DEFINE_BASECLASS( "q2_base_point" )
 ENT.Base = "q2_base_point"
 ENT.PrintName = "Secret"
 
+SPLASH_UNKNOWN = 0
+SPLASH_SPARKS = 1
+SPLASH_BLUE_WATER = 2
+SPLASH_BROWN_WATER = 3
+SPLASH_SLIME = 4
+SPLASH_LAVA = 5
+SPLASH_BLOOD = 6
+
+ENT.SparkSounds = {
+    Sound("quake2/world/spark5.wav"),
+    Sound("quake2/world/spark6.wav"),
+    Sound("quake2/world/spark7.wav"),
+}
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -32,5 +46,9 @@ function ENT:SplashUse(other, activator)
     effectdata:SetScale(2)
     effectdata:SetMagnitude(2)
     util.Effect( "ManhackSparks", effectdata )
+
+    if self.sounds == SPLASH_SPARKS then
+        self:EmitSound( self.SparkSounds[ math.random(1,#self.SparkSounds) ] )
+    end
 
 end

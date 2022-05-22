@@ -45,6 +45,21 @@ function ENT:Touch( ent )
 
 end
 
+function ENT:GetBrushPos()
+
+    local mins, maxs = self:GetCollisionBounds()
+    return (mins + maxs) / 2
+
+end
+
+function ENT:GetLocalBounds()
+
+    local mins, maxs = self:GetCollisionBounds()
+    local pos = (mins + maxs) / 2
+    return mins - pos, maxs - pos
+
+end
+
 function ENT:DoSound( snd, chan, atten )
 
     if snd == nil then return end

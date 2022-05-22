@@ -260,6 +260,21 @@ DOOR_TOGGLE = 32
 DOOR_X_AXIS = 64
 DOOR_Y_AXIS = 128
 
+SPAWNFLAG_NOT_EASY = 0x00000100
+SPAWNFLAG_NOT_MEDIUM = 0x00000200
+SPAWNFLAG_NOT_HARD = 0x00000400
+SPAWNFLAG_NOT_DEATHMATCH = 0x00000800
+SPAWNFLAG_NOT_COOP = 0x00001000
+
+function ENT:UpdateTransmitState()
+
+    --print("update tstate")
+    if self:HasFlagSV( SVF_NOCLIENT ) then return TRANSMIT_NEVER end
+
+    return TRANSMIT_PVS
+
+end
+
 function ENT:Skill()
 
     return SKILL_HARDPLUS
@@ -302,15 +317,25 @@ function ENT:SetFlag( flag )
 end
 
 function ENT:HasFlagSV( flag )
-    return bit.band(self.svflags, flag) ~= 0
+    return bit.band(self.svflags or 0, flag) ~= 0
 end
 
 function ENT:ClearFlagSV( flag )
-   self.svflags = bit.band( self.svflags, bit.bnot(flag) )
+    local p = self.svflags
+    self.svflags = bit.band( self.svflags, bit.bnot(flag) )
+    if self.svflags ~= p then
+        print("NEED TO UPDATE TRANSMIT STATE")
+        self:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
+    end
 end
 
 function ENT:SetFlagSV( flag )
+    local p = self.svflags
     self.svflags = bit.bor( self.svflags, flag )
+    if self.svflags ~= p then
+        print("NEED TO UPDATE TRANSMIT STATE")
+        self:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
+    end
 end
 
 function ENT:HasFlagFX( flag )
@@ -327,9 +352,14 @@ end
 
 function ENT:Pain( other, dmg )
 
+    --TODO: Calculate "Kick"
+    if self.pain then self.pain( self, other, dmg ) end
+
 end
 
 function ENT:Die( other, dmg )
+
+    if self.die then self.die( self, other, dmg ) end
 
 end
 
@@ -436,7 +466,7 @@ function ENT:InitFields()
     self.deadflag = self.deadflag or 0
     self.velocity = self.velocity or Vector(0,0,0)
     self.avelocity = self.avelocity or Vector(0,0,0)
-    self.takedamage = self.takedamage or DAMAGE_YES
+    self.takedamage = self.takedamage or DAMAGE_NO
     self.movetype = self.movetype or MOVETYPE_NONE
     self.nextthink = self.nextthink or 0
     self.gravity = self.gravity or 1
@@ -483,12 +513,41 @@ function ENT:InitFields()
     self.angle = self.angle or 0
     self.teammaster = nil
     self.teamchain = nil
+    self.health = 0
+    self.moveinfo = {
+        state = 0,
+        start_origin = Vector(0,0,0),
+        end_origin = Vector(0,0,0),
+        start_angles = Angle(0,0,0),
+        end_angles = Angle(0,0,0),
+        dir = Vector(0,0,0),
+        distance = 0,
+        wait = self.wait,
+        current_speed = 0,
+        move_speed = 0,
+        next_speed = 0,
+        remaining_distance = 0,
+        decel_distance = 0,
+        endfunc = nil,
+    }
 
 end
 
 function ENT:Initialize()
 
     self:InitFields()
+
+    if SERVER then
+        if bit.band(self.spawnflags, SPAWNFLAG_NOT_EASY) ~= 0 then
+            if self:Skill() == SKILL_EASY then self:Remove() end
+        end
+        if bit.band(self.spawnflags, SPAWNFLAG_NOT_MEDIUM) ~= 0 then
+            if self:Skill() == SKILL_MEDIUM then self:Remove() end
+        end
+        if bit.band(self.spawnflags, SPAWNFLAG_NOT_HARD) ~= 0 then
+            if self:Skill() >= SKILL_HARD then self:Remove() end
+        end
+    end
 
 end
 
@@ -532,7 +591,7 @@ function ENT:OnTakeDamage(dmg)
 
     BaseClass.OnTakeDamage(self, dmg)
 
-    if not self.takedamage then return end
+    if self.takedamage == DAMAGE_NO then print("DAMAGE BLOCKED") return end
 
     self:DamageEffects( dmg )
 
@@ -541,11 +600,31 @@ function ENT:OnTakeDamage(dmg)
     self:SetHealth( prev_health - dmg:GetDamage() )
 
     if self:Health() > 0 then
+        print("->TAKE DAMAGE PAIN: " .. tostring(self) .. " " .. dmg:GetDamage())
         self:Pain( dmg:GetAttacker(), dmg )
     end
 
     if self:Health() <= 0 and prev_health > 0 then
+        print("->TAKE DAMAGE DEATH: " .. tostring(self) .. " " .. dmg:GetDamage())
         self:Die( dmg:GetAttacker(), dmg )
+    elseif self:Health() <= 0 then
+        print("->ALREADY DEAD: " .. tostring(self) .. " : " .. prev_health .. " -> " .. tostring(self:Health()) )
     end
+
+end
+
+function ENT:DrawDebugMarker( text, col )
+
+    local eye = EyeAngles()
+    local ang = Angle(0,eye.yaw-90,0)
+    ang:RotateAroundAxis(ang:Forward(), -eye.pitch + 90)
+    cam.Start3D2D(self:GetPos(), ang, 0.25)
+
+    col = col or Color(255,255,255)
+
+    draw.SimpleText(
+        tostring(text), "DermaDefault", 0, 0, col, TEXT_ALIGN_CENTER)
+
+    cam.End3D2D()
 
 end

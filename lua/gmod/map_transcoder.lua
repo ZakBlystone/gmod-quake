@@ -94,11 +94,13 @@ local converters = {
     ["func_conveyor"] = "q2_func_water",
     ["func_explosive"] = "q2_func_explosive",
     ["func_plat"] = "q2_func_plat",
+    ["func_timer"] = "q2_func_timer",
     ["func_train"] = "q2_func_train",
     ["func_wall"] = "q2_func_wall",
     ["info_player_start"] = "q2_info_player_start",
     ["info_player_coop"] = "q2_info_player_coop",
     ["info_player_deathmatch"] = "q2_info_player_deathmatch",
+    ["path_corner"] = "q2_path_corner",
     ["point_combat"] = "q2_point_combat",
     ["target_changelevel"] = "q2_target_changelevel",
     ["target_explosion"] = "q2_target_explosion",
@@ -111,6 +113,7 @@ local converters = {
     ["trigger_hurt"] = "q2_trigger_hurt",
     ["trigger_multiple"] = "q2_trigger_multiple",
     ["trigger_once"] = "q2_trigger_once",
+    ["trigger_relay"] = "q2_trigger_relay",
 }
 
 -- TODO: item conversion via table
@@ -203,7 +206,7 @@ local function ConvertEntity( ent )
         return converter( ent )
     end
     print(ent.classname)
-    return nil
+    return { classname = "q2_placeholder", q2_debugstr = ent.classname }
 end
 
 local written = {}
@@ -966,10 +969,13 @@ LightmappedGeneric
             local v_origin = v.origin
             local _style = v.style and tonumber(v.style) or 0
             world_lights[#world_lights+1] = {
-                intensity = (tonumber(v.light) * 0.75) * v_intensity,
+                intensity = (tonumber(v.light) * 0.5) * v_intensity,
                 origin = v_origin,
                 cluster = find_cluster( v_origin ),
                 style = _style,
+                normal = Vector(0,0,-1),
+                mode = gmod.EMIT_POINT,
+                --mode = gmod.EMIT_QUAKELIGHT,
             }
         else
             if v.classname == "func_plat" then PrintTable(v) end
@@ -1001,6 +1007,15 @@ LightmappedGeneric
         end
     end
 
+    world_lights[#world_lights+1] = {
+        origin = Vector(0,0,0),
+        intensity = Vector(1,1,1),
+        normal = Vector(0,0,-1),
+        cluster = 0,
+        mode = gmod.EMIT_SKYLIGHT,
+        style = 0,
+    }
+
     --error("")
 
     coroutine.yield("Writing World Lights")
@@ -1012,11 +1027,11 @@ LightmappedGeneric
         _worldlights:WriteFloat(v.intensity.x)
         _worldlights:WriteFloat(v.intensity.y)
         _worldlights:WriteFloat(v.intensity.z)
-        _worldlights:WriteFloat(0) --normal
-        _worldlights:WriteFloat(0)
-        _worldlights:WriteFloat(-1)
+        _worldlights:WriteFloat(v.normal.x) --normal
+        _worldlights:WriteFloat(v.normal.y)
+        _worldlights:WriteFloat(v.normal.z)
         _worldlights:WriteLong(v.cluster)
-        _worldlights:WriteLong(gmod.EMIT_POINT)
+        _worldlights:WriteLong(v.mode)
         _worldlights:WriteLong(v.style)
 
         _worldlights:WriteFloat(0) --stopdot

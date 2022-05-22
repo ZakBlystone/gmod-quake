@@ -19,6 +19,8 @@ function ENT:UseExplosion(other, activator)
 
     self.activator = activator
 
+    print("TARGET EXPLOSION SHOULD HAPPEN: " .. tostring(self.delay))
+
     if self.delay == 0 then
         self:Explode()
         return
@@ -40,7 +42,10 @@ function ENT:Explode()
     explode:Fire("Explode")
 
     local save = self.delay
+    self.delay = 0
     G_UseTargets(self, self.activator)
     self.delay = save
 
 end
+
+EntDebugMarker(ENT, "TARGET EXPLOSION")

@@ -1,5 +1,21 @@
 module("quake2", package.seeall)
 
+function EntDebugMarker( ENT, text, color )
+
+    print("DEF DEBUG MARKER: " .. tostring(ENT))
+    ENT.Type = "anim"
+    ENT.UpdateTransmitState = function()
+        return TRANSMIT_PVS
+    end
+
+    local pdraw = ENT.Draw
+    ENT.Draw = function(ent)
+        if pdraw then pdraw(ent) end
+        ent:DrawDebugMarker( text, color )
+    end
+
+end
+
 if SERVER then
 
     function G_SetMoveDir(angles, movedir)
@@ -65,7 +81,9 @@ if SERVER then
                 if v == ent then continue end
 
                 if v.QUse then
+                    if v.IsPlaceholder then
                     print( tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
+                    end
                     v:QUse(v, activator)
                 end
 
@@ -100,6 +118,33 @@ if SERVER then
         end
 
         return choices[math.random(1, #choices)]
+
+    end
+
+    function G_TouchTriggers(ent)
+
+        if not IsValid(ent) then return end
+
+        if ent:IsPlayer() or ent.is_monster then
+            if ent:Health() <= 0 then return end
+        end
+
+        local pos = ent:GetPos()
+        local mins, maxs = ent:GetCollisionBounds()
+        local absmin, absmax = pos + mins, pos + maxs
+
+        local touches = ents.FindInBox(absmin, absmax)
+        for _,v in ipairs(touches) do
+
+            if bit.band(v:GetSolidFlags(), FSOLID_TRIGGER) ~= 0 then
+
+                if v.touch then
+                    v.touch(v, ent, nil, nil)
+                end
+
+            end
+
+        end
 
     end
 

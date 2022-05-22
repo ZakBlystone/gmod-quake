@@ -90,7 +90,7 @@ function ENT:MultiTrigger()
 
     if self.nextthink ~= 0 then return end
 
-    --print("Touched trigger: " .. tostring(self))
+    print("Touched trigger: " .. tostring(self))
 
     G_UseTargets(self, self.activator)
 

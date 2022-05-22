@@ -78,7 +78,7 @@ function ENT:Die(other, dmg)
     self.deadflag = DEAD_DEAD
 	self.takedamage = DAMAGE_YES
 
-    local n = 2 --math.random(3)
+    local n = math.random(3)
 
     if n == 1 then
 	    self:DoSound( self.Sound_Death2 )

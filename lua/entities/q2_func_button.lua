@@ -13,7 +13,24 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    self.touch = self.TouchButton
+    if SERVER then
+        self.touch = self.TouchButton
+
+        if self.health ~= 0 then
+            self.die = self.ButtonKilled
+            self.takedamage = DAMAGE_YES
+            self:SetHealth(self.health) --TODO: unify this so it is automatic
+        end
+    end
+
+end
+
+function ENT:ButtonKilled(attacker, dmg)
+
+    self.activator = attacker
+    self.health = self.max_health
+    self.takedamage = DAMAGE_NO
+    self:ButtonFire()
 
 end
 
@@ -27,5 +44,11 @@ function ENT:TouchButton( entity )
 
     -- TODO: temporary
     self.debounce_touch = level.time + 1
+
+end
+
+function ENT:ButtonFire()
+
+    G_UseTargets( self, self.activator )
 
 end
