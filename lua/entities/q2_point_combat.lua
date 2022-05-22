@@ -28,6 +28,8 @@ function ENT:CombatTouch(other)
 
     if not IsValid(other) then return end
 
+    if other.movetarget ~= self then return end
+
     if self.target ~= nil then
 
         other.target = self.target
@@ -79,3 +81,5 @@ function ENT:CombatTouch(other)
     end
 
 end
+
+--EntDebugMarker(ENT, "COMBAT POINT")
