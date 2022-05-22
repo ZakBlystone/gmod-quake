@@ -330,7 +330,7 @@ function ENT:MoveFrame()
         if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
             move.frame[index].ai(self, move.frame[index].dist * info.scale * QUAKE2_SCALE)
         else
-            print("HOLDING FRAME")
+            --print("HOLDING FRAME")
             move.frame[index].ai(self, 0)
         end
     end
@@ -380,7 +380,7 @@ end
 function ENT:Start_Triggered()
     -- Hide until activated
 
-    print("START MONSTER: " .. tostring(self) .. " defer trigger")
+    --print("START MONSTER: " .. tostring(self) .. " defer trigger")
 
     self:SetFlagSV(SVF_NOCLIENT)
     self:SetSolid(SOLID_NONE)
@@ -436,7 +436,8 @@ function ENT:Start_Go()
         else
             self.goalentity = nil
             self.movetarget = nil
-            self.target = nil
+            self.info.pause_time = 100000000
+            self.info.stand(self)
         end
 
     else
@@ -561,7 +562,6 @@ function ENT:Start_Walk_Go()
     if self.yaw_speed == 0 then self.yaw_speed = 20 end
     if self.viewheight == 0 then self.viewheight = 25 end
 
-    print("START WALK GO[" .. tostring(self) .. "]: " .. tostring(bit.band(flags, 2)))
     if bit.band(flags, 2) ~= 0 then -- do this later
         self:Start_Triggered()
     else

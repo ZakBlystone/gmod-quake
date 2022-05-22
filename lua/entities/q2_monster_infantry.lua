@@ -101,7 +101,6 @@ end
 
 function ENT:Walk()
 
-    print("OK WE WALK NOW")
     self.info.current_move = self.Infantry_Move_Walk
 
 end
