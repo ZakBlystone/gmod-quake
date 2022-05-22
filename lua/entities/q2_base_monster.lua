@@ -646,4 +646,27 @@ function ENT:FliesOff()
 
 end
 
+function ENT:Die( other, dmg )
+
+    BaseClass.Die(self, other, dmg)
+
+    -- Death use
+
+    self.CanFly = false
+    self.CanSwim = false
+    self.info.ai_flags = bit.band(self.info.ai_flags, AI_GOOD_GUY)
+
+    if self.item then
+        --TODO: drop an item
+        print("DROP ITEM: " .. tostring(self.item))
+    end
+
+    if self.deathtarget ~= nil then self.target = self.deathtarget end
+
+    if self.target == nil then return end
+
+    G_UseTargets(self, self.enemy)
+
+end
+
 print("RELOAD MONSTER")
