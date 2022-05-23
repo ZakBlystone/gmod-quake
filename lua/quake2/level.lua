@@ -146,6 +146,29 @@ if SERVER then
         ent:QPostFrame()
     end
 
+    local function level_run_player(ply)
+
+        --TODO: temporary lava burning
+        if not IsValid(ply) then return end
+        if ply:Alive() and ply:Health() > 0 then
+            if ply.next_burn == nil or ply.next_burn < level.time then
+                ply.next_burn = level.time + 0.1
+                local pc = util.PointContents(ply:GetPos())
+                if bit.band(pc, CONTENTS_SLIME) ~= 0 then
+                    local d = DamageInfo()
+                    d:SetAttacker(ply)
+                    d:SetInflictor(ply)
+                    d:SetDamageType(DMG_BURN)
+                    d:SetDamageForce( Vector(0,0,0) )
+                    d:SetDamage(10)
+                    ply:TakeDamageInfo(d)
+                    --ply:Ignite(1, 0.1)
+                end
+            end
+        end
+
+    end
+
     function level_run_frame()
 
         --print("NUM TIMERS: " .. tostring(#level.timers))
@@ -163,20 +186,23 @@ if SERVER then
             end
         end
 
+        level.loop_safe = 0
+
+        level.framenum = level.framenum + 1
+        level.time = level.framenum * FRAMETIME
+
+    
         for _,v in ipairs(player.GetAll()) do
             local off = v:GetViewOffset()
             if v:Crouching() then off = v:GetViewOffsetDucked() end
+            v.__old_velocity = v:GetVelocity()
             v.velocity = v:GetVelocity()
             v.viewheight = off.z
             v.takedamage = true
             v.groundentity = v:GetGroundEntity()
             v.show_hostile = v.show_hostile or 0
+            level_run_player(v)
         end
-
-        level.loop_safe = 0
-
-        level.framenum = level.framenum + 1
-        level.time = level.framenum * FRAMETIME
 
         ai_set_sight_client()
 
@@ -187,9 +213,9 @@ if SERVER then
         end
 
         for _,v in ipairs(player.GetAll()) do
-            if v.velocity ~= v:GetVelocity() then
+            if v.velocity ~= v.__old_velocity then
                 v:SetVelocity(v.velocity)
-                print("Player Pushed")
+                print("Player Pushed: ", tostring(v.velocity))
             end
         end
 
