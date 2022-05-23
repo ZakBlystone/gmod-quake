@@ -4,6 +4,7 @@ local enemy_vis = false
 local enemy_infront = false
 local enemy_range = 0
 local enemy_yaw = 0
+local no_target = true
 
 G_LOOP_SAFE = 0
 
@@ -254,6 +255,7 @@ function ai_found_target(self)
 
     loop_safe()
 
+    if no_target then self.enemy = nil return end
     if not IsValid(self) or not IsValid(self.enemy) then
         return
     end
@@ -296,7 +298,7 @@ function ai_find_target(self)
 
     loop_safe()
 
-    --if true then return false end
+    if no_target then return false end
     if not IsValid(self) then return false end
 
     if bit.band(self.info.ai_flags, AI_GOOD_GUY) ~= 0 then return false end
