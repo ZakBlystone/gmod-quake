@@ -132,6 +132,9 @@ if SERVER then
         
         level.current_entity = ent
 
+        if ent:GetEvent() ~= EV_NONE then
+            ent:SetEvent(EV_NONE) -- clear active event
+        end
         --if ent.is_monster then return end
 
         level_run_think(ent)

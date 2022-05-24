@@ -266,6 +266,15 @@ SPAWNFLAG_NOT_HARD = 0x00000400
 SPAWNFLAG_NOT_DEATHMATCH = 0x00000800
 SPAWNFLAG_NOT_COOP = 0x00001000
 
+EV_NONE = 0
+EV_ITEM_RESPAWN = 1
+EV_FOOTSTEP = 2
+EV_FALLSHORT = 3
+EV_FALL = 4
+EV_FALLFAR = 5
+EV_PLAYER_TELEPORT = 6
+EV_OTHER_TELEPORT = 7
+
 function ENT:UpdateTransmitState()
 
     --print("update tstate")
@@ -301,7 +310,13 @@ function ENT:SetupDataTables()
     self:NetworkVar( "Int", 1, "Event" )
     self:NetworkVar( "Int", 2, "FX" )
     self:NetworkVar( "Vector", 0, "Position" )
+    self:NetworkVar( "Vector", 1, "OldPosition" )
 
+end
+
+function ENT:PostEvent( ev )
+    self:SetEvent(ev)
+    AddOriginToPVS(self:GetPos()) -- HACK: event must transmit for trains
 end
 
 function ENT:HasFlag( flag )
@@ -365,6 +380,19 @@ end
 
 function ENT:Think()
 
+    if CLIENT then
+        self.old_pos = self:GetOldPosition() --self.new_pos
+        self.new_pos = self:GetPosition()
+
+        local ev = self:GetEvent()
+
+        -- teleported
+        if ev == EV_OTHER_TELEPORT then
+            self.new_pos = self:GetPosition()
+            self.old_pos = self.new_pos
+        end
+    end
+
     if CLIENT and self.Interpolated then
         if self.old_pos:Length() == 0 then
             return
@@ -409,7 +437,8 @@ end
 
 function ENT:QPostFrame()
 
-    if SERVER then 
+    if SERVER then
+        self:SetOldPosition( self:GetPosition() )
         self:SetPosition( self:GetPos() )
         --self:SetAbsVelocity( self.velocity / level.frametime )
     end
@@ -432,9 +461,6 @@ function ENT:BeginFrame()
     --PrintTable( self:GetNetworkVars() )
 
     if self.Interpolated then
-        self.old_pos = self.new_pos
-        self.new_pos = self:GetPosition()
-
         self.old_frame = self.new_frame
         self.new_frame = self:GetFrame()
     end
@@ -530,6 +556,8 @@ function ENT:InitFields()
         decel_distance = 0,
         endfunc = nil,
     }
+
+    self:SetEvent(EV_NONE)
 
 end
 

@@ -91,6 +91,7 @@ local converters = {
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
     ["misc_explobox"] = "q2_misc_explobox",
     ["misc_satellite_dish"] = "q2_misc_satellite_dish",
+    ["misc_strogg_ship"] = "q2_misc_strogg_ship",
     ["func_button"] = "q2_func_button",
     ["func_conveyor"] = "q2_func_water",
     ["func_explosive"] = "q2_func_explosive",
