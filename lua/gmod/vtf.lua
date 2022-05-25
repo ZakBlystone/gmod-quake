@@ -66,6 +66,8 @@ local default_params = {
     resample = true,
     mips = false,
     alpha = false,
+    srgb = true,
+    format = IMAGE_FORMAT_RGBA8888,
 }
 
 local function MipDimensions( level, width, height )
@@ -83,17 +85,17 @@ function VTF_Write( fdata, pixels, width, height, params )
     if params == nil then 
         params = default_params
     else
-        for k,v in pairs(params) do
+        for k,v in pairs(default_params) do
             if params[k] == nil then params[k] = default_params[k] end
         end
     end
 
     --TEXTUREFLAGS_POINTSAMPLE
     --, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_EIGHTBITALPHA
-    local flags = bit.bor(TEXTUREFLAGS_PWL_CORRECTED, TEXTUREFLAGS_EIGHTBITALPHA)
+    local flags = 0
     local frames = 1
     local first_frame = 0
-    local image_format = IMAGE_FORMAT_RGBA8888
+    local image_format = params.format
     local lores_image_format = IMAGE_FORMAT_DXT1
     local lores_width = 16
     local lores_height = 16
@@ -106,6 +108,13 @@ function VTF_Write( fdata, pixels, width, height, params )
     if not params.mips then
         flags = bit.bor(flags, TEXTUREFLAGS_NOMIP)
     end
+
+    if params.clamp_s then flags = bit.bor(flags, TEXTUREFLAGS_CLAMPS) end
+    if params.clamp_t then flags = bit.bor(flags, TEXTUREFLAGS_CLAMPT) end
+    if params.alpha then flags = bit.bor(flags, TEXTUREFLAGS_EIGHTBITALPHA) end
+    if params.add_flags then flags = bit.bor(flags, params.add_flags) end
+    if params.nolod then flags = bit.bor(flags, TEXTUREFLAGS_NOLOD) end
+    if params.srgb then flags = bit.bor(flags, TEXTUREFLAGS_PWL_CORRECTED) end
 
     if not util.IsPowerOfTwo(width) or not util.IsPowerOfTwo(height) then
 
@@ -212,11 +221,29 @@ function VTF_Write( fdata, pixels, width, height, params )
 
     end
 
-    for i=#mips, 1, -1 do
-        local mip = mips[i]
-        local num = #mip
-        for i=1, num do f:WriteULong( mip[i] ) end
-        --print("MIP: " .. i .. " : " .. num)
+    if image_format == IMAGE_FORMAT_RGBA8888 then
+
+        for i=#mips, 1, -1 do
+            local mip = mips[i]
+            for i=1, #mip do f:WriteULong( mip[i] ) end
+        end
+
+    elseif image_format == IMAGE_FORMAT_BGR888 then
+
+        for i=#mips, 1, -1 do
+            local mip = mips[i]
+            for i=1, #mip do 
+                local r,g,b,a = util.UnpackPix(mip[i])
+                f:WriteByte(b)
+                f:WriteByte(g)
+                f:WriteByte(r)
+            end
+        end
+
+    else
+
+        error("Unsupported image format: " .. tostring(image_format))
+
     end
 
     if opened then f:Close() end
