@@ -77,12 +77,9 @@ if SERVER then
     end)
 
     local pending_lightstyle_transmit = false
-    local pending_entity_lightstyle_transmit = {}
     local lightstyle_cache = {}
 
     hook.Add("PostCleanupMap", "q2_level_postclean", function()
-    
-        pending_entity_lightstyle_transmit = {}
 
         print("RECREATE TEMP GOAL")
         local tg = ents.FindByName("ai_temp_goal")
@@ -99,18 +96,14 @@ if SERVER then
     local indent = 0
     local t_idx = 0
 
-    function level_update_lightstyle(style, str, entity)
+    function level_update_lightstyle(style, str)
 
         if lightstyle_cache[style] ~= str then
 
             lightstyle_cache[style] = str
 
             engine.LightStyle(style, str)
-            if entity == nil then
-                pending_lightstyle_transmit = true
-            else
-                pending_entity_lightstyle_transmit[entity] = {}
-            end
+            pending_lightstyle_transmit = true
 
         end
 
@@ -203,19 +196,6 @@ if SERVER then
             net.Start("q2_level_lightstyle")
             net.Broadcast()
             pending_lightstyle_transmit = false
-        end
-
-        -- Only send entity-specific light changes to players in same PVS
-        for ent,x in pairs(pending_entity_lightstyle_transmit) do
-            for _,pl in ipairs(player.GetAll()) do
-                if ent:TestPVS(pl) then
-                    if not x[pl] then
-                        net.Start("q2_level_lightstyle")
-                        net.Send(pl)
-                        x[pl] = true
-                    end
-                end
-            end
         end
 
         --print("NUM TIMERS: " .. tostring(#level.timers))

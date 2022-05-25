@@ -14,27 +14,24 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if self.style >= 32 then
+        self.analog = ents.Create("light")
+        self.analog:SetKeyValue("style", self.style)
+        self.analog:SetKeyValue("spawnflags", self.spawnflags)
+        self.analog:SetPos( self:GetPos() )
         self.use = self.LightUse
-
-        print("LIGHT INIT STYLE: " .. tostring(self.style))
-
-        if bit.band(self.spawnflags, START_OFF) ~= 0 then
-            level_update_lightstyle(self.style, "a", self)
-        else
-            level_update_lightstyle(self.style, "m", self)
-        end
-
     end
 
 end
 
 function ENT:LightUse(other, activator)
 
+    if not IsValid(self.analog) then return end
+
     if bit.band(self.spawnflags, START_OFF) ~= 0 then
-        level_update_lightstyle(self.style, "m", self)
+        self.analog:Fire("TurnOn")
         self.spawnflags = bit.band(self.spawnflags, bit.bnot(START_OFF))
     else
-        level_update_lightstyle(self.style, "a", self)
+        self.analog:Fire("TurnOff")
         self.spawnflags = bit.bor(self.spawnflags, START_OFF)
     end
 
