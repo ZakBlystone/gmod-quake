@@ -117,7 +117,6 @@ local function ParseLayoutString(str, dbg)
     local jumps = {}
     
     local t = 0
-    local a,b,c,d
     local function parse() t = t + 1 return tokens[t] end
     local function op(f) ops[#ops+1] = f end
 
@@ -211,11 +210,10 @@ local function ParseLayoutString(str, dbg)
         stat_string = function()
             local idx = parse()
             op(function(s) 
-                surface.SetDrawColor(255,255,255)
-                surface.DrawRect(s.x, s.y, 23, 23)
+                s:draw_string_scaled(s.stats[idx], s.x, s.y, s.scale)
             end) end,
         cstring = function()
-            token = parse()
+            local token = parse()
             op(function(s) 
                 s:draw_hud_string_scaled(token, s.x, s.y, 320, 0, s.scale)
             end) end,
@@ -375,13 +373,13 @@ local state = {
     stats = {
         [STAT_HEALTH_ICON] = "i_health",
         [STAT_HEALTH] = -1,
-        [STAT_AMMO_ICON] = "a_shells",
+        [STAT_AMMO_ICON] = nil,
         [STAT_AMMO] = 2,
-        [STAT_ARMOR_ICON] = "i_bodyarmor",
+        [STAT_ARMOR_ICON] = nil,
         [STAT_ARMOR] = 100,
         [STAT_SELECTED_ICON] = "w_shotgun",
-        [STAT_PICKUP_ICON] = 0,
-        [STAT_PICKUP_STRING] = 0,
+        [STAT_PICKUP_ICON] = "w_shotgun",
+        [STAT_PICKUP_STRING] = "Shotgun",
         [STAT_TIMER_ICON] = 0,
         [STAT_TIMER] = 0,
         [STAT_HELPICON] = "i_help",
@@ -400,12 +398,14 @@ local function update_stats()
 
     stats[STAT_FLASHES] = 0
     stats[STAT_AMMO_ICON] = "a_bullets"
-    stats[STAT_ARMOR_ICON] = nil
-    stats[STAT_SELECTED_ICON] = "w_machinegun"
+    stats[STAT_SELECTED_ICON] = "w_shotgun"
     stats[STAT_HELPICON] = bit.band(level.frame, 8) ~= 0 and "i_help"
+    stats[STAT_PICKUP_STRING] = nil
+    stats[STAT_PICKUP_ICON] = nil
 
     local weap = LocalPlayer():GetActiveWeapon()
     local hp = LocalPlayer():Health()
+    local armor = LocalPlayer():Armor()
     local ammo = IsValid(weap) and weap:Clip1() or 0
 
     if hp < stats[STAT_HEALTH] then
@@ -416,6 +416,11 @@ local function update_stats()
         stats[STAT_FLASHES] = bit.bor(stats[STAT_FLASHES], 4)
     end
 
+    stats[STAT_HEALTH] = hp
+    stats[STAT_AMMO] = ammo
+    stats[STAT_ARMOR] = armor
+    stats[STAT_ARMOR_ICON] = armor > 0 and "i_jacketarmor" or nil
+
     if hp <= 0 then
         stats[STAT_AMMO_ICON] = nil
         stats[STAT_SELECTED_ICON] = nil
@@ -423,9 +428,6 @@ local function update_stats()
         stats[STAT_HELPICON] = nil
         stats[STAT_FLASHES] = 0
     end
-
-    stats[STAT_HEALTH] = hp
-    stats[STAT_AMMO] = ammo
 
 end
 
