@@ -10,6 +10,14 @@ ENT.Model = "models/items/healing/stimpack/tris.md2"
 ENT.StartHealth = 0
 ENT.GibHealth = -80
 
+function ENT:SetupDataTables()
+
+    BaseClass.SetupDataTables(self)
+
+    self:NetworkVar( "Int", 3, "ItemIndex" )
+
+end
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -18,9 +26,20 @@ function ENT:Initialize()
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then
+        local item = item_find_by_class(spawn_temp.item)
+        if item ~= nil then
+            self:SetItemIndex( item.index )
+        end
+
         self:SetTrigger(true)
         self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
+        self:SetFlagFX( item.world_model_flags )
         self.touch = self.TouchItem
+    else
+        local item = item_get_by_index( self:GetItemIndex() )
+        if item ~= nil and item.world_model ~= nil then
+            self.md2 = quake2.MD2_Load( item.world_model )
+        end
     end
 
 end
@@ -35,6 +54,7 @@ end
 
 function ENT:TouchItem(other, tr)
 
+    G_UseTargets(self, other, other)
     self:Remove()
 
 end

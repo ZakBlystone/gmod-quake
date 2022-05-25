@@ -89,6 +89,7 @@ local converters = {
     ["monster_flyer"] = "q2_monster_flyer",
     ["monster_gunner"] = "q2_monster_gunner",
     ["light"] = "q2_light",
+    ["misc_banner"] = "q2_misc_banner",
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
     ["misc_explobox"] = "q2_misc_explobox",
     ["misc_satellite_dish"] = "q2_misc_satellite_dish",
@@ -120,9 +121,6 @@ local converters = {
     ["trigger_relay"] = "q2_trigger_relay",
     ["worldspawn"] = "q2_worldspawn",
 }
-
--- TODO: item conversion via table
-converters["item_health_small"] = "q2_base_item"
 
 local function MoveDir(angles)
 
@@ -202,6 +200,12 @@ converters["func_door"] = function( ent )
 end
 
 local function ConvertEntity( ent )
+
+    local item = quake2.item_find_by_class( ent.classname )
+    if item ~= nil then
+        return { classname = "q2_base_item", q2_item = ent.classname }
+    end
+
     local converter = converters[ent.classname]
     if converter == true then
         return {}

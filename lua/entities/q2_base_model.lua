@@ -73,10 +73,17 @@ function ENT:Draw()
     end
 
     if self.md2 then
+
+        local ang = self:GetAngles()
+
+        if self:HasFlagFX(EF_ROTATE) then
+            ang.y = CurTime() * 100
+        end
+
         self:SetRenderBounds( self.md2.mins, self.md2.maxs )
         self.md2:Draw( 
             self:GetPos(), 
-            self:GetAngles(), 
+            ang, 
             self:CurrentSkin(),
             old_frame,
             new_frame,

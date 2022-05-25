@@ -466,6 +466,11 @@ end
 
 function ENT:Start()
 
+    if session_get().deathmatch ~= 0 then
+        self:Remove()
+        return false
+    end
+
     if bit.band(self.spawnflags, 4) ~= 0 and not self:HasFlagAI(AI_GOOD_GUY) then
         self.spawnflags = bit.band(self.spawnflags, bit.bnot(4))
         self.spawnflags = bit.bor(self.spawnflags, 1)

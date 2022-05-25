@@ -89,7 +89,7 @@ fields = {
     {"noise", "noise", F_LSTRING, FFL_SPAWNTEMP},
     {"pausetime", "pausetime", F_FLOAT, FFL_SPAWNTEMP},
     {"item", "item", F_LSTRING, FFL_SPAWNTEMP},
-    {"item", "item", F_ITEM},
+    --{"item", "item", F_ITEM},
     {"gravity", "gravity", F_LSTRING, FFL_SPAWNTEMP},
     {"sky", "sky", F_LSTRING, FFL_SPAWNTEMP},
     {"skyrotate", "skyrotate", F_FLOAT, FFL_SPAWNTEMP},
@@ -158,7 +158,6 @@ function field_parse(key, value, ent)
     end
     if bit.band(flags, FFL_SPAWNTEMP) ~= 0 then
         ent = spawn_temp
-        --print("TEMP KEY: " .. key .. " : " .. value)
     end
 
     local base = ent[key]
