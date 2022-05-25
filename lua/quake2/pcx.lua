@@ -64,7 +64,10 @@ PCX.Header = Struct({
 	UINT8.version,
 	UINT8.encoding,
 	UINT8.bits_per_pixel,
-	UINT16.box[4],
+	UINT16.xmin,
+	UINT16.ymin,
+	UINT16.xmax,
+	UINT16.ymax,
 	UINT16.res[2],
 	UINT8.palette[48],
 	UINT8.reserved,
@@ -133,20 +136,24 @@ function PCX_Load( path, pal )
 		head.manufacturer ~= 0x0a or
 		head.encoding ~= 1 or 
 		head.bits_per_pixel ~= 8 or
-		head.box[3] >= 640 or
-		head.box[4] >= 480 then 
+		head.xmax >= 640 or
+		head.ymax >= 480 then 
 		print("Invalid PCX: " .. path)
 		PrintTable(head)
 		return nil
 	end
 
 	local image = {}
+	local pcx_width = head.xmax - head.xmin
+	local pcx_height = head.ymax - head.ymin
 
-	local remain = size - (stream:Tell() - base)
-	image.width = head.box[3]+1
-	image.height = head.box[4]+1
+	image.width = pcx_width + 1
+	image.height = pcx_height + 1
 	image.path = path
 
+	local full_size = (pcx_height + 1) * (pcx_width + 1)
+
+	local remain = size - (stream:Tell() - base)
 	local tobyte = string.byte
 	local data = stream:Read( remain )
 
@@ -170,17 +177,19 @@ function PCX_Load( path, pal )
 		COLOR_PALETTE = palette
 	end
 
-	image.data = {}
+	image.data = util.AllocTex(image.width, image.height)
 
+	local dst_ptr = 1
 	local ptr = 1
 	local runLength = 0
-	for y=0, head.box[4] do
-		for x=0, head.box[3] do
+	for y=0, pcx_height do
+		local x = 0
+		while x <= pcx_width do
 			local byte = tobyte(data[ptr]) ptr = ptr + 1
 			if not byte then 
-				print("Failed to load byte: " .. ptr .. " in " .. path)
+				print("Failed to load byte: " .. ptr .. " / " .. #data .. " in " .. path .. " at " .. x .. "," .. y)
 				byte = 0
-				return
+				return image
 			end
 			if band(byte, 0xC0) == 0xC0 then
 				runLength = band(byte, 0x3F)
@@ -190,7 +199,9 @@ function PCX_Load( path, pal )
 			end
 
 			while runLength > 0 do
-				image.data[#image.data+1] = byte
+				x = x + 1
+				image.data[dst_ptr] = byte
+				dst_ptr = dst_ptr + 1
 				runLength = runLength - 1
 			end
 		end
