@@ -19,8 +19,6 @@ function ENT:UseExplosion(other, activator)
 
     self.activator = activator
 
-    print("TARGET EXPLOSION SHOULD HAPPEN: " .. tostring(self.delay))
-
     if self.delay == 0 then
         self:Explode()
         return
@@ -47,5 +45,3 @@ function ENT:Explode()
     self.delay = save
 
 end
-
-EntDebugMarker(ENT, "TARGET EXPLOSION")

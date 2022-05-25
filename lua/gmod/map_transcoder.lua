@@ -88,6 +88,7 @@ local converters = {
     ["monster_flipper"] = "q2_monster_flipper",
     ["monster_flyer"] = "q2_monster_flyer",
     ["monster_gunner"] = "q2_monster_gunner",
+    ["light"] = "q2_light",
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
     ["misc_explobox"] = "q2_misc_explobox",
     ["misc_satellite_dish"] = "q2_misc_satellite_dish",
@@ -117,6 +118,7 @@ local converters = {
     ["trigger_multiple"] = "q2_trigger_multiple",
     ["trigger_once"] = "q2_trigger_once",
     ["trigger_relay"] = "q2_trigger_relay",
+    ["worldspawn"] = "q2_worldspawn",
 }
 
 -- TODO: item conversion via table
@@ -248,6 +250,24 @@ local function CopyFromTemplate( lump, dst )
 
 end
 
+local function ConvertPCX( filename, params )
+
+    local pal = quake2.PCX_GetPalette()
+    local pcx = quake2.PCX_Load( filename )
+    local pix = {}
+    for _, p in ipairs(pcx.data) do pix[#pix+1] = pal[p+1] end
+    local tmp = file.Open("__tempdata.dat", "wb", "DATA")
+    VTF_Write(tmp, pix, pcx.width, pcx.height, params or {resample = true, mips = true})
+    tmp:Flush()
+    tmp:Close()
+
+    tmp = file.Open("__tempdata.dat", "rb", "DATA")
+    local read = tmp:Read(tmp:Size())
+    tmp:Close()
+    return read
+
+end
+
 local function ConvertWAL( filename )
 
     local pal = quake2.PCX_GetPalette()
@@ -291,18 +311,18 @@ function Transcode_Quake2( src_map, out_file )
             contents = bit.band(contents, bit.bnot(quake2.CONTENTS_LAVA))
             --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
             contents = bit.bor(contents, CONTENTS_SLIME)
-            print("REMAPPED CONTENTS FOR LAVA: " .. contents)
+            --print("REMAPPED CONTENTS FOR LAVA: " .. contents)
             --contents = CONTENTS_SLIME
-            dumpContents(contents)
+            --dumpContents(contents)
         end
 
         -- trying something here
         if bit.band(contents, quake2.CONTENTS_WATER) ~= 0 then
             --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_WATER))
             --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
-            print("REMAPPED CONTENTS FOR WATER: " .. contents)
+            --print("REMAPPED CONTENTS FOR WATER: " .. contents)
             --contents = CONTENTS_SLIME
-            dumpContents(contents)
+            --dumpContents(contents)
         end
 
         return contents
@@ -815,9 +835,121 @@ function Transcode_Quake2( src_map, out_file )
     end
     _texdatatable:Close()
 
+    -- write areas
+    coroutine.yield("Writing Areas")
+    local _areas = OpenLump( LUMP_AREAS, true )
+    CopyFromTemplate( LUMP_AREAS, _areas )
+    _areas:Close()
+
+    -- write areaportals
+    coroutine.yield("Writing Areaportals")
+    local _areaportals = OpenLump( LUMP_AREAPORTALS, true )
+    CopyFromTemplate( LUMP_AREAPORTALS, _areaportals )
+    _areaportals:Close()
+
+    coroutine.yield("Writing Lightmaps")
+    local tobyte = string.byte
+    local tochar = string.char
+    local _lighting = OpenLump( LUMP_LIGHTING, true )
+    local lm = src_map.lightmaps
+    for i=1, #lm, 3 do
+        local r,g,b = tobyte(lm, i, i+2)
+        _lighting:Write( tochar(r,g,b,lightmap_exponent) )
+    end
+    _lighting:Close()
+
+
+    local worldspawn_entity = nil
+    local current = nil
+    local lines = string.Explode("\n", src_map.entities)
+    local entities = {}
+    for _,v in ipairs(lines) do
+        if v[1] == "{" then current = {}
+        elseif v[1] == "}" then 
+            entities[#entities+1] = current 
+            if current.classname == "worldspawn" then
+                worldspawn_entity = current
+            end
+            current = nil
+        else
+            local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
+            if k and v then
+                if k == "angles" then
+                    current["angles"] = Angle(v)
+                elseif k == "angle" then
+                    current["angle"] = Angle(0, tonumber(v), 0)
+                elseif k == "origin" then
+                    current[k] = Vector(v)
+                    current[k]:Mul(QUAKE2_SCALE)
+                else
+                    current[k] = v
+                end
+            end
+        end
+    end
+
+    local skyname = nil
+    local map_skyname = "sky_day01_01"
+
+    if worldspawn_entity ~= nil and worldspawn_entity.sky then
+        skyname = worldspawn_entity.sky
+        skyname = skyname:gsub("_$", "")
+        map_skyname = "q2sky_" .. skyname
+    end
+
+    print("SKYNAME IS: '" .. map_skyname .. "'")
+
+    -- initial entity data
+    local entity_data = [[
+{
+"world_maxs" "8192 8192 8192"
+"world_mins" "-8192 -8192 -8192"
+"detailmaterial" "detail/detailsprites"
+"detailvbsp" "detail.vbsp"
+"maxpropscreenwidth" "-1"
+"skyname" "]] .. map_skyname .. [["
+"classname" "worldspawn"
+"mapversion" "2"
+"hammerid" "1"
+}]]
+
     -- write pakfile
     coroutine.yield("Writing Materials")
     local pak = PakFile()
+
+    if skyname ~= nil then
+    -- write the skybox
+    local skyfiles = quake2.PAK_List("env/" .. skyname .. "*.pcx")
+    for _,f in ipairs(skyfiles) do
+        local vtf = ConvertPCX(f, {
+            resample = true,
+            mipmaps = false,
+            clamp_s = true,
+            clamp_t = true,
+            nolod = true,
+            srgb = false,
+            format = gmod.IMAGE_FORMAT_BGR888,
+        })
+        local name = f:gsub("%.pcx$", "")
+        local target = name:gsub("^env/", "")
+        local suffix = target:match("%w%w$")
+        target = "q2sky_" .. target:gsub("_%w%w$", suffix)
+        print("SKYBOX TEXTURE: " .. name .. " -> " .. target)
+        pak:AddData(vtf, "materials/skybox/" .. target .. ".vtf")
+        pak:AddData([[
+"UnLitGeneric"
+{
+    "$basetexture" "skybox/]] .. target .. [["
+    "$ignorez" "1"
+    "$nofog" "1"
+    "$nomip" "1"
+    "$basetexturetransform" "center 0 0 scale 1 1 rotate 0 translate 0 0"
+}]], "materials/skybox/" .. target .. ".vmt")
+    end
+    end
+
+    --if true then error("EARLY OUT") end
+
     for _,v in ipairs(__texdata_table) do
         local vtf = nil
         if dev_textures then
@@ -883,66 +1015,6 @@ LightmappedGeneric
     pak:WriteToStream(_pakfile)
     _pakfile:Close()
 
-    -- write areas
-    coroutine.yield("Writing Areas")
-    local _areas = OpenLump( LUMP_AREAS, true )
-    CopyFromTemplate( LUMP_AREAS, _areas )
-    _areas:Close()
-
-    -- write areaportals
-    coroutine.yield("Writing Areaportals")
-    local _areaportals = OpenLump( LUMP_AREAPORTALS, true )
-    CopyFromTemplate( LUMP_AREAPORTALS, _areaportals )
-    _areaportals:Close()
-
-    coroutine.yield("Writing Lightmaps")
-    local tobyte = string.byte
-    local tochar = string.char
-    local _lighting = OpenLump( LUMP_LIGHTING, true )
-    local lm = src_map.lightmaps
-    for i=1, #lm, 3 do
-        local r,g,b = tobyte(lm, i, i+2)
-        _lighting:Write( tochar(r,g,b,lightmap_exponent) )
-    end
-    _lighting:Close()
-
-    -- test entity data for now
-    local entity_data = [[
-{
-"world_maxs" "8192 8192 8192"
-"world_mins" "-8192 -8192 -8192"
-"detailmaterial" "detail/detailsprites"
-"detailvbsp" "detail.vbsp"
-"maxpropscreenwidth" "-1"
-"skyname" "sky_day01_01"
-"classname" "worldspawn"
-"mapversion" "2"
-"hammerid" "1"
-}]]
-
-    local current = nil
-    local lines = string.Explode("\n", src_map.entities)
-    local entities = {}
-    for _,v in ipairs(lines) do
-        if v[1] == "{" then current = {}
-        elseif v[1] == "}" then entities[#entities+1] = current current = nil
-        else
-            local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
-            if k and v then
-                if k == "angles" then
-                    current["angles"] = Angle(v)
-                elseif k == "angle" then
-                    current["angle"] = Angle(0, tonumber(v), 0)
-                elseif k == "origin" then
-                    current[k] = Vector(v)
-                    current[k]:Mul(QUAKE2_SCALE)
-                else
-                    current[k] = v
-                end
-            end
-        end
-    end
-
     local world_lights = {}
     local function find_leaf( pos, id )
         if id >= 0 then -- node
@@ -981,7 +1053,6 @@ LightmappedGeneric
                 --mode = gmod.EMIT_QUAKELIGHT,
             }
         else
-            if v.classname == "func_plat" then PrintTable(v) end
             v.angles = v.angles or v.angle
             local x = ConvertEntity(v)
             if x then
