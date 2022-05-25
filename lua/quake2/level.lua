@@ -3,6 +3,7 @@ module("quake2", package.seeall)
 if SERVER then
 
     util.AddNetworkString("q2_level_sync")
+    util.AddNetworkString("q2_level_lightstyle")
 
     local FRAMETIME = 0.1
 
@@ -91,6 +92,14 @@ if SERVER then
 
     local indent = 0
     local t_idx = 0
+
+    function level_update_lightstyle(style, str)
+
+        engine.LightStyle(style, str)
+        net.Start("q2_level_lightstyle")
+        net.Broadcast()
+
+    end
 
     function level_timer(time, func)
 
@@ -254,6 +263,12 @@ else
         --print("Receive Sync: " .. level.sync_time)
     end)
 
+    net.Receive("q2_level_lightstyle", function()
+        
+        render.RedownloadAllLightmaps()
+
+    end)
+
     hook.Add("HUDPaint", "q2_debug_groundentity", function()
     
 
@@ -268,6 +283,12 @@ else
         local ent = LocalPlayer():GetGroundEntity()
         local v = IsValid(ent) and ent:GetVelocity() or Vector(0,0,0)
         draw.SimpleText( tostring(ent) .. " : " .. tostring(v), "DermaLarge", 0, 500 )
+
+    end)
+
+    hook.Add("PostCleanupMap", "q2_level_postclean", function()
+    
+        render.RedownloadAllLightmaps()
 
     end)
 
