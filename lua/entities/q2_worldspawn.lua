@@ -12,19 +12,25 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
-        engine.LightStyle(0, "m")
-        engine.LightStyle(1, "mmnmmommommnonmmonqnmmo")
-        engine.LightStyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba")
-        engine.LightStyle(3, "mmmmmaaaaammmmmaaaaaabcdefgabcdefg")
-        engine.LightStyle(4, "mamamamamama")
-        engine.LightStyle(5, "jklmnopqrstuvwxyzyxwvutsrqponmlkj")
-        engine.LightStyle(6, "nmonqnmomnmomomno")
-        engine.LightStyle(7, "mmmaaaabcdefgmmmmaaaammmaamm")
-        engine.LightStyle(8, "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa")
-        engine.LightStyle(9, "aaaaaaaazzzzzzzz")
-        engine.LightStyle(10, "mmamammmmammamamaaamammma")
-        engine.LightStyle(11, "abcdefghijklmnopqrrqponmlkjihgfedcba")
-        engine.LightStyle(63, "a")
+        level_update_lightstyle(0, "m")
+        level_update_lightstyle(1, "mmnmmommommnonmmonqnmmo")
+        level_update_lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba")
+        level_update_lightstyle(3, "mmmmmaaaaammmmmaaaaaabcdefgabcdefg")
+        level_update_lightstyle(4, "mamamamamama")
+        level_update_lightstyle(5, "jklmnopqrstuvwxyzyxwvutsrqponmlkj")
+        level_update_lightstyle(6, "nmonqnmomnmomomno")
+        level_update_lightstyle(7, "mmmaaaabcdefgmmmmaaaammmaamm")
+        level_update_lightstyle(8, "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa")
+        level_update_lightstyle(9, "aaaaaaaazzzzzzzz")
+        level_update_lightstyle(10, "mmamammmmammamamaaamammma")
+        level_update_lightstyle(11, "abcdefghijklmnopqrrqponmlkjihgfedcba")
+        --[[for i=1, 32 do
+            level_update_lightstyle(i, "a")
+        end
+        for i=32, 63 do
+            level_update_lightstyle(i, "m")
+        end]]
+        level_update_lightstyle(63, "a")
     end
 
 end

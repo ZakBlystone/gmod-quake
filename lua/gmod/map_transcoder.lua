@@ -1052,32 +1052,31 @@ LightmappedGeneric
                 mode = gmod.EMIT_POINT,
                 --mode = gmod.EMIT_QUAKELIGHT,
             }
-        else
-            v.angles = v.angles or v.angle
-            local x = ConvertEntity(v)
-            if x then
-                x.origin = x.origin or v.origin
-                x.angles = x.angles or v.angles
-                x.classname = x.classname or v.classname
-                x.targetname = x.targetname or v.targetname
-                x.spawnflags = x.spawnflags or v.spawnflags
-                x.q2_model = x.q2_model or v.model --hack
-                x.q2_target = x.q2_target or v.target
+        end
+        v.angles = v.angles or v.angle
+        local x = ConvertEntity(v)
+        if x then
+            x.origin = x.origin or v.origin
+            x.angles = x.angles or v.angles
+            x.classname = x.classname or v.classname
+            x.targetname = x.targetname or v.targetname
+            x.spawnflags = x.spawnflags or v.spawnflags
+            x.q2_model = x.q2_model or v.model --hack
+            x.q2_target = x.q2_target or v.target
 
-                for k,v in pairs(v) do
-                    if k == "classname" then continue end
-                    if not x["q2_" .. k] then x["q2_" .. k] = v end
-                end
-                
-                local t = "\n{"
-                for k, v in pairs(x) do 
-                    t = t .. ("\n\"%s\" \"%s\""):format(tostring(k), tostring(v))
-                end
-                t = t .. "\n}"
-                entity_data = entity_data .. t
-
-                --print(t)
+            for k,v in pairs(v) do
+                if k == "classname" then continue end
+                if not x["q2_" .. k] then x["q2_" .. k] = v end
             end
+            
+            local t = "\n{"
+            for k, v in pairs(x) do 
+                t = t .. ("\n\"%s\" \"%s\""):format(tostring(k), tostring(v))
+            end
+            t = t .. "\n}"
+            entity_data = entity_data .. t
+
+            --print(t)
         end
     end
 
