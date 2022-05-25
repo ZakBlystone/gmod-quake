@@ -265,15 +265,19 @@ else
 
     level = level or {
         sync_time = 0,
+        frame = 0,
     }
 
     net.Receive("q2_level_sync", function()
         level.sync_time = RealTime()
+        level.frame = level.frame + 1
 
         for _,v in ipairs(ents.GetAll()) do
             if not v.IsQuake2 then continue end
             v:BeginFrame()
         end
+
+        hook.Run("level_begin_frame")
 
         --print("Receive Sync: " .. level.sync_time)
     end)

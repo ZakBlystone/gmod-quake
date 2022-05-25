@@ -115,6 +115,7 @@ function VTF_Write( fdata, pixels, width, height, params )
     if params.add_flags then flags = bit.bor(flags, params.add_flags) end
     if params.nolod then flags = bit.bor(flags, TEXTUREFLAGS_NOLOD) end
     if params.srgb then flags = bit.bor(flags, TEXTUREFLAGS_PWL_CORRECTED) end
+    if params.point_sample then flags = bit.bor(flags, TEXTUREFLAGS_POINTSAMPLE) end
 
     if not util.IsPowerOfTwo(width) or not util.IsPowerOfTwo(height) then
 

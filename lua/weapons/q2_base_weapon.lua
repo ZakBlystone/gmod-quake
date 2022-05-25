@@ -82,7 +82,7 @@ function SWEP:PostDrawViewModel( vm, weapon, ply )
 
 	viewAng:RotateAroundAxis(viewAng:Right(), 4)
 
-	viewPos = viewPos + viewAng:Forward() * hide_swep_hack + viewAng:Forward() * 18 + viewAng:Right() * 2 + viewAng:Up() * -4
+	viewPos = viewPos + viewAng:Forward() * hide_swep_hack + viewAng:Forward() * 14 + viewAng:Right() * 2 + viewAng:Up() * -4
 
 	self.md2:Draw( 
 		viewPos, 

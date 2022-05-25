@@ -129,7 +129,7 @@ function ConvertPCX( path, params )
 
 end
 
-function ConvertPCXAtlas( paths, filename )
+function ConvertPCXAtlas( paths, filename, params )
 
     local atlas_width, atlas_height = 1024, 1024
     local pal = quake2.PCX_GetPalette()
@@ -214,11 +214,7 @@ function ConvertPCXAtlas( paths, filename )
     print("Atlas blit took: " .. (SysTime() - s) * 1000 .. "ms")
 
     s = SysTime()
-    VTF_Write(filename, atlas, atlas_width, atlas_height, {
-        resample = false, 
-        mips = false, 
-        alpha = true
-    })
+    VTF_Write(filename, atlas, atlas_width, atlas_height, params)
 
     print("VTF write took: " .. (SysTime() - s) * 1000 .. "ms")
 
@@ -289,7 +285,12 @@ file.CreateDir("quake2_tex")
 
 if not PICS_CONVERTED then
 
-    ConvertPCXAtlas({"pics/*.pcx", "sprites/*.pcx"}, "quake2_tex/picatlas.vtf")
+    ConvertPCXAtlas({"pics/*.pcx", "sprites/*.pcx"}, "quake2_tex/picatlas.vtf", {
+        resample = false, 
+        mips = false, 
+        alpha = true,
+        point_sample = true,
+    })
     ConvertPCX("pics/backtile.pcx", {resample = false, mips = false})
     gmod.GMA_Write("quake2_pics", {
         ["materials/quake2/q2_pics.vtf"] = GMA_DiskFile("quake2_tex/picatlas.vtf"),
@@ -321,7 +322,12 @@ end
 
 if not MODELS_CONVERTED then
 
-    ConvertPCXAtlas({"models/*.pcx"}, "quake2_tex/modelatlas.vtf")
+    ConvertPCXAtlas({"models/*.pcx"}, "quake2_tex/modelatlas.vtf", {
+        resample = false, 
+        mips = false, 
+        alpha = true,
+    })
+
     gmod.GMA_Write("quake2_models", {
         ["materials/quake2/q2_models.vtf"] = gmod.GMA_DiskFile("quake2_tex/modelatlas.vtf"),
         ["materials/quake2/q2_models.vmt"] = gmod.GMA_StringFile([[

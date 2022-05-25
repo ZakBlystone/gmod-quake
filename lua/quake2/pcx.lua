@@ -39,8 +39,9 @@ end
 
 if CLIENT then
 
-	function PCX_AtlasDraw( x, y, key, name )
+	function PCX_AtlasDraw( x, y, key, name, scale, u0, v0, u1, v1 )
 
+		scale = scale or 1
 		if atlas_draw_material[key] == nil or atlas_draw_material[key]:IsError() then
 			atlas_draw_material[key] = Material("quake2/" .. key) 
 		end
@@ -48,8 +49,26 @@ if CLIENT then
 		local atlas = image_atlas[key]
 		local entry = atlas.tiles[name]
 
+		u0 = u0 or 0
+		v0 = v0 or 0
+		u1 = u1 or 1
+		v1 = v1 or 1
+
+		local lu0 = (entry.u1 * u0) + (entry.u0 * (1-u0))
+		local lv0 = (entry.v1 * v0) + (entry.v0 * (1-v0))
+		local lu1 = (entry.u1 * u1) + (entry.u0 * (1-u1))
+		local lv1 = (entry.v1 * v1) + (entry.v0 * (1-v1))
+
 		surface.SetMaterial( atlas_draw_material[key] )
-		surface.DrawTexturedRectUV(x, y, entry.w, entry.h, entry.u0, entry.v0, entry.u1, entry.v1)
+		surface.DrawTexturedRectUV(
+			x, 
+			y, 
+			entry.w * scale, 
+			entry.h * scale, 
+			lu0, 
+			lv0, 
+			lu1, 
+			lv1)
 
 	end
 
