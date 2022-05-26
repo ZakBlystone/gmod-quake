@@ -332,3 +332,18 @@ STAT_FRAGS = 14
 STAT_FLASHES = 15                 /* cleared each frame, 1 = health, 2 = armor */
 STAT_CHASE = 16
 STAT_SPECTATOR = 17
+
+DAMAGE_RADIUS = 0x00000001 /* damage was indirect */
+DAMAGE_NO_ARMOR = 0x00000002 /* armour does not protect from this damage */
+DAMAGE_ENERGY = 0x00000004 /* damage is from an energy based weapon */
+DAMAGE_NO_KNOCKBACK = 0x00000008 /* do not affect velocity, just view angles */
+DAMAGE_BULLET = 0x00000010 /* damage is from a bullet (used for ricochets) */
+DAMAGE_NO_PROTECTION = 0x00000020 /* armor, shields, invulnerability, and godmode have no effect */
+
+DEFAULT_BULLET_HSPREAD = 300
+DEFAULT_BULLET_VSPREAD = 500
+DEFAULT_SHOTGUN_HSPREAD = 1000
+DEFAULT_SHOTGUN_VSPREAD = 500
+DEFAULT_DEATHMATCH_SHOTGUN_COUNT = 12
+DEFAULT_SHOTGUN_COUNT = 12
+DEFAULT_SSHOTGUN_COUNT = 20

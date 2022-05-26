@@ -56,7 +56,7 @@ function ENT:BoltTouch(other, tr)
         ai_player_noise( self:GetOwner(), self:GetPos(), PNOISE_IMPACT )
     end
 
-    if IsValid(other) and other.takedamage and tr ~= nil then
+    if IsValid(other) and (other.takedamage or true) and tr ~= nil then
 
         local point = self:GetPos()
         local dir = (tr.endpos - tr.start)
@@ -73,9 +73,9 @@ function ENT:BoltTouch(other, tr)
             HullSize = 1,
         })
 
-        if other:IsPlayer() then
+        --[[if other:IsPlayer() then
             other:EmitSound(Sound("HL2Player.BurnPain"))
-        end
+        end]]
 
         --[[local trx = g_trace(point, Vector(-1,-1,-1), Vector(1,1,1), point + dir * 32, self, MASK_SHOT)
         if trx.ent == other then

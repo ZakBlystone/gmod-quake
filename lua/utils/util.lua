@@ -357,6 +357,30 @@ function v_project_source(point, distance, forward, right, res)
 
 end
 
+function p_project_source(ent, distance, forward, right, res)
+
+    res = res or Vector()
+    if not IsValid(ent) or not ent:IsPlayer() then return res end
+
+    v_project_source( ent:GetPos(), distance, forward, right, res )
+
+    local new_forward = forward
+    local tr = util.TraceLine({
+        start = ent:GetShootPos(),
+        endpos = ent:GetShootPos() + ent:GetAimVector() * 10000,
+        filter = ent,
+        mask = MASK_SOLID,
+    })
+
+    if tr.Hit then
+        new_forward = (tr.HitPos - res):GetNormalized()
+        --print("HIT CORRECT: " .. new_forward:Dot(forward))
+    end
+
+    return res, new_forward
+
+end
+
 function v_perpendicular(v)
 
     local pos = 1

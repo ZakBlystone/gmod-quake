@@ -1,7 +1,7 @@
 module("quake2", package.seeall)
 
 PARTICLE_GRAVITY = 40
-PARTICLE_SIZE = 0.75
+PARTICLE_SIZE = 0.5
 PARTICLE_COLORSCALE = 1
 
 function CL_ParticleEffect(origin, dir, color, count)

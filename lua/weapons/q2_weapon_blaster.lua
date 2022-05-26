@@ -1,0 +1,44 @@
+module("quake2", package.seeall)
+
+if SERVER then
+	AddCSLuaFile()
+end
+
+SWEP.Spawnable = true
+SWEP.Model = "models/weapons/v_blast/tris.md2"
+SWEP.Base = "q2_base_weapon"
+SWEP.FireFrames = {5}
+SWEP.PauseFrames = {19, 32}
+SWEP.ActivateLast = 4
+SWEP.FireLast = 8
+SWEP.IdleLast = 52
+SWEP.DeactivateLast = 55
+SWEP.PrintName = "Blaster"
+
+-- activate, fire, idle, deactivate
+
+function SWEP:FireWeapon()
+
+    local session = session_get()
+    local owner = self:GetOwner()
+    local ang = owner:EyeAngles()
+    
+    owner:EmitSound( "quake2/weapons/blastf1a.wav" )
+
+    local forward = ang:Forward()
+    local right = ang:Right()
+
+    local offset = Vector(24, 8, self:GetViewHeight() - 4)
+    local start, fwd = util.p_project_source(owner, offset, forward, right)
+
+    local ent = ents.Create("q2_bolt")
+    ent:SetOwner(owner)
+    ent.effect = 0
+    ent.dmg = session.deathmatch ~= 0 and 15 or 10
+    ent.speed = 1000
+    ent.aimdir = fwd
+    ent:SetPos( start )
+    ent:Spawn()
+
+
+end

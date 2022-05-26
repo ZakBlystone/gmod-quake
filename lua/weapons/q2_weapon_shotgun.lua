@@ -1,0 +1,54 @@
+module("quake2", package.seeall)
+
+if SERVER then
+	AddCSLuaFile()
+end
+
+SWEP.Spawnable = true
+SWEP.Model = "models/weapons/v_shotg/tris.md2"
+SWEP.Base = "q2_base_weapon"
+SWEP.FireFrames = {8, 9}
+SWEP.PauseFrames = {22, 28, 34}
+SWEP.ActivateLast = 7
+SWEP.FireLast = 18
+SWEP.IdleLast = 36
+SWEP.DeactivateLast = 39
+SWEP.PrintName = "Shotgun"
+
+-- activate, fire, idle, deactivate
+
+function SWEP:FireWeapon()
+
+    if self:GetFrame() == 9 then
+        self:SetFrame( self:GetFrame() + 1 )
+        return
+    end
+
+    local session = session_get()
+    local owner = self:GetOwner()
+    local ang = owner:EyeAngles()
+    local damage = 4
+    local kick = 8
+    
+    owner:EmitSound( "quake2/weapons/shotgf1b.wav" )
+
+    timer.Simple(.1, function()
+        owner:EmitSound( "quake2/weapons/shotgr1b.wav" )
+    end)
+
+    local forward = ang:Forward()
+    local right = ang:Right()
+
+    local offset = Vector(24, 8, self:GetViewHeight() - 4)
+    local start, fwd = util.p_project_source(owner, offset, forward, right)
+
+
+    self:SetFrame( self:GetFrame() + 1 )
+
+    if session.deathmatch ~= 0 then
+        self:FireShotgun( start, fwd, damage, kick, 500, 500, DEFAULT_DEATHMATCH_SHOTGUN_COUNT, MOD_SHOTGUN )
+    else
+        self:FireShotgun( start, fwd, damage, kick, 500, 500, DEFAULT_SHOTGUN_COUNT, MOD_SHOTGUN )
+    end
+
+end

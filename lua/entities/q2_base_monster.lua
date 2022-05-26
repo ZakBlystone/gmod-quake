@@ -122,7 +122,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
     self:FireBullets({
         Src = start,
         Attacker = self,
-        Damage = damage * 4,
+        Damage = damage,
         Force = kick / 4,
         Dir = dir,
         Spread = Vector(hspread / 5000, vspread / 5000),
@@ -141,7 +141,7 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
     self:FireBullets({
         Src = start,
         Attacker = self,
-        Damage = damage * 4,
+        Damage = damage,
         Force = kick / 4,
         Num = count,
         Dir = dir,
@@ -169,7 +169,7 @@ function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
     local ent = ents.Create("q2_bolt")
     ent:SetOwner(self)
     ent.effect = effect
-    ent.dmg = damage * 4
+    ent.dmg = damage
     ent.speed = speed
     ent.aimdir = dir
     ent:SetPos(start)
