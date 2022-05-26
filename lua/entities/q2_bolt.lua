@@ -36,6 +36,11 @@ function ENT:Initialize()
         self:SetCollisionBounds(Vector(-1,-1,-1), Vector(1,1,1))
         self:DoSound( self.SoundFly )
 
+        self:SetPos( self:GetPos() + self.velocity * level.frametime )
+
+        self:SetOldPosition( self:GetPos() - self.velocity * level.frametime )
+        self:SetPosition( self:GetPos() )
+
     end
 
 end
@@ -156,7 +161,9 @@ function ENT:Think()
 
         if self.__lcurtime == CurTime() then return end
         self.__lcurtime = CurTime()
-        CL_ParticleEffect(self:GetPos(), Vector(0,0,0), 0xe0, 1)
+        self.__lastpos = self.__lastpos or self:GetPos()
+        CL_BlasterTrail(self.__lastpos, self:GetPos())
+        self.__lastpos = self:GetPos()
 
         --[[local dlight = DynamicLight( self:EntIndex(), true )
         if ( dlight ) then
