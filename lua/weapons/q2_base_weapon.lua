@@ -37,7 +37,6 @@ SWEP.Secondary.Sound = Sound( "weapons/shotgun/shotgun_fire7.wav" )
 SWEP.Secondary.Empty = Sound( "weapons/pistol/pistol_empty.wav" )
 SWEP.Secondary.Automatic = false
 
-SWEP.Category = "Quake 2"
 SWEP.Spawnable = false
 SWEP.Model = "models/weapons/v_shotg/tris.md2"
 SWEP.IsQuake2 = true

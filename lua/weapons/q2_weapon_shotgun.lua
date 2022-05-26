@@ -4,6 +4,7 @@ if SERVER then
 	AddCSLuaFile()
 end
 
+SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_shotg/tris.md2"
 SWEP.Base = "q2_base_weapon"
