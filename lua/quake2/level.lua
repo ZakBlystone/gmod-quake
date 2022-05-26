@@ -54,6 +54,7 @@ if SERVER then
             level.ai_temp_goal = tg
         end
         level.ai_temp_goal = tg
+        level.is_quake2 = #ents.FindByClass("q2_worldspawn") > 0
 
     end)
 
@@ -95,6 +96,7 @@ if SERVER then
 
     local indent = 0
     local t_idx = 0
+
 
     function level_update_lightstyle(style, str)
 
@@ -285,6 +287,7 @@ else
     net.Receive("q2_level_lightstyle", function()
         
         render.RedownloadAllLightmaps()
+        level.is_quake2 = true --TODO: kinda hacky
 
     end)
 

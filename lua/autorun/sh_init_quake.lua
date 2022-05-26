@@ -61,5 +61,6 @@ Load("quake2/md2.lua")
 Load("quake2/flashes.lua")
 Load("quake2/particles.lua")
 Load("quake2/items.lua")
+Load("quake2/view.lua")
 
 Load("gmod/test.lua")
