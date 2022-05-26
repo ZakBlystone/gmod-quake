@@ -15,12 +15,6 @@ SPLASH_SLIME = 4
 SPLASH_LAVA = 5
 SPLASH_BLOOD = 6
 
-ENT.SparkSounds = {
-    Sound("quake2/world/spark5.wav"),
-    Sound("quake2/world/spark6.wav"),
-    Sound("quake2/world/spark7.wav"),
-}
-
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -38,17 +32,14 @@ function ENT:SplashUse(other, activator)
 
     local effectdata = EffectData()
     effectdata:SetEntity(self)
-    effectdata:SetStart( self:GetPos() )
-    effectdata:SetFlags(5)
     effectdata:SetOrigin( self:GetPos() )
+    effectdata:SetFlags( self.count )
+    effectdata:SetColor( self.sounds )
     effectdata:SetNormal( self.movedir )
-    effectdata:SetAngles( self:GetAngles() )
-    effectdata:SetScale(2)
-    effectdata:SetMagnitude(2)
-    util.Effect( "ManhackSparks", effectdata )
+    util.Effect( "q2_splash", effectdata )
 
-    if self.sounds == SPLASH_SPARKS then
+    --[[if self.sounds == SPLASH_SPARKS then
         self:EmitSound( self.SparkSounds[ math.random(1,#self.SparkSounds) ] )
-    end
+    end]]
 
 end

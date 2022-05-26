@@ -12,31 +12,75 @@ function CL_ParticleEffect(origin, dir, color, count)
 
     for i=1, count do
 
-        local particle = emitter:Add( "color", origin )
+        local col = pal[1 + color + math.random(0, 7)]
+        local r,g,b,a = util.UnpackPix(col)
+        local d = math.random(0, 31)
+
+        local org = Vector(origin)
+        local vel = Vector()
+        for j=1, 3 do
+            org[j] = org[j] + math.random(-4,4) + d * dir[j]
+            vel[j] = util.crandom() * 20
+        end
+
+        local particle = emitter:Add( "color", org )
         if particle then
-
-            local col = pal[1 + color + math.random(0, 7)]
-            local r,g,b,a = util.UnpackPix(col)
-            local d = math.random(0, 31)
-
-            local org = Vector(origin)
-            local vel = Vector()
-            for j=1, 3 do
-                org[j] = org[j] + math.random(-4,4) + d * dir[j]
-                vel[j] = util.crandom() * 20
-            end
 
             particle:SetDieTime( 0.5 + math.random() * 0.3 )
             particle:SetStartSize( PARTICLE_SIZE )
             particle:SetEndSize( PARTICLE_SIZE )
-            particle:SetRoll( 0 )
             particle:SetColor( r*cs,g*cs,b*cs )
-            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY) * QUAKE2_SCALE )
+            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY + 0.2) * QUAKE2_SCALE )
             particle:SetStartAlpha(255)
             particle:SetEndAlpha(0)
             particle:SetVelocity(vel * QUAKE2_SCALE)
 
         end
+
+    end
+
+end
+
+function CL_BlasterTrail(start, endpos)
+
+    local emitter = ParticleEmitter( start )
+    local pal = quake2.PCX_GetPalette()
+    local cs = PARTICLE_COLORSCALE
+    local dec = 5
+
+    local move = Vector(start)
+    local vec = (endpos - start):GetNormalized() * 5
+    local len = math.ceil(endpos:Distance(start))
+
+    while len > 0 do
+
+        len = len - dec
+
+        local col = pal[1 + 0xe0]
+        local r,g,b,a = util.UnpackPix(col)
+
+        local org = Vector(origin)
+        local vel = Vector()
+        for j=1, 3 do
+            org[j] = move[j] + util.crandom()
+            vel[j] = util.crandom() * 5
+        end
+
+        local particle = emitter:Add( "color", org )
+        if particle then
+
+            particle:SetDieTime( 0.3 + math.random() * 0.3 )
+            particle:SetStartSize( PARTICLE_SIZE )
+            particle:SetEndSize( PARTICLE_SIZE )
+            particle:SetColor( r*cs,g*cs,b*cs )
+            particle:SetGravity( Vector(0,0,0) )
+            particle:SetStartAlpha(255)
+            particle:SetEndAlpha(0)
+            particle:SetVelocity(vel * QUAKE2_SCALE)
+
+        end
+
+        move:Add(vec)
 
     end
 
