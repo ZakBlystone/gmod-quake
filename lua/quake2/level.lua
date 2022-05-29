@@ -29,6 +29,7 @@ if SERVER then
         mapname = game.GetMap(),
         intermissiontime = 0,
         timers = {},
+        pause = false, --pause all level logic
     }
 
     hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
@@ -192,6 +193,13 @@ if SERVER then
     end
 
     function level_run_frame()
+
+        if level.pause then 
+            net.Start("q2_level_sync")
+            net.WriteUInt( collectgarbage("count") * 1024, 32 )
+            net.Broadcast()
+            return 
+        end
 
         if pending_lightstyle_transmit then
             print("Transmit updated lightstyles")
