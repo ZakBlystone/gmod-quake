@@ -10,6 +10,8 @@ ENT.Author = "Zak"
 ENT.IsBrush = true
 
 function ENT:UpdateTransmitState()
+    if self:HasFlagSV( SVF_NOCLIENT ) then return TRANSMIT_NEVER end
+
     return TRANSMIT_ALWAYS
 end
 
@@ -78,7 +80,7 @@ if CLIENT then
     hook.Add("PostDrawOpaqueRenderables", "q2_draw_brushes", function()
     
         for _,v in ipairs(ents.GetAll()) do
-            if v.IsBrush then
+            if v.IsBrush and v.transmit_state then
                 v:Draw()
             end
         end

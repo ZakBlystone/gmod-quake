@@ -321,4 +321,11 @@ else
 
     end)
 
+    hook.Add("NotifyShouldTransmit", "q2_handle_transmit", function(ent, should)
+    
+        --print("TRANSMIT UPDATE: " .. tostring(ent) .. " : " .. tostring(should))
+        ent.transmit_state = should
+
+    end)
+
 end
