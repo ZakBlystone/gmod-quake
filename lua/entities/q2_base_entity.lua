@@ -115,6 +115,8 @@ function ENT:Die( other, dmg )
 
 end
 
+local interp_vector = Vector()
+local interp_vector2 = Vector()
 function ENT:Think()
 
     if CLIENT then
@@ -125,7 +127,6 @@ function ENT:Think()
 
         -- teleported
         if ev == EV_OTHER_TELEPORT then
-            self.new_pos = self:GetPosition()
             self.old_pos = self.new_pos
         end
     end
@@ -136,7 +137,12 @@ function ENT:Think()
         end
 
         local dt = self:FrameInterp()
-        self:SetPos( self.old_pos * (1-dt) + self.new_pos * dt )
+        interp_vector:Set( self.old_pos )
+        interp_vector:Mul( 1-dt )
+        interp_vector2:Set( self.new_pos )
+        interp_vector2:Mul( dt )
+        interp_vector:Add( interp_vector2 )
+        self:SetPos( interp_vector )
     end
 
 end
