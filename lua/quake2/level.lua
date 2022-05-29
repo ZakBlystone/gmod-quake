@@ -249,6 +249,7 @@ if SERVER then
         end
 
         net.Start("q2_level_sync")
+        net.WriteUInt( collectgarbage("count") * 1024, 32 )
         net.Broadcast()
 
     end
@@ -268,10 +269,14 @@ else
     level = level or {
         sync_time = 0,
         frame = 0,
+        gckb_p = 0,
+        gckb = 0,
     }
 
     net.Receive("q2_level_sync", function()
         level.sync_time = RealTime()
+        level.gckb_p = level.gckb
+        level.gckb = net.ReadUInt(32)
         level.frame = level.frame + 1
 
         for _,v in ipairs(ents.GetAll()) do

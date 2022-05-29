@@ -446,6 +446,9 @@ local rt = irt.New("q2_player_hud", vwidth, vheight)
 local hudmtx = Matrix()
 hudmtx:SetScale( Vector( ScrW() / vwidth, ScrH() / vheight ) )
 
+local debug_fmt = "SVGC: %ikb\nCLGC: %ikb\nX: %0.2f\nY: %0.2f\nZ: %0.2f"
+local debug_gckb_p = 0
+
 hook.Add("PreRender", "q2_hud_render", function()
 
     state.x = 0
@@ -463,6 +466,19 @@ hook.Add("PreRender", "q2_hud_render", function()
 
         local b,e = pcall(func, state)
         if not b then print(tostring(e)) end
+
+        local b,e = pcall(function()
+        
+            local pos = LocalPlayer():GetPos()
+            local gc = collectgarbage("count")
+            local text = debug_fmt:format(
+                math.floor(level.gckb - level.gckb_p) / 1024, 
+                math.floor((gc - debug_gckb_p) * 1024) / 1024, 
+                pos.x, pos.y, pos.z)
+            state:draw_hud_string_scaled(text, 10, 10, 0, 0, 1)
+            debug_gckb_p = gc
+
+        end)
 
         --computer(state)
 
