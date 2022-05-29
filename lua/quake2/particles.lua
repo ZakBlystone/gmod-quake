@@ -1,8 +1,20 @@
 module("quake2", package.seeall)
 
+if SERVER then return end
+
 PARTICLE_GRAVITY = 40
 PARTICLE_SIZE = 0.5
 PARTICLE_COLORSCALE = 1
+
+-- un-gammacorrect color palette
+-- TODO: could store uncorrected palette separately
+local function unboost(x)
+    return math.pow(x/255, GAMMA_CORRECTION) * 255
+end
+local function CorrectPix(col)
+    local r,g,b,a = util.UnpackPix(col)
+    return unboost(r), unboost(g), unboost(b), unboost(a)
+end
 
 function CL_ParticleEffect(origin, dir, color, count)
 
@@ -13,7 +25,7 @@ function CL_ParticleEffect(origin, dir, color, count)
     for i=1, count do
 
         local col = pal[1 + color + math.random(0, 7)]
-        local r,g,b,a = util.UnpackPix(col)
+        local r,g,b,a = CorrectPix(col)
         local d = math.random(0, 31)
 
         local org = Vector(origin)
@@ -57,7 +69,7 @@ function CL_BlasterTrail(start, endpos)
         len = len - dec
 
         local col = pal[1 + 0xe0]
-        local r,g,b,a = util.UnpackPix(col)
+        local r,g,b,a = CorrectPix(col)
 
         local org = Vector(origin)
         local vel = Vector()

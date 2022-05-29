@@ -178,7 +178,7 @@ function PCX_Load( path, pal )
 
 	if pal then
 		local function boost(x)
-			return math.ceil(math.min(255, x * 1))
+			return math.pow(x/255, 1/GAMMA_CORRECTION) * 255
 		end
 		print("LOAD PALETTE")
 		local palette = {}

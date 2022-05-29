@@ -19,6 +19,6 @@ hook.Add("RenderScreenspaceEffects", "q2_color_modify", function()
 
     if not level.is_quake2 then return end
 
-    DrawColorModify( tab )
+    --DrawColorModify( tab )
 
 end)

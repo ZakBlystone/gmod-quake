@@ -381,6 +381,28 @@ ConvertWAL("textures/e1u1/wswall1_2.wal")
 
 --[[]]
 
+hook.Add("HUDPaint", "gamma_test", function(arguments)
+    --[[local gamma = 1.6
+    local function boost(x)
+        return math.pow(x/255, gamma) * 255
+    end
+    local function gcc(r,g,b,a)
+        return boost(r), boost(g), boost(b), a
+    end
+
+    local pal = quake2.PCX_GetPalette()
+    for i=1, 256 do
+        local r,g,b,a = util.UnpackPix(pal[1+0xe0])
+        surface.SetDrawColor( r, g, b, a )
+        surface.DrawRect(10 * ((i-1) % 16), 10 * ( bit.band(i-1, 0xF0) / 16 ),10,10)
+
+        local gr, gg, gb, ga = gcc(r,g,b,a)
+        surface.SetDrawColor( gr, gg, gb, ga )
+        surface.DrawRect(160 + 10 * ((i-1) % 16), 10 * ( bit.band(i-1, 0xF0) / 16 ),10,10)
+    end]]
+
+end)
+
 if true then return end
 
 local s = SysTime()
