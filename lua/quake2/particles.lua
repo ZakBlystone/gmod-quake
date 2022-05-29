@@ -19,6 +19,8 @@ end
 function CL_ParticleEffect(origin, dir, color, count)
 
     local emitter = ParticleEmitter( origin )
+    if emitter == nil then return end
+
     local pal = quake2.PCX_GetPalette()
     local cs = PARTICLE_COLORSCALE
 
@@ -51,11 +53,15 @@ function CL_ParticleEffect(origin, dir, color, count)
 
     end
 
+    emitter:Finish()
+
 end
 
 function CL_BlasterTrail(start, endpos)
 
     local emitter = ParticleEmitter( start )
+    if emitter == nil then return end
+
     local pal = quake2.PCX_GetPalette()
     local cs = PARTICLE_COLORSCALE
     local dec = 5
@@ -95,5 +101,7 @@ function CL_BlasterTrail(start, endpos)
         move:Add(vec)
 
     end
+
+    emitter:Finish()
 
 end
