@@ -403,9 +403,12 @@ local function update_stats()
     stats[STAT_PICKUP_STRING] = nil
     stats[STAT_PICKUP_ICON] = nil
 
-    local weap = LocalPlayer():GetActiveWeapon()
-    local hp = LocalPlayer():Health()
-    local armor = LocalPlayer():Armor()
+    local ply = LocalPlayer()
+    if not IsValid(ply) or ply.GetActiveWeapon == nil then return end
+
+    local weap = ply:GetActiveWeapon()
+    local hp = ply:Health()
+    local armor = ply:Armor()
     local ammo = IsValid(weap) and weap:Clip1() or 0
 
     if hp < stats[STAT_HEALTH] then
