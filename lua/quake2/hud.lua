@@ -474,26 +474,11 @@ hook.Add("PreRender", "q2_hud_render", function()
 
 end)
 
-hook.Add("PreDrawEffects", "q2_draw_hud_test", function()
-
-    cam.Start2D()
-
-    render.ClearDepth()
-
-    surface.SetDrawColor(255,255,255,255)
-    surface.SetMaterial( rt:GetUnlitMaterial() )
-    surface.DrawTexturedRect(0,0,ScrW(),ScrH())
-    cam.End2D()
-
-end)
-
 hook.Add("HUDPaint", "q2_draw_hud", function()
 
-    --[[
     surface.SetDrawColor(255,255,255,255)
     surface.SetMaterial( rt:GetUnlitMaterial() )
     surface.DrawTexturedRect(0,0,ScrW(),ScrH())
-    ]]
 
 end)
 
