@@ -1,5 +1,7 @@
 module("quake2", package.seeall)
 
+if SERVER then return end
+
 local svc_strings = {
     [0] = "svc_bad",
     [1] = "svc_muzzleflash",

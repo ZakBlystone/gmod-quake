@@ -6,6 +6,92 @@ end
 
 -- Emulates the gameinport global
 
+--AFAIK there's no way to avoid util.TraceLine checking hitboxes
+--I want to just use the player's bounding box, so here I'm doing it manually
+
+local fmax = math.max
+local fmin = math.min
+local function IntersectRayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1)
+
+	local t0 = (x0 - ox) * dx
+	local t1 = (x1 - ox) * dx
+	local t2 = (y0 - oy) * dy
+	local t3 = (y1 - oy) * dy
+	local t4 = (z0 - oz) * dz
+	local t5 = (z1 - oz) * dz
+
+	local tmax = 
+	fmin(
+		fmin(
+			fmax(t0,t1),
+			fmax(t2,t3)
+		),
+		fmax(t4,t5)
+	)
+
+	if tmax < 0 then return false end
+
+	local tmin = 
+	fmax(
+		fmax(
+			fmin(t0,t1),
+			fmin(t2,t3)
+		),
+		fmin(t4,t5)
+	)
+
+	if tmin > tmax then return false end
+	return true, tmin
+
+end
+
+local t_dir = Vector()
+local t_res = Vector()
+local function p_trace(origin, endpos, ent, mask)
+
+    if bit.band(mask, CONTENTS_SOLID) == 0 then return false end
+
+    t_dir:Set(endpos)
+    t_dir:Sub(origin)
+
+    local len = t_dir:Length()
+    t_dir:Div( len )
+
+    local dx,dy,dz = t_dir:Unpack()
+    local ox,oy,oz = origin:Unpack()
+    local best_toi = math.huge
+    local best_ent = nil
+
+    dx = 1/dx
+    dy = 1/dy
+    dz = 1/dz
+
+    for _,v in ipairs(player.GetAll()) do
+
+        if v == ent then continue end
+        local mins, maxs = v:WorldSpaceAABB()
+        local x0,y0,z0 = mins:Unpack()
+        local x1,y1,z1 = maxs:Unpack()
+
+        local hit, toi = IntersectRayBox(ox,oy,oz,dx,dy,dz,x0,y0,z0,x1,y1,z1)
+        if hit and toi < best_toi then
+            best_toi = toi
+            best_ent = v
+        end
+
+    end
+
+    if best_toi ~= math.huge then
+        t_res:Set(t_dir)
+        t_res:Mul(best_toi)
+        t_res:Add(origin)
+        return true, t_res, best_toi, best_ent
+    else
+        return false
+    end
+
+end
+
 local function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     local tr = nil
@@ -29,6 +115,32 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
     end
 
     local vec = endpos - origin
+    local len = vec:Length()
+    local toi = len * tr.Fraction
+
+    -- do manual bbox trace if trace is a line
+    if mins == nil or maxs == nil then
+        local p_hit, p_res, p_toi, p_ent = p_trace(
+            origin, 
+            endpos, 
+            ent, 
+            mask or CONTENTS_SOLID)
+
+        if p_hit then
+            if p_toi <= toi then
+                --print("P_HIT: " .. tostring(p_toi / len))
+                tr.Fraction = p_toi / len
+                tr.StartSolid = false
+                tr.AllSolid = false
+                tr.HitNormal = vec:GetNormal()
+                tr.HitNormal:Mul(-1)
+                tr.HitPos = p_res
+                tr.Contents = CONTENTS_SOLID
+                tr.Entity = p_ent
+            end
+        end
+    end
+
     return {
         original = tr,
         start = origin,

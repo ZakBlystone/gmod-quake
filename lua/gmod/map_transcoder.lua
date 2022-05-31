@@ -92,6 +92,7 @@ local converters = {
     ["misc_banner"] = "q2_misc_banner",
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
     ["misc_explobox"] = "q2_misc_explobox",
+    ["misc_gib_head"] = "q2_misc_gib_head",
     ["misc_satellite_dish"] = "q2_misc_satellite_dish",
     ["misc_strogg_ship"] = "q2_misc_strogg_ship",
     ["func_button"] = "q2_func_button",

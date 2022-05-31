@@ -198,7 +198,7 @@ function ai_visible(self, other)
     spot2.z = spot2.z + (self.viewheight or 24)
 
     local trace = gi.trace(spot1, nil, nil, spot2, self, MASK_OPAQUE)
-    return trace.fraction == 1
+    return trace.fraction == 1 or trace.ent == other
 
 end
 
@@ -441,7 +441,7 @@ function monster_check_attack(self)
 
         -- check for clear shot
         -- aabb to clear hitbox holes
-        local trace = gi.trace(spot1, Vector(-2,-2,-2), Vector(2,2,2), spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
+        local trace = gi.trace(spot1, nil, nil, spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
         --PrintTable(trace)
         if trace.ent ~= self.enemy then print("NO CLEAR SHOT") return false end
     end

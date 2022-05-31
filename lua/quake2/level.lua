@@ -237,6 +237,9 @@ if SERVER then
 
     local function level_init_player(ply, transition)
 
+        --ply:SetHull( Vector(-16,-16,0), Vector(16,16,32) )
+        ply:ResetHull()
+
         ply.client = {
             ps = level_make_playerstate(),
             ping = ply:Ping(),
