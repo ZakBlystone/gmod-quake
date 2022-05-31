@@ -299,7 +299,7 @@ function ENT:Shoot( flash_number )
 	if flash_number == 5 or flash_number == 6 then
 		aim = forward
 	else
-		local target = self.enemy:GetPos() + Vector(0,0,self.viewheight)
+		local target = self.enemy:GetPos() + Vector(0,0,self.viewheight+16)
 		aim = self:CalcSpread(start, target)
 	end
 

@@ -96,7 +96,7 @@ function ENT:SimpleFlash( flashtype )
 
     flash = flash --+ Vector(0,0,6)
 
-    debugoverlay.Line(flash, flash+forward*100, 0.5, Color(166,255,50))
+    --debugoverlay.Line(flash, flash+forward*100, 0.5, Color(166,255,50))
 
     local effectdata = EffectData()
     --effectdata:SetEntity(self)
@@ -115,7 +115,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
 
     --print("DAMAGE: " .. tostring(damage))
 
-    debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
+    --debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
 
     self:SimpleFlash( flashtype )
 

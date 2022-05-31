@@ -437,7 +437,7 @@ function monster_check_attack(self)
         local spot2 = self.enemy:GetPos()
         spot2.z = spot2.z + (self.viewheight or 24)
 
-        debugoverlay.Line(spot1, spot2, 1, Color(255,255,255))
+        --debugoverlay.Line(spot1, spot2, 1, Color(255,255,255))
 
         -- check for clear shot
         -- aabb to clear hitbox holes

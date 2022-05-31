@@ -279,8 +279,8 @@ function move_new_chase_dir(actor, enemy, dist)
 
     local d = {0,0}
 
-    debugoverlay.Line( actor:GetPos() + Vector(0,0,30), actor:GetPos() + Vector( math.cos(actor.ideal_yaw / 57.3), math.sin(actor.ideal_yaw / 57.3), 1 ) * 30, 4, Color(255,100,100) )
-    debugoverlay.Line( actor:GetPos(), enemy:GetPos(), 4, Color(100,200,80) )
+    --debugoverlay.Line( actor:GetPos() + Vector(0,0,30), actor:GetPos() + Vector( math.cos(actor.ideal_yaw / 57.3), math.sin(actor.ideal_yaw / 57.3), 1 ) * 30, 4, Color(255,100,100) )
+    --debugoverlay.Line( actor:GetPos(), enemy:GetPos(), 4, Color(100,200,80) )
 
     -- TODO: might be negative, check for round-to-zero
     local olddir = anglemod( math.floor( actor.ideal_yaw / 45 ) * 45 )

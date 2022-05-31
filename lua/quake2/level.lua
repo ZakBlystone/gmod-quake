@@ -385,7 +385,7 @@ if SERVER then
             if v:Crouching() then off = v:GetViewOffsetDucked() end
             v.__old_velocity = v:GetVelocity()
             v.velocity = v:GetVelocity()
-            v.viewheight = off.z - 10
+            v.viewheight = off.z
             v.takedamage = true
             v.groundentity = v:GetGroundEntity()
             v.show_hostile = v.show_hostile or 0
