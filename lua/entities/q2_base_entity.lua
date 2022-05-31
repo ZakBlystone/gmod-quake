@@ -56,8 +56,11 @@ function ENT:PostEvent( ev )
     AddOriginToPVS(self:GetPos()) -- HACK: event must transmit for trains
 end
 
+function HasFlag(ent, flag) return bit.band(ent.flags or ent:GetFlags(), flag) ~= 0 end
+function HasFlagSV(ent, flag) return bit.band(ent.svflags or 0, flag) ~= 0 end
+
 function ENT:HasFlag( flag )
-    return bit.band(self.flags, flag) ~= 0
+    return HasFlag(self, flag)
 end
 
 function ENT:ClearFlag( flag )
@@ -69,7 +72,7 @@ function ENT:SetFlag( flag )
 end
 
 function ENT:HasFlagSV( flag )
-    return bit.band(self.svflags or 0, flag) ~= 0
+    return HasFlagSV(self, flag)
 end
 
 function ENT:ClearFlagSV( flag )
@@ -345,15 +348,15 @@ end
 
 function ENT:DamageEffects(dmg)
 
-    local loc = dmg:GetDamagePosition()
+    --[[local loc = dmg:GetDamagePosition()
     local effectdata = EffectData()
     effectdata:SetColor(BLOOD_COLOR_RED)
     effectdata:SetFlags(0)
     effectdata:SetOrigin( loc )
     effectdata:SetScale(6)
-    util.Effect( "BloodImpact", effectdata )
+    util.Effect( "BloodImpact", effectdata )]]
 
-    if IsValid(dmg:GetAttacker()) and dmg:GetAttacker():IsPlayer() then
+    if IsValid(dmg:GetAttacker()) and dmg:GetAttacker().client ~= nil then
         if not IsValid(self.enemy) then
             self.enemy = dmg:GetAttacker()
 

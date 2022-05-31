@@ -65,11 +65,11 @@ function ENT:CombatTouch(other)
         local savetarget = self.target
         self.target = self.pathtarget
 
-        if IsValid(other.enemy) and other.enemy:IsPlayer() then
+        if IsValid(other.enemy) and other.enemy.client then
             activator = other.enemy
-        elseif IsValid(other.oldenemy) and other.oldenemy:IsPlayer() then
+        elseif IsValid(other.oldenemy) and other.oldenemy.client then
             activator = other.oldenemy
-        elseif IsValid(other.activator) and other.activator:IsPlayer() then
+        elseif IsValid(other.activator) and other.activator.client then
             activator = other.activator
         else
             activator = other

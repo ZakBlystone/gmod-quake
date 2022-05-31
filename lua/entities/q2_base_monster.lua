@@ -14,8 +14,9 @@ function ENT:Initialize()
 
     if SERVER then
 
+        self:SetFlagSV(SVF_MONSTER)
+
         self.dead_monster = false
-        self.is_monster = true
         self.info = {
             current_move = nil,
             ai_flags = 0,
@@ -117,9 +118,12 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
     debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
 
     self:SimpleFlash( flashtype )
+
+    weapon_fire_bullet(self, start, dir, damage, kick, hspread, vspread, MOD_UNKNOWN)
+
     --if true then return end
 
-    self:FireBullets({
+    --[[self:FireBullets({
         Src = start,
         Attacker = self,
         Damage = damage,
@@ -128,7 +132,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
         Spread = Vector(hspread / 5000, vspread / 5000),
         IgnoreEntity = self,
         Tracer = 0,
-    })
+    })]]
 
 end
 
@@ -138,7 +142,9 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
     self:SimpleFlash( flashtype )
     --if true then return end
 
-    self:FireBullets({
+    weapon_fire_shotgun(self, start, dir, damage, kick, hspread, vspread, count, MOD_UNKNOWN)
+
+    --[[self:FireBullets({
         Src = start,
         Attacker = self,
         Damage = damage,
@@ -147,7 +153,7 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
         Dir = dir,
         Spread = Vector(hspread / 5000, vspread / 5000),
         IgnoreEntity = self,
-    })
+    })]]
 
 end
 
@@ -229,7 +235,7 @@ function ENT:FireHit( aim, damage, kick )
         if not IsValid(tr.ent) then return false end
 
         if not tr.ent.takedamage then return false end
-        if tr.is_monster or tr.ent:IsPlayer() then
+        if HasFlagSV(tr.ent, SVF_MONSTER) or tr.ent.client then
             tr.ent = self.enemy
         end
 
@@ -368,7 +374,7 @@ function ENT:TriggerUsed(other, activator)
     self.think = self.TriggerSpawn
     self.nextthink = level.time + level.frametime
 
-    if IsValid(activator) and activator:IsPlayer() then
+    if IsValid(activator) and activator.client then
         self.enemy = activator
     end
 
@@ -455,7 +461,7 @@ function ENT:MonsterUse(other, activator)
     if IsValid(self.enemy) then return end
     if self:Health() <= 0 then return end
     if bit.band(activator:GetFlags(), FL_NOTARGET) ~= 0 then return end
-    if not activator:IsPlayer() then
+    if not activator.client then
         if not activator:HasFlagAI(AI_GOOD_GUY) then return end
     end
 

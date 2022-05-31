@@ -2,6 +2,8 @@ module("quake2", package.seeall)
 
 if SERVER then
 
+    resource.AddFile( "models/quake2/hitbox_monster.mdl" )
+
     util.AddNetworkString("q2_level_sync")
     util.AddNetworkString("q2_level_lightstyle")
 
@@ -155,7 +157,6 @@ if SERVER then
         if ent:GetEvent() ~= EV_NONE then
             ent:SetEvent(EV_NONE) -- clear active event
         end
-        --if ent.is_monster then return end
 
         level_run_think(ent)
 
@@ -169,10 +170,156 @@ if SERVER then
         ent:QPostFrame()
     end
 
+    local function level_make_playerstate()
+
+        local t = {
+            --pmove_state_t
+
+            viewangles = Angle(0,0,0),
+            viewoffset = Vector(0,0,0),
+            kick_angles = Angle(0,0,0),
+
+            gunangles = Angle(0,0,0),
+            gunoffset = Vector(0,0,0),
+            gunindex = 0,
+            gunframe = 0,
+
+            blend = {0,0,0,0},
+            fov = 0,
+            rdflags = 0,
+            stats = {}
+        }
+
+        for i=1, 32 do t.stats[i] = 0 end
+
+        return t
+
+    end
+
+    --TODO: need to write this into a file so it is preserved across levels
+    local function level_make_persist(ply)
+
+        local t = {
+            netname = ply:Nick(),
+            hand = 0,
+            connected = true,
+            health = ply:Health(),
+            max_health = ply:GetMaxHealth(),
+            savedFlags = 0,
+
+            selected_item = 0,
+            inventory = {},
+
+            max_bullets = 0,
+            max_shells = 0,
+            max_rockets = 0,
+            max_grenades = 0,
+            max_cells = 0,
+            max_slugs = 0,
+
+            weapon = nil,
+            lastweapon = nil,
+
+            power_cubes = 0,
+            score = 0,
+
+            game_helpchanged = 0,
+            helpchanged = 0,
+
+            spectator = false,
+        }
+
+        for i=1, 256 do t.inventory[i] = 0 end
+
+        return t
+
+    end
+
+    local function level_init_player(ply, transition)
+
+        ply.client = {
+            ps = level_make_playerstate(),
+            ping = ply:Ping(),
+            pers = level_make_persist(ply),
+            resp = {
+                coop_respawn = level_make_persist(ply),
+                enterframe = 0,
+                score = 0,
+                cmd_angles = Angle(0,0,0),
+                spectator = false,
+            },
+            --pmove_state_t old_pmove
+
+            showscores = false,
+            showinventory = false,
+            showhelp = false,
+            showhelpicon = false,
+
+            ammo_index = 0,
+
+            buttons = 0,
+            oldbuttons = 0,
+            latched_buttons = 0,
+
+            weapon_thunk = false,
+            newweapon = nil,
+
+            damage_armor = 0,
+            damage_parmor = 0,
+            damage_blood = 0,
+            damage_knockback = 0,
+            damage_from = Vector(0,0,0),
+
+            killer_yaw = 0,
+            weaponstate = WEAPON_READY,
+            kick_angles = Angle(0,0,0),
+            kick_origin = Vector(0,0,0),
+            v_dmg_roll = 0,
+            v_dmg_pitch = 0,
+            v_dmg_time = 0,
+            fall_time = 0,
+            fall_value = 0,
+            damage_alpha = 0,
+            bonus_alpha = 0,
+            damage_blend = Vector(0,0,0),
+            v_angle = Angle(0,0,0),
+            bobtime = 0,
+            oldviewangles = Angle(0,0,0),
+            oldvelocity = Vector(0,0,0),
+
+            next_drown_time = 0,
+            old_waterlevel = 0,
+            breather_sound = 0,
+
+            machinegun_shots = 0,
+
+            anim_end = 0,
+            anim_priority = 0,
+            anim_duck = false,
+            anim_run = false,
+
+            quad_framenum = 0,
+            invincible_framenum = 0,
+            breather_framenum = 0,
+            enviro_framenum = 0,
+
+            grenade_blew_up = false,
+            grenade_time = 0,
+            silencer_shots = 0,
+            weapon_sound = 0,
+
+            pickup_msg_time = 0,
+        }
+
+    end
+
     local function level_run_player(ply)
 
         --TODO: temporary lava burning
         if not IsValid(ply) then return end
+        
+        ply.ping = ply:Ping()
+
         if ply:Alive() and ply:Health() > 0 then
             if ply.next_burn == nil or ply.next_burn < level.time then
                 ply.next_burn = level.time + 0.1
@@ -238,6 +385,9 @@ if SERVER then
             v.takedamage = true
             v.groundentity = v:GetGroundEntity()
             v.show_hostile = v.show_hostile or 0
+            v.movetype = MOVETYPE_WALK
+            v.deadflag = DEAD_NO
+            v.mass = 200
             level_run_player(v)
         end
 
@@ -271,6 +421,9 @@ if SERVER then
         end
 
     end)
+
+    hook.Add("PlayerSpawn", "q2_level_init_player", level_init_player)
+    hook.Add("PlayerInitialSpawn", "q2_level_init_player", level_init_player)
 
 else
 

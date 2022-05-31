@@ -55,7 +55,7 @@ end
 
 function ENT:BoltTouch(other, tr)
 
-    if IsValid(self:GetOwner()) and self:GetOwner():IsPlayer() then
+    if IsValid(self:GetOwner()) and self:GetOwner().client then
         ai_player_noise( self:GetOwner(), self:GetPos(), PNOISE_IMPACT )
     end
 
@@ -64,7 +64,7 @@ function ENT:BoltTouch(other, tr)
         local point = self:GetPos()
         local dir = (tr.endpos - tr.start)
         dir:Normalize()
-        self:FireBullets({
+        --[[self:FireBullets({
             Src = tr.start,
             Attacker = self:GetOwner(),
             Damage = self.dmg or 10,
@@ -74,9 +74,20 @@ function ENT:BoltTouch(other, tr)
             Spread = Vector(0,0,0),
             IgnoreEntity = self,
             HullSize = 1,
-        })
+        })]]
 
-        --[[if other:IsPlayer() then
+        local mod = MOD_BLASTER
+        if bit.band(self.spawnflags, 1) ~= 0 then
+            mod = MOD_HYPERBLASTER
+        end
+
+        if tr then
+            T_Damage(other, self, self:GetOwner(), self.velocity, point, tr.plane.normal, self.dmg, 1, DAMAGE_ENERGY, mod)
+        else
+            T_Damage(other, self, self:GetOwner(), self.velocity, point, Vector(0,0,0), self.dmg, 1, DAMAGE_ENERGY, mod)
+        end
+
+        --[[if other.client then
             other:EmitSound(Sound("HL2Player.BurnPain"))
         end]]
 

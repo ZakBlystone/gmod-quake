@@ -50,7 +50,7 @@ if SERVER then
 
         end
 
-        if ent.message ~= nil and activator:IsPlayer() then
+        if ent.message ~= nil and activator.client then
 
             --TODO Centerprint
             activator:ChatPrint(ent.message)
@@ -128,7 +128,7 @@ if SERVER then
 
         if not IsValid(ent) then return end
 
-        if ent:IsPlayer() or ent.is_monster then
+        if ent.client or HasFlagSV(ent, SVF_MONSTER) then
             if ent:Health() <= 0 then return end
         end
 

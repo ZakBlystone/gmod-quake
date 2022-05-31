@@ -1,10 +1,5 @@
 module("quake2", package.seeall)
 
-WEAPON_READY = 0
-WEAPON_ACTIVATING = 1
-WEAPON_DROPPING = 2
-WEAPON_FIRING = 3
-
 if SERVER then
 	AddCSLuaFile()
 end
@@ -117,97 +112,13 @@ end
 
 function SWEP:FireShotgun(start, aimdir, damage, kick, hspread, vspread, count, mod)
 
-	for i=1, count do
-		self:FireLead(start, aimdir, damage, kick, TE_SHOTGUN, hspread, vspread, mod)
-	end
+	weapon_fire_shotgun(self:GetOwner(), start, aimdir, damage, kick, hspread, vspread, count, mod)
 
 end
 
 function SWEP:FireLead(start, aimdir, damage, kick, te_impact, hspread, vspread, mod)
 
-	local content_mask = bit.bor(MASK_SHOT, MASK_WATER)
-	local water = false
-	local water_start = start
-
-	local tr = g_trace(self:GetPos(), nil, nil, start, self, MASK_SHOT)
-
-	if true then --tr.fraction >= 1.0
-
-		local ang = aimdir:Angle()
-		local forward = ang:Forward()
-		local right = ang:Right()
-		local up = ang:Up()
-
-		local r = util.crandom() * hspread
-		local u = util.crandom() * vspread
-		local endpos = start + forward * 8192
-		endpos = endpos + r * right
-		endpos = endpos + u * up
-
-		if bit.band(util.PointContents(start), MASK_WATER) ~= 0 then
-			water = true
-			content_mask = bit.band(content_mask, bit.bnot(MASK_WATER))
-		end
-
-		tr = g_trace(start, nil, nil, endpos, self, content_mask)
-
-		if bit.band(tr.contents, MASK_WATER) ~= 0 then
-
-			local color = 0
-			water_start = tr.endpos
-
-			if start ~= tr.endpos then
-
-				if bit.band(tr.contents, CONTENTS_WATER) ~= 0 then
-
-					--TODO:
-					--tr.surface->name == "*brwater"
-					--SPLASH_BROWN_WATER
-					color = SPLASH_BLUE_WATER
-
-				elseif bit.band(tr.contents, CONTENTS_SLIME) ~= 0 then
-
-					color = SPLASH_SLIME
-
-				elseif bit.band(tr.contents, CONTENTS_AUX) ~= 0 then
-
-					color = SPLASH_LAVA
-
-				else
-
-					color = SPLASH_UNKNOWN
-
-				end
-
-				if color ~= SPLASH_UNKNOWN then
-
-					--TODO: send splash effect
-
-				end
-
-				--TODO: change bullet's course when it enters water
-
-			end
-
-			tr = g_trace(water_start, nil, nil, endpos, self, MASK_SHOT)
-
-		end
-
-	end
-
-	-- TODO: Placeholder
-    self:FireBullets({
-        Src = start,
-        Attacker = self:GetOwner(),
-        Damage = damage,
-        Force = kick,
-        Dir = (tr.endpos - start):GetNormalized(),
-        Spread = Vector(0,0),
-        IgnoreEntity = self:GetOwner(),
-        Tracer = 0,
-    })
-
-	--TODO: Bubble trail : g_weapon.c : 306
+	weapon_fire_lead(self:GetOwner(), start, aimdir, damage, kick, te_impact, hspread, vspread, mod)
 
 end
 

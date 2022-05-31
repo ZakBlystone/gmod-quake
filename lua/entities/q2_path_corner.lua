@@ -59,7 +59,7 @@ function ENT:CornerTouch(other)
     other.goalentity = other.movetarget
 
     if self.wait ~= 0 then
-        if other.is_monster then
+        if HasFlagSV(other, SVF_MONSTER) then
 
             other.info.pause_time = level.time + self.wait
             other.info.stand(other)
@@ -69,7 +69,7 @@ function ENT:CornerTouch(other)
     end
 
     if not IsValid(other.movetarget) then
-        if other.is_monster then
+        if HasFlagSV(other, SVF_MONSTER) then
 
             other.info.pause_time = level.time + 100000000
             other.info.stand(other)

@@ -151,7 +151,7 @@ end
 
 function ENT:TriggerTouched(ent)
 
-    if not IsValid(ent) or not ent:IsPlayer() then return end
+    if not IsValid(ent) or not ent.client then return end
     if ent:Health() <= 0 then return end
 
     if self.move.state == STATE_BOTTOM then

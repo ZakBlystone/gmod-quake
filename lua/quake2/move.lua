@@ -134,7 +134,7 @@ function move_step(ent, move, relink)
                 if not IsValid(ent.goalentity) then continue end
 
                 local dz = ent:GetPos().z - ent.goalentity:GetPos().z
-                if ent.goalentity:IsPlayer() then
+                if ent.goalentity.client then
                     if dz > 40 then new_org.z = new_org.z - 8 end
                     if not (ent.CanSwim and water_level < 2) then
                         if dz < 30 then
@@ -217,7 +217,7 @@ function move_step(ent, move, relink)
     end
 
     if trace.fraction == 1 then
-        if ent:IsFlagSet(FL_PARTIALGROUND) then -- might need to set this
+        if HasFlag(ent, FL_PARTIALGROUND) then -- might need to set this
             ent:SetPos( ent:GetPos() + move )
             ent.groundentity = nil
             return true
@@ -229,12 +229,12 @@ function move_step(ent, move, relink)
     ent:SetPos( trace.endpos )
 
     if not move_check_bottom(ent) then
-        if ent:IsFlagSet(FL_PARTIALGROUND) then
+        if HasFlag(ent, FL_PARTIALGROUND) then
             return true
         end
     end
 
-    if ent:IsFlagSet(FL_PARTIALGROUND) then
+    if HasFlag(ent, FL_PARTIALGROUND) then
         ent:RemoveFlags(FL_PARTIALGROUND)
     end
 

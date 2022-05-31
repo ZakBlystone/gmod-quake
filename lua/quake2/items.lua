@@ -1049,3 +1049,32 @@ function item_get_by_index( index )
     return item_table[index]
 
 end
+
+local jacket_armor_index = item_find("Jacket Armor").index
+local combat_armor_index = item_find("Combat Armor").index
+local body_armor_index = item_find("Body Armor").index
+local power_shield_index = item_find("Power Shield").index
+local power_screen_index = item_find("Power Screen").index
+
+function PowerArmorType(ent)
+
+    if not IsValid(ent) then return POWER_ARMOR_NONE end
+    if not ent.client then return POWER_ARMOR_NONE end
+    if not HasFlag(ent, FL_POWER_ARMOR) then return POWER_ARMOR_NONE end
+    if ent.client.pers.inventory[power_shield_index] > 0 then return POWER_ARMOR_SHIELD end
+    if ent.client.pers.inventory[power_screen_index] > 0 then return POWER_ARMOR_SCREEN end
+    return POWER_ARMOR_NONE
+
+end
+
+function ArmorIndex(ent)
+
+	print("BODY ARMOR: " .. tostring(body_armor_index))
+	if not IsValid(ent) then return 0 end
+    if not ent.client then return 0 end
+	if ent.client.pers.inventory[jacket_armor_index] > 0 then return jacket_armor_index end
+    if ent.client.pers.inventory[combat_armor_index] > 0 then return combat_armor_index end
+	if ent.client.pers.inventory[body_armor_index] > 0 then return body_armor_index end
+	return 0
+
+end

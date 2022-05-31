@@ -4,7 +4,7 @@ local enemy_vis = false
 local enemy_infront = false
 local enemy_range = 0
 local enemy_yaw = 0
-local no_target = true
+local no_target = false
 
 G_LOOP_SAFE = 0
 
@@ -19,7 +19,7 @@ function ai_set_sight_client()
     level.sight_client = nil
 
     local function test(client)
-        if client:Health() > 0 and not client:IsFlagSet(FL_NOTARGET) then
+        if client:Health() > 0 and not HasFlag(client, FL_NOTARGET) then
             level.sight_client = client
             return true
         end
@@ -260,7 +260,7 @@ function ai_found_target(self)
         return
     end
 
-    if self.enemy:IsPlayer() then
+    if self.enemy.client then
         level.sight_entity = self
         level.sight_entity_framenum = level.framenum
         --level.sight_entity.light_level = 128
@@ -330,14 +330,14 @@ function ai_find_target(self)
     if not IsValid(client) then return false end
     if client == self.enemy then return true end
 
-    if client:IsPlayer() then
-        if client:IsFlagSet(FL_NOTARGET) then return false end
-    elseif client.is_monster then
+    if client.client then
+        if HasFlag(client, FL_NOTARGET) then return false end
+    elseif HasFlagSV(client, SVF_MONSTER) then
         if not IsValid(client.enemy) then return false end
-        if client.enemy:IsFlagSet(FL_NOTARGET) then return false end
+        if HasFlag(client.enemy, FL_NOTARGET) then return false end
     elseif heard_it then
         local owner = client:GetOwner()
-        if owner:IsFlagSet(FL_NOTARGET) then return false end
+        if HasFlag(owner, FL_NOTARGET) then return false end
     else
         return false
     end

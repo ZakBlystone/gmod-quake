@@ -59,11 +59,11 @@ function ENT:TouchMulti(ent)
 
     if not IsValid(ent) then return end
 
-    if ent:IsPlayer() then
+    if ent.client then
 
         if bit.band(self.spawnflags, 2) ~= 0 then return end
 
-    elseif ent.is_monster then
+    elseif HasFlagSV(ent, SVF_MONSTER) then
 
         if bit.band(self.spawnflags, 1) == 0 then return end
 

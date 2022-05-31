@@ -360,7 +360,7 @@ end
 function p_project_source(ent, distance, forward, right, res)
 
     res = res or Vector()
-    if not IsValid(ent) or not ent:IsPlayer() then return res end
+    if not IsValid(ent) or not ent.client then return res end
 
     v_project_source( ent:GetPos(), distance, forward, right, res )
 
