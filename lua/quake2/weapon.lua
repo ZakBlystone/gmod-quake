@@ -10,7 +10,7 @@ end
 
 function weapon_fire_bullet(self, start, aimdir, damage, kick, hspread, vspread, mod)
 	
-    fire_lead(self, start, aimdir, damage, kick, TE_GUNSHOT, hspread, vspread, mod)
+    weapon_fire_lead(self, start, aimdir, damage, kick, TE_GUNSHOT, hspread, vspread, mod)
 
 end
 
@@ -20,7 +20,7 @@ function weapon_fire_lead(self, start, aimdir, damage, kick, te_impact, hspread,
 	local water = false
 	local water_start = start
 
-	local tr = g_trace(self:GetPos(), nil, nil, start, self, MASK_SHOT)
+	local tr = gi.trace(self:GetPos(), nil, nil, start, self, MASK_SHOT)
 
 	if true then --tr.fraction >= 1.0
 
@@ -40,7 +40,7 @@ function weapon_fire_lead(self, start, aimdir, damage, kick, te_impact, hspread,
 			content_mask = bit.band(content_mask, bit.bnot(MASK_WATER))
 		end
 
-		tr = g_trace(start, nil, nil, endpos, self, content_mask)
+		tr = gi.trace(start, nil, nil, endpos, self, content_mask)
 
 		if bit.band(tr.contents, MASK_WATER) ~= 0 then
 
@@ -80,7 +80,7 @@ function weapon_fire_lead(self, start, aimdir, damage, kick, te_impact, hspread,
 
 			end
 
-			tr = g_trace(water_start, nil, nil, endpos, self, MASK_SHOT)
+			tr = gi.trace(water_start, nil, nil, endpos, self, MASK_SHOT)
 
 		end
 
@@ -93,6 +93,15 @@ function weapon_fire_lead(self, start, aimdir, damage, kick, te_impact, hspread,
 
 			local dir = (tr.endpos - start):GetNormalized()
 			T_Damage(tr.ent, self, self, dir, tr.endpos, tr.plane.normal, damage, kick, DAMAGE_BULLET, mod )
+
+		else
+
+			--TODO: sky check
+			gi.WriteByte(svc_temp_entity)
+			gi.WriteByte(te_impact)
+			gi.WritePosition(tr.endpos)
+			gi.WriteDir(tr.plane.normal)
+			gi.multicast(tr.endpos, MULTICAST_PVS)
 
 		end
 

@@ -1,13 +1,13 @@
 module("quake2", package.seeall)
 
+local FRAMETIME = 0.1
+
 if SERVER then
 
     resource.AddFile( "models/quake2/hitbox_monster.mdl" )
 
     util.AddNetworkString("q2_level_sync")
     util.AddNetworkString("q2_level_lightstyle")
-
-    local FRAMETIME = 0.1
 
     level = level or {
         sight_client = nil,
@@ -344,6 +344,7 @@ if SERVER then
         if level.pause then 
             net.Start("q2_level_sync")
             net.WriteUInt( collectgarbage("count") * 1024, 32 )
+            net.WriteUInt( level.framenum, 32 )
             net.Broadcast()
             return 
         end
@@ -381,7 +382,7 @@ if SERVER then
             if v:Crouching() then off = v:GetViewOffsetDucked() end
             v.__old_velocity = v:GetVelocity()
             v.velocity = v:GetVelocity()
-            v.viewheight = off.z
+            v.viewheight = off.z - 10
             v.takedamage = true
             v.groundentity = v:GetGroundEntity()
             v.show_hostile = v.show_hostile or 0
@@ -408,6 +409,7 @@ if SERVER then
 
         net.Start("q2_level_sync")
         net.WriteUInt( collectgarbage("count") * 1024, 32 )
+        net.WriteUInt( level.framenum, 32 )
         net.Broadcast()
 
     end
@@ -432,13 +434,43 @@ else
         frame = 0,
         gckb_p = 0,
         gckb = 0,
+        lerpfrac = 0,
+        time = 0,
+        frametime = FRAMETIME,
     }
+
+    hook.Add("PreRender", "q2_level_prerender", function()
+
+        local dt = RealTime() - level.sync_time
+        dt = dt / level.frametime
+        dt = math.min(dt, 1)
+
+        level.lerpfrac = dt
+        level.time = math.floor(level.time + FrameTime() * 1000)
+
+        --[[if level.time > level.servertime then
+            level.lerpfrac = 1
+        elseif level.time < level.servertime - 100 then
+            level.lerpfrac = 0
+        else
+            level.lerpfrac = 1 - (level.servertime - level.time) * 0.01
+        end]]
+        
+    end)
 
     net.Receive("q2_level_sync", function()
         level.sync_time = RealTime()
         level.gckb_p = level.gckb
         level.gckb = net.ReadUInt(32)
         level.frame = level.frame + 1
+        level.serverframe = net.ReadUInt(32)
+        level.servertime = level.serverframe * 100
+
+        if level.time > level.servertime then
+            level.time = level.servertime
+        elseif level.time < level.servertime - 100 then
+            level.time = level.servertime - 100
+        end
 
         for _,v in ipairs(ents.GetAll()) do
             if not v.IsQuake2 then continue end

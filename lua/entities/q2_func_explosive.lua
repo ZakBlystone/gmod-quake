@@ -23,8 +23,8 @@ function ENT:Initialize()
     else
         self:SetSolid(SOLID_BSP)
         if self.targetname then
-            self.use = function(self)
-                self:Explode()
+            self.use = function(self, other, activator)
+                self:Explode(self, other, self.health, vec3_origin)
             end
         end
     end
@@ -35,8 +35,8 @@ function ENT:Initialize()
     if self.use == nil then
         self:SetHealth(100)
 
-        self.Die = function( self, other, dmg )
-            self:Explode()
+        self.die = function( self, attacker, dmg )
+            self:Explode( dmg:GetInflictor(), attacker, dmg, vec3_origin )
         end
 
         self.takedamage = DAMAGE_YES
@@ -53,17 +53,28 @@ function ENT:ExploTouch( entity )
 
 end
 
-function ENT:Explode()
+function ENT:Explode(inflictor, attacker, damage, point)
 
     local mins, maxs = self:GetCollisionBounds()
     local pos = self:GetPos() + (mins + maxs) / 2
 
-    local explode = ents.Create("env_explosion")
+    if self.dmg ~= 0 then
+        T_RadiusDamage(self, attacker, self.dmg, nil, self.dmg+40, MOD_EXPLOSIVE)
+    end
+
+    gi.WriteByte(svc_temp_entity)
+	gi.WriteByte(TE_EXPLOSION1)
+	gi.WritePosition(pos)
+	gi.multicast(pos, MULTICAST_PVS)
+
+    self:Remove()
+
+    --[[local explode = ents.Create("env_explosion")
     explode:SetOwner(self)
     explode:SetPos(pos)
     explode:Spawn()
     explode:SetKeyValue("iMagnitude", 0)
     explode:Fire("Explode")
-    self:Remove()
+    self:Remove()]]
 
 end

@@ -46,13 +46,26 @@ end
 
 function ENT:Explode()
 
-    --TODO: proper damage values
-    local explode = ents.Create("env_explosion")
+    --[[local explode = ents.Create("env_explosion")
     explode:SetOwner(self:GetOwner())
     explode:SetPos(self:GetPos())
     explode:Spawn()
     explode:SetKeyValue("iMagnitude", self.dmg)
     explode:Fire("Explode")
+    self:Remove()]]
+
+    T_RadiusDamage(self, self.activator, self.dmg, nil, self.dmg + 40, MOD_BARREL )
+
+    local te = TE_EXPLOSION1
+    if self.groundentity then
+        te = TE_EXPLOSION2
+    end
+
+    gi.WriteByte(svc_temp_entity)
+	gi.WriteByte(te)
+	gi.WritePosition(self:GetPos())
+	gi.multicast(self:GetPos(), MULTICAST_PVS)
+
     self:Remove()
 
 end

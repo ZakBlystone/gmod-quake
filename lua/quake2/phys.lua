@@ -53,12 +53,12 @@ function phys_push_entity( ent, push )
     end
 
     local mins, maxs = ent:GetCollisionBounds()
-    local trace = g_trace(start, mins, maxs, endpos, {ent, ent:GetOwner()}, mask)
+    local trace = gi.trace(start, mins, maxs, endpos, {ent, ent:GetOwner()}, mask)
     --print(mins, maxs)
 
     if trace.startsolid or trace.allsolid then
         mask = bit.bxor(mask, CONTENTS_DEADMONSTER)
-        trace = g_trace(start, mins, maxs, endpos, ent, mask)
+        trace = gi.trace(start, mins, maxs, endpos, ent, mask)
         --print("Trace stuck on " .. tostring(trace.ent) .. " : " .. tostring(ent:GetOwner()))
     end
 

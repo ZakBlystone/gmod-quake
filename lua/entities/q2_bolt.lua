@@ -91,7 +91,7 @@ function ENT:BoltTouch(other, tr)
             other:EmitSound(Sound("HL2Player.BurnPain"))
         end]]
 
-        --[[local trx = g_trace(point, Vector(-1,-1,-1), Vector(1,1,1), point + dir * 32, self, MASK_SHOT)
+        --[[local trx = gi.trace(point, Vector(-1,-1,-1), Vector(1,1,1), point + dir * 32, self, MASK_SHOT)
         if trx.ent == other then
 
             print("DAMAGE: " .. self.dmg)
@@ -116,6 +116,21 @@ function ENT:BoltTouch(other, tr)
 
         end]]
 
+    else
+
+        local pos = self:GetPos()
+        gi.WriteByte(svc_temp_entity);
+        gi.WriteByte(TE_BLASTER);
+        gi.WritePosition(pos);
+
+        if not tr then
+            gi.WriteDir(vec3_origin);
+        else
+            gi.WriteDir(tr.plane.normal);
+        end
+
+        gi.multicast(self:GetPos(), MULTICAST_PVS);
+
     end
 
     self:StopSound( self.SoundFly )
@@ -133,11 +148,11 @@ function ENT:OnRemove()
 
     if CLIENT then
 
-        CL_ParticleEffect(self:GetPos(), Vector(0,0,0), 0xe0, 10)
+        --CL_ParticleEffect(self:GetPos(), Vector(0,0,0), 0xe0, 10)
 
     else
 
-        self:DoSound( Sound( "quake2/weapons/lashit.wav" ) )
+        --self:DoSound( Sound( "quake2/weapons/lashit.wav" ) )
 
     end
 

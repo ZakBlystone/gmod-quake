@@ -228,7 +228,7 @@ function ENT:FireHit( aim, damage, kick )
     end
 
     local point = self:GetPos() + dir * range
-    local tr = g_trace(self:GetPos(), Vector(-2,-2,-2), Vector(2,2,2), point, self, MASK_SHOT)
+    local tr = gi.trace(self:GetPos(), Vector(-2,-2,-2), Vector(2,2,2), point, self, MASK_SHOT)
 
     if tr.fraction < 1 then
 

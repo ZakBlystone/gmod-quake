@@ -398,3 +398,34 @@ WEAPON_READY = 0
 WEAPON_ACTIVATING = 1
 WEAPON_DROPPING = 2
 WEAPON_FIRING = 3
+
+MULTICAST_ALL = 0
+MULTICAST_PHS = 1
+MULTICAST_PVS = 2
+MULTICAST_ALL_R = 3
+MULTICAST_PHS_R = 4
+MULTICAST_PVS_R = 5
+
+svc_bad = 0
+svc_muzzleflash = 1
+svc_muzzleflash2 = 2
+svc_temp_entity = 3
+svc_layout = 4
+svc_inventory = 5
+svc_nop = 6
+--svc_disconnect = 7
+--svc_reconnect = 8
+--svc_sound = 9
+svc_print = 10
+--svc_stufftext = 11
+--svc_serverdata = 12
+svc_configstring = 13
+--svc_spawnbaseline = 14
+svc_centerprint = 15
+--svc_download = 16
+--svc_playerinfo = 17
+--svc_packetentities = 18
+--svc_deltapacketentities = 19
+--svc_frame = 20
+
+vec3_origin = Vector(0,0,0)

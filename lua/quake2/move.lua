@@ -1,5 +1,7 @@
 module("quake2", package.seeall)
 
+if CLIENT then return end
+
 STEPSIZE = 18
 DI_NODIR = -1
 
@@ -9,44 +11,7 @@ function point_contents(origin)
 
 end
 
-function g_trace(origin, mins, maxs, endpos, ent, mask)
-
-    local tr = nil
-
-    if mins ~= nil and maxs ~= nil then
-        tr = util.TraceHull( {
-            start = origin,
-            endpos = endpos,
-            filter = ent,
-            mins = mins,
-            maxs = maxs,
-            mask = mask or CONTENTS_SOLID,
-        } )
-    else
-        tr = util.TraceLine( {
-            start = origin,
-            endpos = endpos,
-            filter = ent,
-            mask = mask or CONTENTS_SOLID,
-        } )
-    end
-
-    local vec = endpos - origin
-    return {
-        original = tr,
-        start = origin,
-        fraction = tr.Fraction,
-        endpos = origin + vec * tr.Fraction,
-        startsolid = tr.StartSolid,
-        allsolid = tr.AllSolid,
-        plane = {normal = tr.HitNormal, dist = tr.HitNormal:Dot( tr.HitPos ) },
-        contents = tr.Contents,
-        ent = tr.Entity,
-    }
-
-end
-
-local move_trace = g_trace
+local move_trace = gi.trace
 
 function move_check_bottom(ent)
 

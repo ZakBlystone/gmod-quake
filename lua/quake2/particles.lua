@@ -57,6 +57,47 @@ function CL_ParticleEffect(origin, dir, color, count)
 
 end
 
+function CL_BlasterParticles(origin, dir)
+
+    local emitter = ParticleEmitter( origin )
+    if emitter == nil then return end
+
+    local pal = quake2.PCX_GetPalette()
+    local cs = PARTICLE_COLORSCALE
+
+    for i=1, 40 do
+
+        local col = pal[1 + 0xe0 + math.random(0, 7)]
+        local r,g,b,a = CorrectPix(col)
+        local d = math.random(0, 15)
+
+        local org = Vector(origin)
+        local vel = Vector()
+        for j=1, 3 do
+            org[j] = org[j] + math.random(-4,4) + d * dir[j]
+            vel[j] = dir[j] * (30 + util.crandom() * 40)
+        end
+
+        local particle = emitter:Add( "color", org )
+        if particle then
+
+            particle:SetDieTime( 0.5 + math.random() * 0.3 )
+            particle:SetStartSize( PARTICLE_SIZE )
+            particle:SetEndSize( PARTICLE_SIZE )
+            particle:SetColor( r*cs,g*cs,b*cs )
+            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY) * QUAKE2_SCALE )
+            particle:SetStartAlpha(255)
+            particle:SetEndAlpha(0)
+            particle:SetVelocity(vel * QUAKE2_SCALE)
+
+        end
+
+    end
+
+    emitter:Finish()
+
+end
+
 function CL_BlasterTrail(start, endpos)
 
     local emitter = ParticleEmitter( start )
@@ -103,5 +144,9 @@ function CL_BlasterTrail(start, endpos)
     end
 
     emitter:Finish()
+
+end
+
+function CL_ExplosionParticles(pos)
 
 end
