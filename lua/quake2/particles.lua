@@ -75,7 +75,7 @@ function CL_BlasterParticles(origin, dir)
         local vel = Vector()
         for j=1, 3 do
             org[j] = org[j] + math.random(-4,4) + d * dir[j]
-            vel[j] = dir[j] * (30 + util.crandom() * 40)
+            vel[j] = dir[j] * 30 + (util.crandom() * 40)
         end
 
         local particle = emitter:Add( "color", org )
