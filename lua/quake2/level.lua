@@ -170,32 +170,6 @@ if SERVER then
         ent:QPostFrame()
     end
 
-    local function level_make_playerstate()
-
-        local t = {
-            --pmove_state_t
-
-            viewangles = Angle(0,0,0),
-            viewoffset = Vector(0,0,0),
-            kick_angles = Angle(0,0,0),
-
-            gunangles = Angle(0,0,0),
-            gunoffset = Vector(0,0,0),
-            gunindex = 0,
-            gunframe = 0,
-
-            blend = {0,0,0,0},
-            fov = 0,
-            rdflags = 0,
-            stats = {}
-        }
-
-        for i=1, 32 do t.stats[i] = 0 end
-
-        return t
-
-    end
-
     --TODO: need to write this into a file so it is preserved across levels
     local function level_make_persist(ply)
 
@@ -235,13 +209,14 @@ if SERVER then
 
     end
 
-    local function level_init_player(ply, transition)
+    function level_init_player(ply, transition)
 
         --ply:SetHull( Vector(-16,-16,0), Vector(16,16,32) )
         ply:ResetHull()
 
         ply.client = {
-            ps = level_make_playerstate(),
+            ps = playerstate_make(),
+            old_ps = playerstate_make(),
             ping = ply:Ping(),
             pers = level_make_persist(ply),
             resp = {
@@ -344,6 +319,8 @@ if SERVER then
 
     function level_run_frame()
 
+        local players = player.GetAll()
+
         if level.pause then 
             net.Start("q2_level_sync")
             net.WriteUInt( collectgarbage("count") * 1024, 32 )
@@ -380,7 +357,7 @@ if SERVER then
         level.time = level.framenum * FRAMETIME
 
     
-        for _,v in ipairs(player.GetAll()) do
+        for _,v in ipairs(players) do
             local off = v:GetViewOffset()
             if v:Crouching() then off = v:GetViewOffsetDucked() end
             v.__old_velocity = v:GetVelocity()
@@ -392,6 +369,11 @@ if SERVER then
             v.movetype = MOVETYPE_WALK
             v.deadflag = DEAD_NO
             v.mass = 200
+            v.client.ps.stats[STAT_HEALTH_ICON] = gi.imageindex("i_health")
+            v.client.ps.stats[STAT_HEALTH] = v:Health()
+            --v.client.ps.stats[STAT_PICKUP_ICON] = 0
+            --v.client.ps.stats[STAT_PICKUP_STRING] = CS_ITEMS + 2
+
             level_run_player(v)
         end
 
@@ -408,12 +390,25 @@ if SERVER then
                 v:SetVelocity(v.velocity)
                 print("Player Pushed: ", tostring(v.velocity))
             end
+
+            P_DamageFeedback(v)
+            P_CalcBlend(v)
         end
 
         net.Start("q2_level_sync")
         net.WriteUInt( collectgarbage("count") * 1024, 32 )
         net.WriteUInt( level.framenum, 32 )
         net.Broadcast()
+
+        local k = #players
+        for i=1, k do
+            net.Start("q2_message")
+            net.WriteUInt(svc_playerinfo, 8)
+            local ply = players[i]
+            playerstate_write(ply.client.old_ps, ply.client.ps)
+            playerstate_copyinto(ply.client.ps, ply.client.old_ps)
+            net.Send(ply)
+        end
 
     end
 
@@ -440,6 +435,8 @@ else
         lerpfrac = 0,
         time = 0,
         frametime = FRAMETIME,
+        old_playerstate = playerstate_make(),
+        playerstate = playerstate_make(),
     }
 
     hook.Add("PreRender", "q2_level_prerender", function()
@@ -461,7 +458,7 @@ else
         
     end)
 
-    net.Receive("q2_level_sync", function()
+    net.Receive("q2_level_sync", function(len)
         level.sync_time = RealTime()
         level.gckb_p = level.gckb
         level.gckb = net.ReadUInt(32)
@@ -480,6 +477,7 @@ else
             v:BeginFrame()
         end
 
+        local ps, old_ps = playerstate_get()
         hook.Run("level_begin_frame")
 
         --print("Receive Sync: " .. level.sync_time)

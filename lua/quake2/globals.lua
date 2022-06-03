@@ -394,6 +394,9 @@ MOD_HIT = 32
 MOD_TARGET_BLASTER = 33
 MOD_FRIENDLY_FIRE = 0x8000000
 
+DAMAGE_TIME = 0.5
+FALL_TIME = 0.3
+
 WEAPON_READY = 0
 WEAPON_ACTIVATING = 1
 WEAPON_DROPPING = 2
@@ -423,7 +426,7 @@ svc_configstring = 13
 --svc_spawnbaseline = 14
 svc_centerprint = 15
 --svc_download = 16
---svc_playerinfo = 17
+svc_playerinfo = 17
 --svc_packetentities = 18
 --svc_deltapacketentities = 19
 --svc_frame = 20

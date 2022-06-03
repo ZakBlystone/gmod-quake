@@ -171,28 +171,52 @@ local function NetAppend(func, p0, p1)
     }
 end
 
+local function ANGLE2SHORT(x) return bit.band((x * 65536) / 360, 65535) end
+local function SHORT2ANGLE(x) return (x * 360) / 65536 end
+
 local fn_WriteInt = net.WriteInt
+local fn_WriteUInt = net.WriteInt
 local fn_WriteFloat = net.WriteFloat
 local fn_WriteString = net.WriteString
 local fn_WriteVector = net.WriteVector
 local fn_WriteNormal = net.WriteNormal
 local fn_WriteAngle = net.WriteAngle
 
+function MSG_WriteChar(val) net.WriteInt(val, 8) end
+function MSG_WriteByte(val) net.WriteUInt(val, 8) end
+function MSG_WriteShort(val) net.WriteInt(val, 16) end
+function MSG_WriteLong(val) net.WriteInt(val, 32) end
+function MSG_WriteUChar(val) net.WriteUInt(val, 8) end
+function MSG_WriteUByte(val) net.WriteUInt(val, 8) end
+function MSG_WriteUShort(val) net.WriteUInt(val, 16) end
+function MSG_WriteULong(val) net.WriteUInt(val, 32) end
+function MSG_WriteFloat(val) net.WriteFloat(val) end
+function MSG_WriteString(val) net.WriteString(val) end
+function MSG_WritePosition(val) net.WriteVector(val) end
+function MSG_WriteDir(val) net.WriteNormal(val) end
+function MSG_WriteAngle(val) net.WriteInt(bit.band((val*256)/360, 0xFF), 8) end
+function MSG_WriteAngle16(val) net.WriteInt(ANGLE2SHORT(val), 16) end
+
 local function PF_WriteChar(val) NetAppend(fn_WriteInt, val, 8) end
-local function PF_WriteByte(val) NetAppend(fn_WriteInt, val, 8) end
+local function PF_WriteByte(val) NetAppend(fn_WriteUInt, val, 8) end
 local function PF_WriteShort(val) NetAppend(fn_WriteInt, val, 16) end
 local function PF_WriteLong(val) NetAppend(fn_WriteInt, val, 32) end
 local function PF_WriteFloat(val) NetAppend(fn_WriteFloat, val) end
 local function PF_WriteString(val) NetAppend(fn_WriteString, val) end
 local function PF_WritePosition(val) NetAppend(fn_WriteVector, val) end
 local function PF_WriteDir(val) NetAppend(fn_WriteNormal, val) end
-local function PF_WriteAngle(val) NetAppend(fn_WriteInt, bit.band((val*256)/360 ), 0xFF) end
+local function PF_WriteAngle(val) NetAppend(fn_WriteInt, bit.band((val*256)/360, 0xFF), 8) end
+local function PF_WriteAngle16(val) NetAppend(fn_WriteInt, ANGLE2SHORT(val), 16) end
 
 -- for the client
-function MSG_ReadChar() return net.ReadUInt(8) end
+function MSG_ReadChar() return net.ReadInt(8) end
 function MSG_ReadByte() return net.ReadUInt(8) end
-function MSG_ReadShort() return net.ReadUInt(16) end
-function MSG_ReadLong() return net.ReadUInt(32) end
+function MSG_ReadShort() return net.ReadInt(16) end
+function MSG_ReadLong() return net.ReadInt(32) end
+function MSG_ReadUChar() return net.ReadInt(8) end
+function MSG_ReadUByte() return net.ReadUInt(8) end
+function MSG_ReadUShort() return net.ReadUInt(16) end
+function MSG_ReadULong() return net.ReadUInt(32) end
 function MSG_ReadFloat() return net.ReadFloat() end
 function MSG_ReadString() return net.ReadString() end
 -- MSG_ReadStringLine
@@ -206,6 +230,9 @@ function MSG_ReadDir(v)
     local r = net.ReadNormal()
     if v then v:Set(r) end
     return r
+end
+function MSG_ReadAngle16()
+    return SHORT2ANGLE(net.ReadUInt(16))
 end
 
 
@@ -268,6 +295,8 @@ if SERVER then
     gi = {
         multicast = SV_Multicast,
         unicast = PF_Unicast,
+
+        imageindex = SV_ImageIndex,
 
         trace = g_trace,
         WriteChar = PF_WriteChar,

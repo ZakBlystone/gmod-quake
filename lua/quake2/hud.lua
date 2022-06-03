@@ -143,7 +143,7 @@ local function ParseLayoutString(str, dbg)
         pic = function()
             local idx = parse()
             op(function(s) 
-                s:pic_scaled(s.x, s.y, s.stats[idx], s.scale)
+                s:pic_scaled(s.x, s.y, configstrings[CS_IMAGES + s.stats[idx]], s.scale)
             end) end,
         client = function()
             local x = parse()
@@ -210,7 +210,7 @@ local function ParseLayoutString(str, dbg)
         stat_string = function()
             local idx = parse()
             op(function(s) 
-                s:draw_string_scaled(s.stats[idx], s.x, s.y, s.scale)
+                s:draw_string_scaled(configstrings[s.stats[idx]], s.x, s.y, s.scale)
             end) end,
         cstring = function()
             local token = parse()
@@ -370,7 +370,8 @@ local state = {
         if type(name) ~= "string" then return end
         quake2.PCX_AtlasDraw(x,y,"q2_pics","pics/" .. name, scale)
     end,
-    stats = {
+    stats = playerstate_make().stats,
+    --[[stats = {
         [STAT_HEALTH_ICON] = "i_health",
         [STAT_HEALTH] = -1,
         [STAT_AMMO_ICON] = nil,
@@ -389,12 +390,12 @@ local state = {
         [STAT_FLASHES] = 0,
         [STAT_CHASE] = 0,
         [STAT_SPECTATOR] = 0,
-    }
+    }]]
 }
 
 local function update_stats()
 
-    local stats = state.stats
+    --[[local stats = state.stats
 
     stats[STAT_FLASHES] = 0
     stats[STAT_AMMO_ICON] = "a_bullets"
@@ -430,7 +431,10 @@ local function update_stats()
         stats[STAT_ARMOR_ICON] = nil
         stats[STAT_HELPICON] = nil
         stats[STAT_FLASHES] = 0
-    end
+    end]]
+
+    local ps, old_ps = playerstate_get()
+    state.stats = ps.stats
 
 end
 
@@ -510,6 +514,7 @@ local hide_elements = {
     ["CHudHealth"] = true,
     ["CHudBattery"] = true,
     ["CHudAmmo"] = true,
+    ["CHudDamageIndicator"] = true,
 }
 
 hook.Add("HUDShouldDraw", "q2_hud_hide", function(name)

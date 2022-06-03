@@ -13,6 +13,7 @@ local svc_strings = {
     [10] = "svc_print",
     [13] = "svc_configstring",
     [15] = "svc_centerprint",
+    [17] = "svc_playerinfo",
 }
 
 net.Receive("q2_message", function(len)
@@ -22,8 +23,11 @@ net.Receive("q2_message", function(len)
     if cmd == svc_temp_entity then
         CL_ParseTEnt()
         return
+    elseif cmd == svc_playerinfo then
+        CL_ParsePlayerInfo()
+        return
     end
 
-    print( "Unhandled MSG: " .. tostring( svc_strings[cmd] ) )
+    print( "Unhandled MSG: " .. tostring( svc_strings[cmd] ) .. " : " .. cmd )
 
 end)

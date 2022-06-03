@@ -1024,6 +1024,8 @@ for k,v in ipairs(item_table) do
     t.index = k
     item_table[k] = t
 
+	configstrings[CS_ITEMS + k] = t.pickup_name
+
 end
 
 function item_find_by_class( classname )
