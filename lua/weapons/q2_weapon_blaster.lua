@@ -41,5 +41,6 @@ function SWEP:FireWeapon()
     ent:SetPos( start )
     ent:Spawn()
 
+    self:SetFrame(self:GetFrame() + 1)
 
 end

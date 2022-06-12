@@ -15,6 +15,7 @@ SWEP.FireLast = 18
 SWEP.IdleLast = 36
 SWEP.DeactivateLast = 39
 SWEP.PrintName = "Shotgun"
+SWEP.AmmoIndex = item_find("Shells").index
 
 -- activate, fire, idle, deactivate
 
@@ -51,5 +52,7 @@ function SWEP:FireWeapon()
     else
         self:FireShotgun( start, fwd, damage, kick, 500, 500, DEFAULT_SHOTGUN_COUNT, MOD_SHOTGUN )
     end
+
+    self:ConsumeAmmo(1)
 
 end

@@ -42,6 +42,7 @@ SWEP.ActivateLast = 0
 SWEP.FireLast = 0
 SWEP.IdleLast = 0
 SWEP.DeactivateLast = 0
+SWEP.AmmoIndex = 0
 
 function SWEP:SetupDataTables()
 
@@ -68,9 +69,25 @@ end
 function SWEP:Deploy()
 
 	if SERVER then
+		local owner = self:GetOwner()
+		if IsValid(owner) then
+			owner.client.ammo_index = self.AmmoIndex
+		end
 		self.weaponstate = WEAPON_ACTIVATING
 		self:SetFrame( 0 )
 	end
+
+end
+
+function SWEP:Holster()
+
+	if SERVER then
+		local owner = self:GetOwner()
+		if IsValid(owner) and owner.client then
+			owner.client.ammo_index = 0
+		end
+	end
+	return true
 
 end
 
@@ -94,8 +111,26 @@ function SWEP:Think()
 
 end
 
+function SWEP:ConsumeAmmo( count )
+
+	local owner = self:GetOwner()
+	if IsValid(owner) and owner.client then
+		local current = owner.client.pers.inventory[self.AmmoIndex]
+		local adjusted = math.max(current - count, 0)
+		local taken = current - adjusted
+		owner.client.pers.inventory[self.AmmoIndex] = adjusted
+		return taken
+	end
+	return 0
+
+end
+
 function SWEP:CanFire()
 
+	local owner = self:GetOwner()
+	if IsValid(owner) and owner.client and self.AmmoIndex ~= 0 then
+		return owner.client.pers.inventory[self.AmmoIndex] > 0
+	end
 	return true
 
 end
@@ -119,6 +154,12 @@ end
 function SWEP:FireLead(start, aimdir, damage, kick, te_impact, hspread, vspread, mod)
 
 	weapon_fire_lead(self:GetOwner(), start, aimdir, damage, kick, te_impact, hspread, vspread, mod)
+
+end
+
+function SWEP:FireBullet(start, aimdir, damage, kick, hspread, vspread, mod)
+
+	weapon_fire_lead(self:GetOwner(), start, aimdir, damage, kick, TE_GUNSHOT, hspread, vspread, mod)
 
 end
 
@@ -205,9 +246,9 @@ function SWEP:QThink()
 			end
 		end
 
-		--if not fired then
+		if not fired then
 			self:SetFrame( self:GetFrame() + 1 )
-		--end
+		end
 
 		if self:GetFrame() == self.FireLast + 2 then
 			self.weaponstate = WEAPON_READY

@@ -1,0 +1,54 @@
+module("quake2", package.seeall)
+
+if SERVER then
+	AddCSLuaFile()
+end
+
+SWEP.Category = "Quake 2"
+SWEP.Spawnable = true
+SWEP.Model = "models/weapons/v_machn/tris.md2"
+SWEP.Base = "q2_base_weapon"
+SWEP.FireFrames = {4, 5}
+SWEP.PauseFrames = {23, 45}
+SWEP.ActivateLast = 3
+SWEP.FireLast = 5
+SWEP.IdleLast = 45
+SWEP.DeactivateLast = 49
+SWEP.PrintName = "Machinegun"
+SWEP.AmmoIndex = item_find("Bullets").index
+
+-- activate, fire, idle, deactivate
+
+function SWEP:FireWeapon()
+
+    local session = session_get()
+    local owner = self:GetOwner()
+    local ang = owner:EyeAngles()
+    local damage = 8
+    local kick = 2
+
+    if not owner:KeyDown(IN_ATTACK) then
+        owner.client.machinegun_shots = 0
+        self:SetFrame( self:GetFrame() + 1 )
+        return
+    end
+
+    if self:GetFrame() == 5 then
+        self:SetFrame(4)
+    else
+        self:SetFrame(5)
+    end
+    
+    owner:EmitSound( "quake2/weapons/machgf" .. math.random(1,4) .. "b.wav" )
+
+    local forward = ang:Forward()
+    local right = ang:Right()
+
+    local offset = Vector(24, 8, self:GetViewHeight() - 4)
+    local start, fwd = util.p_project_source(owner, offset, forward, right)
+
+    self:FireBullet( start, fwd, damage, kick, 300, 500, MOD_MACHINEGUN )
+
+    self:ConsumeAmmo(1)
+
+end
