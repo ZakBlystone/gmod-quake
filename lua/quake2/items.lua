@@ -37,6 +37,7 @@ local function DoRespawn( ent )
 
 	ent:ClearFlagSV( SVF_NOCLIENT )
 	ent:SetSolid( SOLID_BBOX )
+	ent:SetSolidFlags( FSOLID_TRIGGER )
 	ent:PostEvent( EV_ITEM_RESPAWN )
 
 end
@@ -46,6 +47,7 @@ local function SetRespawn( ent, delay )
 	ent:SetFlag( FL_RESPAWN )
 	ent:SetFlagSV( SVF_NOCLIENT )
 	ent:SetSolid( SOLID_NONE )
+	ent:SetSolidFlags( FSOLID_NOT_SOLID )
 	ent.nextthink = level.time + delay
 	ent.think = DoRespawn
 
