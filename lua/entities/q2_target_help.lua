@@ -21,14 +21,18 @@ function ENT:HelpUse(other, activator)
 
     if level.intermissiontime ~= 0 then return end
 
-    level.found_goals = level.found_goals + 1
+    level.helpchanged = level.helpchanged + 1
 
     local formatted = self.message:gsub("\\n", " ")
     for _,v in ipairs(player.GetAll()) do
         if bit.band(self.spawnflags, 1) ~= 0 then
             v:ChatPrint( "1. " .. formatted )
+            level.helpmessage1 = self.message
+            print(level.helpmessage1)
         else
             v:ChatPrint( "2. " .. formatted )
+            level.helpmessage2 = self.message
+            print(level.helpmessage2)
         end
 
     end

@@ -26,6 +26,10 @@ net.Receive("q2_message", function(len)
     elseif cmd == svc_playerinfo then
         CL_ParsePlayerInfo()
         return
+    elseif cmd == svc_layout then
+        local s = MSG_ReadString()
+        level.layout = s
+        return
     end
 
     print( "Unhandled MSG: " .. tostring( svc_strings[cmd] ) .. " : " .. cmd )

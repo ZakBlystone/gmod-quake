@@ -9,6 +9,17 @@ end
 --AFAIK there's no way to avoid util.TraceLine checking hitboxes
 --I want to just use the player's bounding box, so here I'm doing it manually
 
+local normals = 
+{
+    Vector(-1,0,0),
+    Vector(1,0,0),
+    Vector(0,-1,0),
+    Vector(0,1,0),
+    Vector(0,0,-1),
+    Vector(0,0,1),
+    Vector(0,0,0),
+}
+
 local fmax = math.max
 local fmin = math.min
 local function IntersectRayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1)
@@ -40,8 +51,16 @@ local function IntersectRayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1)
 		fmin(t4,t5)
 	)
 
+    local nrm = normals[7]
+    if tmin == t0 then nrm = normals[1] end
+    if tmin == t1 then nrm = normals[2] end
+    if tmin == t2 then nrm = normals[3] end
+    if tmin == t3 then nrm = normals[4] end
+    if tmin == t4 then nrm = normals[5] end
+    if tmin == t5 then nrm = normals[6] end
+
 	if tmin > tmax then return false end
-	return true, tmin
+	return true, tmin, nrm
 
 end
 
@@ -61,6 +80,7 @@ local function p_trace(origin, endpos, ent, mask)
     local ox,oy,oz = origin:Unpack()
     local best_toi = math.huge
     local best_ent = nil
+    local best_nrm = nil
 
     dx = 1/dx
     dy = 1/dy
@@ -73,10 +93,11 @@ local function p_trace(origin, endpos, ent, mask)
         local x0,y0,z0 = mins:Unpack()
         local x1,y1,z1 = maxs:Unpack()
 
-        local hit, toi = IntersectRayBox(ox,oy,oz,dx,dy,dz,x0,y0,z0,x1,y1,z1)
+        local hit, toi, nrm = IntersectRayBox(ox,oy,oz,dx,dy,dz,x0,y0,z0,x1,y1,z1)
         if hit and toi < best_toi then
             best_toi = toi
             best_ent = v
+            best_nrm = nrm
         end
 
     end
@@ -85,7 +106,7 @@ local function p_trace(origin, endpos, ent, mask)
         t_res:Set(t_dir)
         t_res:Mul(best_toi)
         t_res:Add(origin)
-        return true, t_res, best_toi, best_ent
+        return true, t_res, best_toi, best_ent, best_nrm
     else
         return false
     end
@@ -120,7 +141,7 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     -- do manual bbox trace if trace is a line
     if mins == nil or maxs == nil then
-        local p_hit, p_res, p_toi, p_ent = p_trace(
+        local p_hit, p_res, p_toi, p_ent, p_nrm = p_trace(
             origin, 
             endpos, 
             ent, 
@@ -132,8 +153,7 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
                 tr.Fraction = p_toi / len
                 tr.StartSolid = false
                 tr.AllSolid = false
-                tr.HitNormal = vec:GetNormal()
-                tr.HitNormal:Mul(-1)
+                tr.HitNormal = p_nrm
                 tr.HitPos = p_res
                 tr.Contents = CONTENTS_SOLID
                 tr.Entity = p_ent

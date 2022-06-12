@@ -342,6 +342,43 @@ function ENT:KeyValue( key, value )
 
 end
 
+function ENT:QDropToFloor()
+
+    local floortrace = util.TraceLine({
+        start = self:GetPos(),
+        endpos = self:GetPos() - Vector(0,0,256),
+        filter = self,
+        mask = MASK_SOLID,
+    })
+
+    if floortrace.Hit then
+
+        local mins, maxs = self:GetCollisionBounds()
+        local pos = self:GetPos()
+
+        -- sometimes the monster is in the floor, bump up a bit if so
+        local offset = -math.min((pos.z - floortrace.HitPos.z) + mins.z, 0)
+        local tr = util.TraceHull({
+            start = pos + Vector(0,0,offset+0.0001),
+            endpos = pos - Vector(0,0,256),
+            filter = self,
+            mins = mins,
+            maxs = maxs,
+            mask = MASK_SOLID,
+        })
+
+        if tr.StartSolid then
+            print("DROP TO FLOOR STARTED IN A SOLID: " .. tostring(self))
+        end
+
+        if tr.Hit then
+            self:SetPos( tr.HitPos )
+        end
+
+    end
+
+end
+
 function ENT:Draw()
 
 end

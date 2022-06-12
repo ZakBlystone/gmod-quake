@@ -1,5 +1,203 @@
 module("quake2", package.seeall)
 
+local help_computer_message = [[
+    xv 32 yv 8 picn help
+    xv 202 yv 12 string2 '%s' /* skill */
+    xv 0 yv 24 cstring2 '%s' /* level name */
+    xv 0 yv 54 cstring2 '%s' /* help 1 */
+    xv 0 yv 110 cstring2 '%s' /* help 2 */
+    xv 50 yv 164 string2 ' kills     goals    secrets'
+    xv 50 yv 172 string2 '%3i/%3i     %i/%i       %i/%i'
+]]
+
+if SERVER then
+
+    function HelpComputerMessage( ent )
+
+        local session = session_get()
+        local skill = session.skill
+        local sk = nil
+
+        if skill == SKILL_EASY then
+            sk = "easy"
+        elseif skill == SKILL_MEDIUM then
+            sk = "medium"
+        elseif skill == SKILL_HARD then
+            sk = "hard"
+        elseif skill == SKILL_HARDPLUS then
+            sk = "hard+"
+        end
+
+        local formatted_computer_message = help_computer_message:format(
+            sk, 
+            level.level_name, 
+            level.helpmessage1,
+            level.helpmessage2,
+            level.killed_monsters,level.total_monsters,
+            level.found_goals,level.total_goals,
+            level.found_secrets,level.total_secrets)
+
+        gi.WriteByte(svc_layout)
+        gi.WriteString(formatted_computer_message)
+
+    end
+
+    function InventoryMessage( ent )
+
+        gi.WriteByte(svc_inventory)
+        
+        for i=0, MAX_ITEMS-1 do
+            gi.WriteShort(ent.client.pers.inventory[i])
+        end
+
+    end
+
+    function G_SetStats( ent )
+
+        local client = ent.client
+        local ps = client.ps
+
+        ps.stats[STAT_HEALTH_ICON] = gi.imageindex("i_health")
+        ps.stats[STAT_HEALTH] = ent:Health()
+
+        if client.ammo_index == 0 then
+
+            ps.stats[STAT_AMMO_ICON] = 0
+            ps.stats[STAT_AMMO] = 0
+
+        else
+
+            local item = item_get_by_index( client.ammo_index )
+            ps.stats[STAT_AMMO_ICON] = gi.imageindex(item.icon)
+            ps.stats[STAT_AMMO] = client.pers.inventory[client.ammo_index]
+
+        end
+
+        local power_armor_type = PowerArmorType( ent )
+
+        if power_armor_type ~= 0 then
+
+            local cells = client.pers.inventory[ item_find("cells").index ]
+            if cells == 0 then
+
+                ent:ClearFlag(FL_POWER_ARMOR)
+                ent:EmitSound("quake2/misc/power2.wav", 75, 100, 1, CHAN_ITEM)
+                power_armor_type = 0
+
+            end
+
+        end
+
+        local index = ArmorIndex(ent)
+
+        if power_armor_type ~= 0 and (index == 0 or bit.band(level.framenum, 8) ~= 0 ) then
+
+            ps.stats[STAT_ARMOR_ICON] = gi.imageindex("i_powershield")
+            ps.stats[STAT_ARMOR] = cells
+
+        elseif index ~= 0 then
+
+            local item = item_get_by_index(index)
+            ps.stats[STAT_ARMOR_ICON] = gi.imageindex(item.icon)
+            ps.stats[STAT_ARMOR] = client.pers.inventory[index]
+        
+        else
+
+            ps.stats[STAT_ARMOR_ICON] = 0
+            ps.stats[STAT_ARMOR] = 0
+
+        end
+
+        if level.time > client.pickup_msg_time then
+
+            ps.stats[STAT_PICKUP_ICON] = 0
+            ps.stats[STAT_PICKUP_STRING] = 0
+
+        end
+
+        if client.quad_framenum > level.framenum then
+
+            ps.stats[STAT_TIMER_ICON] = gi.imageindex("p_quad")
+            ps.stats[STAT_TIMER] = (client.quad_framenum - level.framenum) / 10
+
+        elseif client.invincible_framenum > level.framenum then
+
+            ps.stats[STAT_TIMER_ICON] = gi.imageindex("p_invulnerability")
+            ps.stats[STAT_TIMER] = (client.invincible_framenum - level.framenum) / 10
+
+        elseif client.enviro_framenum > level.framenum then
+
+            ps.stats[STAT_TIMER_ICON] = gi.imageindex("p_envirosuit")
+            ps.stats[STAT_TIMER] = (client.enviro_framenum - level.framenum) / 10
+
+        elseif client.breather_framenum > level.framenum then
+
+            ps.stats[STAT_TIMER_ICON] = gi.imageindex("p_rebreather")
+            ps.stats[STAT_TIMER] = (client.breather_framenum - level.framenum) / 10
+
+        else
+
+            ps.stats[STAT_TIMER_ICON] = 0
+            ps.stats[STAT_TIMER] = 0
+
+        end
+
+        local item = item_get_by_index( client.pers.selected_item )
+        if item ~= nil then
+            ps.stats[STAT_SELECTED_ICON] = gi.imageindex( item.icon )
+        else
+            ps.stats[STAT_SELECTED_ICON] = 0
+        end
+
+        ps.stats[STAT_SELECTED_ITEM] = client.pers.selected_item
+        ps.stats[STAT_LAYOUTS] = 0
+
+        if session_get().deathmatch ~= 0 then
+
+            if client.pers.health <= 0 or level.intermissiontime ~= 0 or client.showscores then
+                ps.stats[STAT_LAYOUTS] = bit.bor(ps.stats[STAT_LAYOUTS], 1)
+            end
+
+            if client.showinventory and client.pers.health > 0 then
+                ps.stats[STAT_LAYOUTS] = bit.bor(ps.stats[STAT_LAYOUTS], 2)
+            end
+
+        else
+
+            if client.showscores or client.showhelp then
+                ps.stats[STAT_LAYOUTS] = bit.bor(ps.stats[STAT_LAYOUTS], 1)
+            end
+
+            if client.showinventory and client.pers.health > 0 then
+                ps.stats[STAT_LAYOUTS] = bit.bor(ps.stats[STAT_LAYOUTS], 2)
+            end
+
+        end
+
+        ps.stats[STAT_FRAGS] = client.resp.score
+
+        if client.pers.helpchanged ~= 0 and bit.band(level.framenum, 8) ~= 0 then
+
+            ps.stats[STAT_HELPICON] = gi.imageindex("i_help")
+
+            --MISSING: gun handedness
+
+        else
+
+            ps.stats[STAT_HELPICON] = 0
+
+        end
+
+        ps.stats[STAT_SPECTATOR] = 0
+
+    end
+
+    function G_SetSpectatorStats( ent )
+
+    end
+
+end
+
 local single_statusbar = [[
 	"yb	-24 "
 
@@ -55,16 +253,6 @@ local single_statusbar = [[
 	"	xv	148 "
 	"	pic	11 "
 	"endif "
-]]
-
-local help_computer_message = [[
-    xv 32 yv 8 picn help
-    xv 202 yv 12 string2 '%s' /* skill */
-    xv 0 yv 24 cstring2 '%s' /* level name */
-    xv 0 yv 54 cstring2 '%s' /* help 1 */
-    xv 0 yv 110 cstring2 '%s' /* help 2 */
-    xv 50 yv 164 string2 ' kills     goals    secrets'
-    xv 50 yv 172 string2 '%3i/%3i     %i/%i       %i/%i'
 ]]
 
 local formatted_computer_message = help_computer_message:format(
@@ -213,22 +401,22 @@ local function ParseLayoutString(str, dbg)
                 s:draw_string_scaled(configstrings[s.stats[idx]], s.x, s.y, s.scale)
             end) end,
         cstring = function()
-            local token = parse()
+            local token = parse():gsub("\\n", "\n")
             op(function(s) 
                 s:draw_hud_string_scaled(token, s.x, s.y, 320, 0, s.scale)
             end) end,
         string = function()
-            local token = parse()
+            local token = parse():gsub("\\n", "\n")
             op(function(s) 
                 s:draw_string_scaled(token, s.x, s.y, s.scale)
             end) end,
         cstring2 = function()
-            local token = parse()
+            local token = parse():gsub("\\n", "\n")
             op(function(s) 
                 s:draw_hud_string_scaled(token, s.x, s.y, 320, 0x80, s.scale)
             end) end,
         string2 = function()
-            local token = parse()
+            local token = parse():gsub("\\n", "\n")
             op(function(s) 
                 s:draw_alt_string_scaled(token, s.x, s.y, s.scale)
             end) end,
@@ -371,70 +559,21 @@ local state = {
         quake2.PCX_AtlasDraw(x,y,"q2_pics","pics/" .. name, scale)
     end,
     stats = playerstate_make().stats,
-    --[[stats = {
-        [STAT_HEALTH_ICON] = "i_health",
-        [STAT_HEALTH] = -1,
-        [STAT_AMMO_ICON] = nil,
-        [STAT_AMMO] = 2,
-        [STAT_ARMOR_ICON] = nil,
-        [STAT_ARMOR] = 100,
-        [STAT_SELECTED_ICON] = "w_shotgun",
-        [STAT_PICKUP_ICON] = "w_shotgun",
-        [STAT_PICKUP_STRING] = "Shotgun",
-        [STAT_TIMER_ICON] = 0,
-        [STAT_TIMER] = 0,
-        [STAT_HELPICON] = "i_help",
-        [STAT_SELECTED_ITEM] = 0,
-        [STAT_LAYOUTS] = 0,
-        [STAT_FRAGS] = 0,
-        [STAT_FLASHES] = 0,
-        [STAT_CHASE] = 0,
-        [STAT_SPECTATOR] = 0,
-    }]]
 }
 
 local function update_stats()
 
-    --[[local stats = state.stats
-
-    stats[STAT_FLASHES] = 0
-    stats[STAT_AMMO_ICON] = "a_bullets"
-    stats[STAT_SELECTED_ICON] = "w_shotgun"
-    stats[STAT_HELPICON] = bit.band(level.frame, 8) ~= 0 and "i_help"
-    stats[STAT_PICKUP_STRING] = nil
-    stats[STAT_PICKUP_ICON] = nil
-
-    local ply = LocalPlayer()
-    if not IsValid(ply) or ply.GetActiveWeapon == nil then return end
-
-    local weap = ply:GetActiveWeapon()
-    local hp = ply:Health()
-    local armor = ply:Armor()
-    local ammo = IsValid(weap) and weap:Clip1() or 0
-
-    if hp < stats[STAT_HEALTH] then
-        stats[STAT_FLASHES] = bit.bor(stats[STAT_FLASHES], 1)
-    end
-
-    if ammo < stats[STAT_AMMO] then
-        stats[STAT_FLASHES] = bit.bor(stats[STAT_FLASHES], 4)
-    end
-
-    stats[STAT_HEALTH] = hp
-    stats[STAT_AMMO] = ammo
-    stats[STAT_ARMOR] = armor
-    stats[STAT_ARMOR_ICON] = armor > 0 and "i_jacketarmor" or nil
-
-    if hp <= 0 then
-        stats[STAT_AMMO_ICON] = nil
-        stats[STAT_SELECTED_ICON] = nil
-        stats[STAT_ARMOR_ICON] = nil
-        stats[STAT_HELPICON] = nil
-        stats[STAT_FLASHES] = 0
-    end]]
-
     local ps, old_ps = playerstate_get()
     state.stats = ps.stats
+
+    if level.layout ~= state.cached_layout_str then
+        state.cached_layout_str = level.layout
+        state.layout = ParseLayoutString( level.layout )
+    end
+
+end
+
+local function CL_DrawInventory()
 
 end
 
@@ -473,6 +612,16 @@ hook.Add("PreRender", "q2_hud_render", function()
 
         local b,e = pcall(func, state)
         if not b then print(tostring(e)) end
+
+        if bit.band(state.stats[STAT_LAYOUTS], 1) ~= 0 and state.layout ~= nil then
+            local b,e = pcall(state.layout, state)
+            if not b then print(tostring(e)) end
+        end
+
+        if bit.band(state.stats[STAT_LAYOUTS], 2) ~= 0 then
+            local b,e = pcall(CL_DrawInventory)
+            if not b then print(tostring(e)) end
+        end
 
         local b,e = pcall(function()
         

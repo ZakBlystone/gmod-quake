@@ -1,5 +1,14 @@
 module("quake2", package.seeall)
 
+HEALTH_IGNORE_MAX = 1
+HEALTH_TIMED = 2
+
+local jacket_armor_index = nil
+local combat_armor_index = nil
+local body_armor_index = nil
+local power_shield_index = nil
+local power_screen_index = nil
+
 local jacketarmor_info = {
     base_count = 25, 
     max_count = 50, 
@@ -21,6 +30,354 @@ local bodyarmor_info = {
     energy_protection = .60, 
     armor = ARMOR_BODY,
 }
+
+local function DoRespawn( ent )
+
+	-- TODO: ent->team
+
+	ent:ClearFlagSV( SVF_NOCLIENT )
+	ent:SetSolid( SOLID_BBOX )
+	ent:PostEvent( EV_ITEM_RESPAWN )
+
+end
+
+local function SetRespawn( ent, delay )
+
+	ent:SetFlag( FL_RESPAWN )
+	ent:SetFlagSV( SVF_NOCLIENT )
+	ent:SetSolid( SOLID_NONE )
+	ent.nextthink = level.time + delay
+	ent.think = DoRespawn
+
+end
+
+local function Pickup_Powerup( ent, other )
+
+	local client = other.client
+	local session = session_get()
+	local quantity = client.pers.inventory[ent.item.index]
+
+	client.pers.inventory[ent.item.index] = client.pers.inventory[ent.item.index] + 1
+
+	if (session.skill == SKILL_MEDIUM and quantity >= 2) or (session.skill >= SKILL_HARD and quantity >= 1) then
+		return false
+	end
+
+	if session.coop ~= 0 and bit.band(ent.item.flags, IT_STAY_COOP) ~= 0 and quantity > 0 then
+		return false
+	end
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session.deathmatch ~= 0 then
+		SetRespawn(ent, ent.item.quantity)
+	end
+
+	return true
+
+end
+
+local function Pickup_Adrenaline( ent, other )
+
+	if session_get().deathmatch == 0 then
+		other:SetMaxHealth( other:GetMaxHealth() + 1 )
+	end
+
+	if other:Health() < other:GetMaxHealth() then
+		other:SetHealth( other:GetMaxHealth() )
+	end
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+		SetRespawn(ent, ent.item.quantity)
+	end
+
+	return true
+
+end
+
+local function Pickup_Key( ent, other )
+
+	local client = other.client
+
+	if session_get().coop ~= 0 then
+
+		if ent.item.classname == "key_power_cube" then
+
+			local cubes = client.pers.power_cubes
+			local sf = bit.rshift(bit.band(ent.spawnflags, 0x0000FF00), 8)
+			if bit.band(cubes, sf) ~= 0 then
+				return false
+			end
+
+			client.pers.inventory[ent.item.index] = client.pers.inventory[ent.item.index] + 1
+			client.pers.power_cubes = bit.bor(client.pers.power_cubes, sf)
+
+		else
+
+			if client.pers.inventory[ent.item.index] ~= 0 then return false end
+			client.pers.inventory[ent.item.index] = 1
+
+		end
+
+		return true
+
+	end
+
+	client.pers.inventory[ent.item.index] = client.pers.inventory[ent.item.index] + 1
+	return true
+
+end
+
+local function Add_Ammo( ent, item, count )
+
+	local client = ent.client
+	local max = 0
+
+	if item.tag == AMMO_BULLETS then
+		max = client.pers.max_bullets
+	elseif item.tag == AMMO_SHELLS then
+		max = client.pers.max_shells
+	elseif item.tag == AMMO_ROCKETS then
+		max = client.pers.max_rockets
+	elseif item.tag == AMMO_GRENADES then
+		max = client.pers.max_grenades
+	elseif item.tag == AMMO_CELLS then
+		max = client.pers.max_cells
+	elseif item.tag == AMMO_SLUGS then
+		max = client.pers.max_slugs
+	else
+		return false
+	end
+
+	local index = item.index
+
+	if client.pers.inventory[index] == max then return false end
+	client.pers.inventory[index] = math.min(client.pers.inventory[index] + count, max)
+	return true
+
+end
+
+local function Pickup_Ammo( ent, other )
+
+	local client = other.client
+	local weapon = bit.band( ent.item.flags, IT_WEAPON ) ~= 0
+	local count = 0
+
+	if weapon and bit.band(session_get().dmflags, DF_INFINITE_AMMO) ~= 0 then
+		count = 1000
+	elseif ent.count ~= 0 then
+		count = ent.count
+	else
+		count = ent.item.quantity
+	end
+
+	local oldcount = client.pers.inventory[ent.item.index]
+
+	if not Add_Ammo(other, ent.item, count) then
+		return false
+	end
+
+	if weapon and oldcount == 0 then
+		if client.pers.weapon ~= ent.item and 
+		( session_get().deathmatch == 0 or client.pers.weapon == item_find("blaster") ) then
+			client.newweapon = ent.item
+		end
+	end
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM + DROPPED_PLAYER_ITEM) == 0 and session_get().deathmatch ~= 0 then
+		SetRespawn(ent, 30)
+	end
+
+	return true
+
+end
+
+local function Pickup_Weapon( ent, other )
+
+	local client = other.client
+	local index = ent.item.index
+	local session = session_get()
+
+	if bit.band(session.dmflags, DF_WEAPONS_STAY) ~= 0 and session.coop ~= 0 then
+
+		if client.pers.inventory[index] ~= 0 then
+
+			if bit.band(ent.spawnflags, DROPPED_ITEM + DROPPED_PLAYER_ITEM) == 0 and 
+			(session.coop_pickup_weapons == 0 or ent:HasFlag(FL_COOP_TAKEN) ) then
+
+				return false
+
+			end
+
+		end
+
+	end
+
+	client.pers.inventory[index] = client.pers.inventory[index] + 1
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 then
+
+		local ammo = item_find(ent.item.ammo)
+
+		if bit.band(session.dmflags, DF_INFINITE_AMMO) ~= 0 then
+			Add_Ammo(other, ammo, 1000)
+		else
+			Add_Ammo(other, ammo, ammo.quantity)
+		end
+
+		if bit.band(ent.spawnflags, DROPPED_PLAYER_ITEM) == 0 then
+
+			if session.deathmatch ~= 0 then
+
+				if bit.band(session.dmflags, DF_WEAPONS_STAY) ~= 0 then
+
+					ent:SetFlag(FL_RESPAWN)
+
+				else
+
+					SetRespawn(ent, 30)
+
+				end
+
+			end
+
+			if session.coop ~= 0 then
+
+				ent:SetFlag(FL_RESPAWN)
+				ent:SetFlag(FL_COOP_TAKEN)
+
+			end
+
+		end
+
+	end
+
+	if client.pers.weapon ~= ent.item and client.pers.inventory[index] == 1 and 
+	(session.deathmatch == 0 or client.pers.weapon == item_find("blaster")) then
+		client.newweapon = ent.item
+	end
+
+	return true
+
+end
+
+local function MegaHealth_think( ent )
+
+	local owner = ent:GetOwner()
+	if not IsValid(owner) then return end
+
+	if owner:Health() > owner:GetMaxHealth() then
+		ent.nextthink = level.time + 1
+		owner:SetHealth( owner:Health() - 1 )
+		return
+	end
+
+	if bit.band(self.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+		SetRespawn(ent, 20)
+	else
+		ent:Remove()
+	end
+
+end
+
+local function Pickup_Health( ent, other )
+
+	if bit.band(ent.style, HEALTH_IGNORE_MAX) == 0 then
+		if other:Health() >= other:GetMaxHealth() then
+			return false
+		end
+	end
+
+	other:SetHealth( other:Health() + ent.count )
+
+	if bit.band(ent.style, HEALTH_IGNORE_MAX) == 0 then
+		if other:Health() >= other:GetMaxHealth() then
+			other:SetHealth( other:GetMaxHealth() )
+		end
+	end
+
+	if bit.band(ent.style, HEALTH_TIMED) ~= 0 then
+		ent.think = MegaHealth_think
+		ent.nextthink = level.time + 5
+		ent:SetOwner( other )
+		ent:SetFlag( FL_RESPAWN )
+		ent:SetFlagSV( SVF_NOCLIENT )
+		ent:SetSolid( SOLID_NONE )
+	else
+		if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+			SetRespawn(ent, 30)
+		end
+	end
+
+	if ent.count == 2 then
+
+		other:EmitSound( "quake2/items/s_health.wav", 75, 100, 1, CHAN_ITEM )
+
+	elseif ent.count == 10 then
+
+		other:EmitSound( "quake2/items/n_health.wav", 75, 100, 1, CHAN_ITEM )
+
+	elseif ent.count == 25 then
+
+		other:EmitSound( "quake2/items/l_health.wav", 75, 100, 1, CHAN_ITEM )
+
+	else
+
+		other:EmitSound( "quake2/items/m_health.wav", 75, 100, 1, CHAN_ITEM )
+
+	end
+
+	return true
+
+end
+
+local function Pickup_Armor( ent, other )
+
+	local newinfo = ent.item.info
+	local oldinfo = nil
+	local old_armor_index = ArmorIndex(other)
+	local client = other.client
+
+	if ent.item.tag == ARMOR_SHARD then
+		if old_armor_index == 0 then
+			client.pers.inventory[jacket_armor_index] = 2
+		else
+			client.pers.inventory[old_armor_index] = client.pers.inventory[old_armor_index] + 2
+		end
+	elseif old_armor_index == 0 then
+		client.pers.inventory[ent.item.index] = newinfo.base_count
+	else
+		if old_armor_index == jacket_armor_index then
+			oldinfo = jacketarmor_info
+		elseif old_armor_index == combat_armor_index then
+			oldinfo = combatarmor_info
+		else
+			oldinfo = bodyarmor_info
+		end
+
+		local newcount = 0
+		if newinfo.normal_protection > oldinfo.normal_protection then
+			local salvage = oldinfo.normal_protection / newinfo.normal_protection
+			local salvage_count = math.floor( salvage * client.pers.inventory[old_armor_index] )
+			newcount = math.min(newinfo.base_count + salvage_count, newinfo.max_count)
+
+			client.pers.inventory[old_armor_index] = 0
+			client.pers.inventory[ent.item.index] = newcount
+		else
+			local salvage = newinfo.normal_protection / oldinfo.normal_protection
+			local salvage_count = math.floor( salvage * newinfo.base_count )
+			newcount = math.min(client.pers.inventory[old_armor_index] + salvage_count, oldinfo.max_count)
+
+			if client.pers.inventory[old_armor_index] >= newcount then return false end
+			client.pers.inventory[old_armor_index] = newcount
+		end
+	end
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+		SetRespawn(ent, 20)
+	end
+
+	return true
+
+end
 
 item_table = {
     /* QUAKED item_armor_body (.3 .3 1) (-16 -16 -16) (16 16 16) */
@@ -920,7 +1277,7 @@ item_table = {
 		nil,
 		nil,
 		nil,
-		"items/pkup.wav",
+		nil,
 		"models/items/healing/medium/tris.md2", 0,
 		nil,
 		"i_health",
@@ -941,7 +1298,7 @@ item_table = {
 		nil,
 		nil,
 		nil,
-		"items/pkup.wav",
+		nil,
 		"models/items/healing/stimpack/tris.md2", 0,
 		nil,
 		"i_health",
@@ -962,7 +1319,7 @@ item_table = {
 		nil,
 		nil,
 		nil,
-		"items/pkup.wav",
+		nil,
 		"models/items/healing/large/tris.md2", 0,
 		nil,
 		"i_health",
@@ -983,7 +1340,7 @@ item_table = {
 		nil,
 		nil,
 		nil,
-		"items/pkup.wav",
+		nil,
 		"models/items/mega_h/tris.md2", 0,
 		nil,
 		"i_health",
@@ -1024,6 +1381,10 @@ for k,v in ipairs(item_table) do
     t.index = k
     item_table[k] = t
 
+	if t.pickup_sound then
+		t.pickup_sound = "quake2/" .. t.pickup_sound
+	end
+
 	configstrings[CS_ITEMS + k] = t.pickup_name
 
 end
@@ -1052,11 +1413,26 @@ function item_get_by_index( index )
 
 end
 
-local jacket_armor_index = item_find("Jacket Armor").index
-local combat_armor_index = item_find("Combat Armor").index
-local body_armor_index = item_find("Body Armor").index
-local power_shield_index = item_find("Power Shield").index
-local power_screen_index = item_find("Power Screen").index
+local health = item_find_by_class("item_health")
+health.count = 10
+
+local health_small = item_find_by_class("item_health_small")
+health_small.count = 2
+health_small.style = HEALTH_IGNORE_MAX
+
+local health_large = item_find_by_class("item_health_large")
+health_large.count = 25
+
+local health_mega = item_find_by_class("item_health_mega")
+health_mega.count = 100
+health_mega.style = bit.bor(HEALTH_IGNORE_MAX, HEALTH_TIMED)
+
+
+jacket_armor_index = item_find("Jacket Armor").index
+combat_armor_index = item_find("Combat Armor").index
+body_armor_index = item_find("Body Armor").index
+power_shield_index = item_find("Power Shield").index
+power_screen_index = item_find("Power Screen").index
 
 function PowerArmorType(ent)
 
@@ -1071,7 +1447,7 @@ end
 
 function ArmorIndex(ent)
 
-	print("BODY ARMOR: " .. tostring(body_armor_index))
+	--print("BODY ARMOR: " .. tostring(body_armor_index))
 	if not IsValid(ent) then return 0 end
     if not ent.client then return 0 end
 	if ent.client.pers.inventory[jacket_armor_index] > 0 then return jacket_armor_index end

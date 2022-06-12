@@ -32,6 +32,10 @@ if SERVER then
         intermissiontime = 0,
         timers = {},
         pause = false, --pause all level logic
+        helpmessage1 = "",
+        helpmessage2 = "",
+        helpchanged = 0,
+        level_name = game.GetMap(),
     }
 
     hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
@@ -54,6 +58,7 @@ if SERVER then
             tg = ents.Create("q2_base_entity")
             tg:SetPos(Vector(0,0,0))
             tg:Spawn()
+            tg:SetFlagSV(SVF_NOCLIENT)
             level.ai_temp_goal = tg
         end
         level.ai_temp_goal = tg
@@ -78,6 +83,7 @@ if SERVER then
         level.total_monsters = 0
         level.killed_monsters = 0
         level.timers = {}
+        level.helpchanged = 0
     end)
 
     local pending_lightstyle_transmit = false
@@ -91,6 +97,7 @@ if SERVER then
             tg = ents.Create("q2_base_entity")
             tg:SetPos(Vector(0,0,0))
             tg:Spawn()
+            tg:SetFlagSV(SVF_NOCLIENT)
             level.ai_temp_goal = tg
         end
         level.ai_temp_goal = tg
@@ -173,6 +180,8 @@ if SERVER then
     --TODO: need to write this into a file so it is preserved across levels
     local function level_make_persist(ply)
 
+        local blaster = item_find("blaster")
+
         local t = {
             netname = ply:Nick(),
             hand = 0,
@@ -184,14 +193,14 @@ if SERVER then
             selected_item = 0,
             inventory = {},
 
-            max_bullets = 0,
-            max_shells = 0,
-            max_rockets = 0,
-            max_grenades = 0,
-            max_cells = 0,
-            max_slugs = 0,
+            max_bullets = 200,
+            max_shells = 100,
+            max_rockets = 50,
+            max_grenades = 50,
+            max_cells = 200,
+            max_slugs = 50,
 
-            weapon = nil,
+            weapon = blaster,
             lastweapon = nil,
 
             power_cubes = 0,
@@ -369,8 +378,8 @@ if SERVER then
             v.movetype = MOVETYPE_WALK
             v.deadflag = DEAD_NO
             v.mass = 200
-            v.client.ps.stats[STAT_HEALTH_ICON] = gi.imageindex("i_health")
-            v.client.ps.stats[STAT_HEALTH] = v:Health()
+            --v.client.ps.stats[STAT_HEALTH_ICON] = gi.imageindex("i_health")
+            --v.client.ps.stats[STAT_HEALTH] = v:Health()
             --v.client.ps.stats[STAT_PICKUP_ICON] = 0
             --v.client.ps.stats[STAT_PICKUP_STRING] = CS_ITEMS + 2
 
@@ -391,8 +400,7 @@ if SERVER then
                 print("Player Pushed: ", tostring(v.velocity))
             end
 
-            P_DamageFeedback(v)
-            P_CalcBlend(v)
+            ClientEndServerFrame(v)
         end
 
         net.Start("q2_level_sync")
@@ -425,6 +433,19 @@ if SERVER then
     hook.Add("PlayerSpawn", "q2_level_init_player", level_init_player)
     hook.Add("PlayerInitialSpawn", "q2_level_init_player", level_init_player)
 
+    hook.Add("ShowHelp", "q2_showhelp", function(ply)
+    
+        if ply.client.showhelp then
+            ply.client.showhelp = false
+            return true
+        end
+
+        ply.client.showhelp = true
+        ply.client.pers.helpchanged = 0
+        return true
+
+    end)
+
 else
 
     level = level or {
@@ -437,6 +458,7 @@ else
         frametime = FRAMETIME,
         old_playerstate = playerstate_make(),
         playerstate = playerstate_make(),
+        layout = nil,
     }
 
     hook.Add("PreRender", "q2_level_prerender", function()
