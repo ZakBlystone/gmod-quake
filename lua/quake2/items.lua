@@ -255,6 +255,9 @@ local function Pickup_Weapon( ent, other )
 		client.newweapon = ent.item
 	end
 
+	local weap_class = "q2_" .. ent.item.classname
+	other:Give( weap_class )
+
 	return true
 
 end

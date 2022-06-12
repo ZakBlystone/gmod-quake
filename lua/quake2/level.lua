@@ -223,6 +223,11 @@ if SERVER then
         --ply:SetHull( Vector(-16,-16,0), Vector(16,16,32) )
         ply:ResetHull()
 
+        local prev_state = nil
+        if ply.client then
+            prev_state = ply.client.ps
+        end
+
         ply.client = {
             ps = playerstate_make(),
             old_ps = playerstate_make(),
@@ -297,6 +302,10 @@ if SERVER then
 
             pickup_msg_time = 0,
         }
+
+        if prev_state ~= nil then
+            playerstate_copyinto(prev_state, ply.client.old_ps) 
+        end
 
     end
 
