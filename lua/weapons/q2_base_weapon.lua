@@ -163,6 +163,21 @@ function SWEP:FireBullet(start, aimdir, damage, kick, hspread, vspread, mod)
 
 end
 
+function SWEP:FireRocket(start, dir, damage, speed, damage_radius, radius_damage)
+
+    local ent = ents.Create("q2_rocket")
+    ent:SetOwner(self:GetOwner())
+    ent.delay = 2.5
+    ent.aimdir = dir
+	ent.movedir = dir
+	ent.velocity = speed * dir
+	ent.radius_dmg = radius_damage
+	ent.dmg_radius = damage_radius
+    ent:SetPos(start)
+    ent:Spawn()
+
+end
+
 function SWEP:QThink()
 
 	self.nextthink = level.frametime

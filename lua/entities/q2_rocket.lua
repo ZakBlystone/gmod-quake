@@ -1,0 +1,75 @@
+module("quake2", package.seeall)
+
+AddCSLuaFile()
+
+DEFINE_BASECLASS( "q2_base_model" )
+
+ENT.Base = "q2_base_model"
+ENT.PrintName = "Rocket"
+ENT.Model = "models/objects/rocket/tris.md2"
+
+function ENT:Initialize()
+
+    BaseClass.Initialize(self)
+
+    if SERVER then
+    
+        local aimdir = self.aimdir or Vector(0,0,1)
+
+        self:SetAngles( aimdir:Angle() )
+        self.movetype = MOVETYPE_FLYMISSILE
+        self.clipmask = MASK_SHOT
+        self:SetFlagFX(EF_GRENADE)
+
+        self.nextthink = level.time + 8000
+        self.think = self.Remove
+        self.touch = self.RocketTouch
+
+        --self:SetSolid(SOLID_NONE)
+        self:SetSolid(SOLID_BBOX)
+        self:SetMoveType(MOVETYPE_NONE)
+        self:SetCollisionBounds(Vector(-1,-1,-1), Vector(1,1,1))
+        self:SetFlagFX( EF_ROCKET )
+
+    end
+
+end
+
+function ENT:RocketTouch(other, tr)
+
+    if other == self:GetOwner() then return end
+
+    if other.takedamage then
+
+        if tr and tr.plane then
+
+            T_Damage(other, self, self:GetOwner(), self.velocity, self:GetPos(), tr.plane.normal, self.dmg, 0, 0, MOD_ROCKET)
+
+        else
+
+            T_Damage(other, self, self:GetOwner(), self.velocity, self:GetPos(), Vector(0,0,0), self.dmg, 0, 0, MOD_ROCKET)
+
+        end
+
+    else
+
+        -- TODO: Throw debris
+
+    end
+
+    T_RadiusDamage(self, self:GetOwner(), self.radius_dmg, other, self.dmg_radius, MOD_R_SPLASH)
+
+    gi.WriteByte(svc_temp_entity)
+
+    if self:WaterLevel() > 0 then
+        gi.WriteByte(TE_ROCKET_EXPLOSION_WATER)
+    else
+        gi.WriteByte(TE_ROCKET_EXPLOSION)
+    end
+    gi.WritePosition( self:GetPos() )
+    gi.multicast( self:GetPos(), MULTICAST_PHS )
+
+    print("TOUCHED: " .. tostring(other))
+    self:Remove()
+
+end
