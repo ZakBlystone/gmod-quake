@@ -196,7 +196,7 @@ local function Pickup_Weapon( ent, other )
 	local index = ent.item.index
 	local session = session_get()
 
-	if bit.band(session.dmflags, DF_WEAPONS_STAY) ~= 0 and session.coop ~= 0 then
+	if bit.band(session.dmflags, DF_WEAPONS_STAY) ~= 0 or session.coop ~= 0 then
 
 		if client.pers.inventory[index] ~= 0 then
 

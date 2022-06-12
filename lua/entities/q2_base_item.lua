@@ -83,7 +83,7 @@ end
 --TODO: Temporary
 function ENT:Touch( ent )
 
-    if self.touch then self.touch(self, ent, {}) end
+    --if self.touch then self.touch(self, ent, {}) end
 
 end
 
@@ -126,7 +126,7 @@ function ENT:TouchItem(other, tr)
 
     if not taken then return end
 
-    if not ((session.coop ~= 0 and bit.band(self.item.flags, IT_STAY_COOP) ~= 0) or ( bit.band(self.spawnflags, DROPPED_ITEM + DROPPED_PLAYER_ITEM) ~= 0 )) then
+    if not (session.coop ~= 0 and bit.band(self.item.flags, IT_STAY_COOP) ~= 0) or ( bit.band(self.spawnflags, DROPPED_ITEM + DROPPED_PLAYER_ITEM) ~= 0 ) then
 
         if self:HasFlag(FL_RESPAWN) then
             self:ClearFlag(FL_RESPAWN)

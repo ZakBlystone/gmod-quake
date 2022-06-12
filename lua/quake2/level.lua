@@ -333,6 +333,8 @@ if SERVER then
             end
         end
 
+        G_TouchTriggers( ply )
+
     end
 
     function level_run_frame()
