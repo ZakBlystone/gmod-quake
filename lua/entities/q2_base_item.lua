@@ -94,6 +94,7 @@ function ENT:TouchItem(other, tr)
     if other:Health() < 1 then return end
     if not self.item.pickup then return end
 
+    local session = session_get()
     local taken = self.item.pickup(self, other)
 
     if taken then
@@ -125,7 +126,15 @@ function ENT:TouchItem(other, tr)
 
     if not taken then return end
 
-    self:Remove()
+    if not ((session.coop ~= 0 and bit.band(self.item.flags, IT_STAY_COOP) ~= 0) or ( bit.band(self.spawnflags, DROPPED_ITEM + DROPPED_PLAYER_ITEM) ~= 0 )) then
+
+        if self:HasFlag(FL_RESPAWN) then
+            self:ClearFlag(FL_RESPAWN)
+        else
+            self:Remove()
+        end
+
+    end
 
 end
 
