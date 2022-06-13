@@ -18,7 +18,7 @@ function ENT:Initialize()
 
         self.dead_monster = false
         self.info = {
-            current_move = nil,
+            currentmove = nil,
             ai_flags = 0,
             next_frame = 0,
             scale = 1.0,
@@ -286,7 +286,7 @@ function ENT:MoveFrame()
 
     --print(self.info.idle_time)
 
-    local move = self.info.current_move
+    local move = self.info.currentmove
     if move == nil then return end
 
     self.nextthink = level.time + self:FrameTime()
@@ -310,7 +310,7 @@ function ENT:MoveFrame()
         if self:GetFrame() == move.last_frame then
             if move.end_func then
                 move.end_func(self)
-                move = info.current_move
+                move = info.currentmove
                 if self.dead_monster then return end
             end
         end
@@ -508,10 +508,10 @@ function ENT:Start()
 
     --TODO: self.item
 
-    if self.info.current_move ~= nil then
+    if self.info.currentmove ~= nil then
         --TODO: double-check this
-        local first = self.info.current_move.first_frame
-        local last = self.info.current_move.last_frame
+        local first = self.info.currentmove.first_frame
+        local last = self.info.currentmove.last_frame
         self:SetFrame( math.random(first, last) )
     end
 

@@ -59,10 +59,10 @@ function ENT:InfantryPain(other, dmg)
 
     if math.random(2) == 1 then
         self:DoSound(self.Sound_Pain1)
-        self.info.current_move = self.Infantry_Move_Pain1
+        self.info.currentmove = self.Infantry_Move_Pain1
     else
         self:DoSound(self.Sound_Pain2)
-        self.info.current_move = self.Infantry_Move_Pain2
+        self.info.currentmove = self.Infantry_Move_Pain2
     end
 
 end
@@ -85,35 +85,35 @@ function ENT:InfantryDie(other, dmg)
 
     if n == 1 then
 	    self:DoSound( self.Sound_Death2 )
-        self.info.current_move = self.Infantry_Move_Death1
+        self.info.currentmove = self.Infantry_Move_Death1
     elseif n == 2 then
 	    self:DoSound( self.Sound_Death1 )
-        self.info.current_move = self.Infantry_Move_Death2
+        self.info.currentmove = self.Infantry_Move_Death2
     else
 	    self:DoSound( self.Sound_Death2 )
-        self.info.current_move = self.Infantry_Move_Death3        
+        self.info.currentmove = self.Infantry_Move_Death3        
     end
 
 end
 
 function ENT:Stand()
 
-    self.info.current_move = self.Infantry_Move_Stand
+    self.info.currentmove = self.Infantry_Move_Stand
 
 end
 
 function ENT:Walk()
 
-    self.info.current_move = self.Infantry_Move_Walk
+    self.info.currentmove = self.Infantry_Move_Walk
 
 end
 
 function ENT:Run()
 
     if self:HasFlagAI(AI_STAND_GROUND) then
-        self.info.current_move = self.Infantry_Move_Stand
+        self.info.currentmove = self.Infantry_Move_Stand
     else
-        self.info.current_move = self.Infantry_Move_Run
+        self.info.currentmove = self.Infantry_Move_Run
     end
 
 end
@@ -130,7 +130,7 @@ function ENT:Dodge( attacker, eta )
 		ai_found_target(self)
 	end
 
-    self.info.current_move = self.Soldier_Move_Duck
+    self.info.currentmove = self.Soldier_Move_Duck
 
 end
 
@@ -138,11 +138,11 @@ function ENT:Attack()
 
     if ai_range(self, self.enemy) == RANGE_MELEE then
 
-        self.info.current_move = self.Infantry_Move_Attack2
+        self.info.currentmove = self.Infantry_Move_Attack2
     
     else
 
-        self.info.current_move = self.Infantry_Move_Attack1
+        self.info.currentmove = self.Infantry_Move_Attack1
 
     end
 
@@ -156,7 +156,7 @@ end
 
 function ENT:Fidget()
 
-    self.info.current_move = self.Infantry_Move_Fidget
+    self.info.currentmove = self.Infantry_Move_Fidget
     self:DoSound( self.Sound_Idle )
 
 end

@@ -57,20 +57,20 @@ function ENT:Fidget()
     if not IsValid(self.enemy) then return end
     if self:HasFlagAI( AI_STAND_GROUND ) then return end
     if math.random() <= 0.05 then
-        self.info.current_move = self.Gunner_Move_Fidget
+        self.info.currentmove = self.Gunner_Move_Fidget
     end
 
 end
 
 function ENT:Stand()
 
-    self.info.current_move = self.Gunner_Move_Stand
+    self.info.currentmove = self.Gunner_Move_Stand
 
 end
 
 function ENT:Walk()
 
-    self.info.current_move = self.Gunner_Move_Walk
+    self.info.currentmove = self.Gunner_Move_Walk
 
 end
 
@@ -86,27 +86,27 @@ function ENT:Dodge()
 		ai_found_target(self)
 	end
 
-    self.info.current_move = self.Gunner_Move_Duck
+    self.info.currentmove = self.Gunner_Move_Duck
 
 end
 
 function ENT:Attack()
 
     --[[if true then
-        self.info.current_move = self.Gunner_Move_Attack_Grenade
+        self.info.currentmove = self.Gunner_Move_Attack_Grenade
         return
     end]]
 
     if ai_range(self, self.enemy) == RANGE_MELEE then
 
-        self.info.current_move = self.Gunner_Move_Attack_Chain
+        self.info.currentmove = self.Gunner_Move_Attack_Chain
     
     else
 
         if math.random() <= 0.5 then
-            self.info.current_move = self.Gunner_Move_Attack_Grenade
+            self.info.currentmove = self.Gunner_Move_Attack_Grenade
         else
-            self.info.current_move = self.Gunner_Move_Attack_Chain
+            self.info.currentmove = self.Gunner_Move_Attack_Chain
         end
 
     end
@@ -123,11 +123,11 @@ function ENT:Run()
 
     if self:HasFlagAI( AI_STAND_GROUND ) then
 
-        self.info.current_move = self.Gunner_Move_Stand
+        self.info.currentmove = self.Gunner_Move_Stand
 
     else
 
-        self.info.current_move = self.Gunner_Move_Run
+        self.info.currentmove = self.Gunner_Move_Run
 
     end
 
@@ -190,7 +190,7 @@ end
 
 function ENT:ShootChain()
 
-    self.info.current_move = self.Gunner_Move_Fire_Chain
+    self.info.currentmove = self.Gunner_Move_Fire_Chain
 
 end
 
@@ -201,7 +201,7 @@ function ENT:RefireChain()
         if ai_visible(self, self.enemy) then
 
             if math.random() <= 0.5 then
-                self.info.current_move = self.Gunner_Move_Fire_Chain
+                self.info.currentmove = self.Gunner_Move_Fire_Chain
                 return
             end
 
@@ -209,7 +209,7 @@ function ENT:RefireChain()
 
     end
 
-    self.info.current_move = self.Gunner_Move_EndFire_Chain
+    self.info.currentmove = self.Gunner_Move_EndFire_Chain
 
 end
 
@@ -227,11 +227,11 @@ function ENT:GunnerPain(other, dmg)
 
     local damage = dmg:GetDamage()
     if damage <= 10 then
-        self.info.current_move = self.Gunner_Move_Pain3
+        self.info.currentmove = self.Gunner_Move_Pain3
     elseif damage <= 25 then
-        self.info.current_move = self.Gunner_Move_Pain2
+        self.info.currentmove = self.Gunner_Move_Pain2
     else
-        self.info.current_move = self.Gunner_Move_Pain1
+        self.info.currentmove = self.Gunner_Move_Pain1
     end
 
 end
@@ -251,7 +251,7 @@ function ENT:GunnerDie(other, dmg)
 	self.takedamage = DAMAGE_YES
 
     self:DoSound( self.Sound_Death )
-    self.info.current_move = self.Gunner_Move_Death
+    self.info.currentmove = self.Gunner_Move_Death
 
 end
 

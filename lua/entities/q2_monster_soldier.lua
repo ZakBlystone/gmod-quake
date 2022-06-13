@@ -65,10 +65,10 @@ end
 
 function ENT:Stand()
 
-	if self.info.current_move == self.Soldier_Move_Stand3 or math.random() < 0.8 then
-		self.info.current_move = self.Soldier_Move_Stand1
+	if self.info.currentmove == self.Soldier_Move_Stand3 or math.random() < 0.8 then
+		self.info.currentmove = self.Soldier_Move_Stand1
 	else
-		self.info.current_move = self.Soldier_Move_Stand3
+		self.info.currentmove = self.Soldier_Move_Stand3
 	end
 
 end
@@ -78,11 +78,11 @@ function ENT:SoldierPain(other, dmg)
 	if level.time < self.pain_debounce_time then
 
 		if self.velocity.z > 100 and
-		(self.info.current_move == self.Soldier_Move_Pain1 or
-		self.info.current_move == self.Soldier_Move_Pain2 or
-		self.info.current_move == self.Soldier_Move_Pain3) then
+		(self.info.currentmove == self.Soldier_Move_Pain1 or
+		self.info.currentmove == self.Soldier_Move_Pain2 or
+		self.info.currentmove == self.Soldier_Move_Pain3) then
 
-			self.info.current_move = self.Soldier_Move_Pain4
+			self.info.currentmove = self.Soldier_Move_Pain4
 
 		end
 
@@ -95,7 +95,7 @@ function ENT:SoldierPain(other, dmg)
 	self:DoSound(self.Sound_Pain, CHAN_VOICE)
 
 	if self.velocity.z > 100 then
-		self.info.current_move = self.Soldier_Move_Pain4
+		self.info.currentmove = self.Soldier_Move_Pain4
 		return
 	end
 
@@ -103,11 +103,11 @@ function ENT:SoldierPain(other, dmg)
 
 	local r = math.random()
 	if r < 0.33 then
-		self.info.current_move = self.Soldier_Move_Pain1
+		self.info.currentmove = self.Soldier_Move_Pain1
 	elseif r < 0.66 then
-		self.info.current_move = self.Soldier_Move_Pain2
+		self.info.currentmove = self.Soldier_Move_Pain2
 	else
-		self.info.current_move = self.Soldier_Move_Pain3
+		self.info.currentmove = self.Soldier_Move_Pain3
 	end
 
 end
@@ -129,17 +129,17 @@ function ENT:SoldierDie(other, dmg)
 	local headshot = false -- TODO: calculate
 
 	if headshot then
-		self.info.current_move = self.Soldier_Move_Death3
+		self.info.currentmove = self.Soldier_Move_Death3
 		return
 	end
 
 	local r = math.random(5)
-	if r == 1 then self.info.current_move = self.Soldier_Move_Death1
-	elseif r == 2 then self.info.current_move = self.Soldier_Move_Death2
-	elseif r == 3 then self.info.current_move = self.Soldier_Move_Death3 -- remove when headshot calc ready
-	elseif r == 4 then self.info.current_move = self.Soldier_Move_Death4
-	elseif r == 5 then self.info.current_move = self.Soldier_Move_Death5
-	else self.info.current_move = self.Soldier_Move_Death6 end
+	if r == 1 then self.info.currentmove = self.Soldier_Move_Death1
+	elseif r == 2 then self.info.currentmove = self.Soldier_Move_Death2
+	elseif r == 3 then self.info.currentmove = self.Soldier_Move_Death3 -- remove when headshot calc ready
+	elseif r == 4 then self.info.currentmove = self.Soldier_Move_Death4
+	elseif r == 5 then self.info.currentmove = self.Soldier_Move_Death5
+	else self.info.currentmove = self.Soldier_Move_Death6 end
 
 end
 
@@ -154,9 +154,9 @@ end
 function ENT:Walk()
 
 	if math.random() < 0.5 then
-		self.info.current_move = self.Soldier_Move_Walk1
+		self.info.currentmove = self.Soldier_Move_Walk1
 	else
-		self.info.current_move = self.Soldier_Move_Walk2
+		self.info.currentmove = self.Soldier_Move_Walk2
 	end
 
 end
@@ -172,16 +172,16 @@ end
 function ENT:Run()
 
 	if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
-		self.info.current_move = self.Soldier_Move_Stand1
+		self.info.currentmove = self.Soldier_Move_Stand1
 		return
 	end
 
-	if self.info.current_move == self.Soldier_Move_Walk1 or
-	self.info.current_move == self.Soldier_Move_Walk2 or 
-	self.info.current_move == self.Soldier_Move_Start_Run then
-		self.info.current_move = self.Soldier_Move_Run
+	if self.info.currentmove == self.Soldier_Move_Walk1 or
+	self.info.currentmove == self.Soldier_Move_Walk2 or 
+	self.info.currentmove == self.Soldier_Move_Start_Run then
+		self.info.currentmove = self.Soldier_Move_Run
 	else
-		self.info.current_move = self.Soldier_Move_Start_Run
+		self.info.currentmove = self.Soldier_Move_Start_Run
 	end
 
 end
@@ -199,7 +199,7 @@ function ENT:Dodge( attacker, eta )
 	end
 
 	if self:Skill() == SKILL_EASY then
-		self.info.current_move = self.Soldier_Move_Duck
+		self.info.currentmove = self.Soldier_Move_Duck
 		return
 	end
 
@@ -208,23 +208,23 @@ function ENT:Dodge( attacker, eta )
 
 	if self:Skill() == SKILL_MEDIUM then
 		if r > 0.33 then
-			self.info.current_move = self.Soldier_Move_Duck
+			self.info.currentmove = self.Soldier_Move_Duck
 		else
-			self.info.current_move = self.Soldier_Move_Attack3
+			self.info.currentmove = self.Soldier_Move_Attack3
 		end
 		return
 	end
 
 	if self:Skill() >= SKILL_HARD then
 		if r > 0.66 then
-			self.info.current_move = self.Soldier_Move_Duck
+			self.info.currentmove = self.Soldier_Move_Duck
 		else
-			self.info.current_move = self.Soldier_Move_Attack3
+			self.info.currentmove = self.Soldier_Move_Attack3
 		end
 		return
 	end
 
-	self.info.current_move = self.Soldier_Move_Attack3
+	self.info.currentmove = self.Soldier_Move_Attack3
 
 end
 
@@ -232,7 +232,7 @@ function ENT:Attack()
 
 	loop_safe()
 
-	self.info.current_move = self.Soldier_Move_Attack4
+	self.info.currentmove = self.Soldier_Move_Attack4
 
 end
 
@@ -246,7 +246,7 @@ function ENT:Sight()
 	
 	if self:Skill() > SKILL_EASY and ai_range(self, self.enemy) >= RANGE_MID then
 		if math.random() > 0.5 then
-			self.info.current_move = self.Soldier_Move_Attack6
+			self.info.currentmove = self.Soldier_Move_Attack6
 		end
 	end
 

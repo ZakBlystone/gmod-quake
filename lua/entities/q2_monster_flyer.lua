@@ -65,36 +65,36 @@ end
 
 function ENT:Stand()
 
-    self.info.current_move = self.Flyer_Move_Stand
+    self.info.currentmove = self.Flyer_Move_Stand
     --print("STANDING NOW")
 
 end
 
 function ENT:Walk()
 
-    self.info.current_move = self.Flyer_Move_Walk
+    self.info.currentmove = self.Flyer_Move_Walk
 
 end
 
 function ENT:Run()
 
     if self:HasFlagAI( AI_STAND_GROUND ) then
-        self.info.current_move = self.Flyer_Move_Stand
+        self.info.currentmove = self.Flyer_Move_Stand
     else
-        self.info.current_move = self.Flyer_Move_Run
+        self.info.currentmove = self.Flyer_Move_Run
     end
 
 end
 
 function ENT:Attack()
 
-    self.info.current_move = self.Flyer_Move_Attack2
+    self.info.currentmove = self.Flyer_Move_Attack2
 
 end
 
 function ENT:Melee()
 
-    self.info.current_move = self.Flyer_Move_Start_Melee
+    self.info.currentmove = self.Flyer_Move_Start_Melee
 
 end
 
@@ -109,13 +109,13 @@ function ENT:CheckMelee()
     if ai_range(self, self.enemy) == RANGE_MELEE then
 
         if math.random() <= 0.8 then
-            self.info.current_move = self.Flyer_Move_Loop_Melee
+            self.info.currentmove = self.Flyer_Move_Loop_Melee
         else
-            self.info.current_move = self.Flyer_Move_End_Melee
+            self.info.currentmove = self.Flyer_Move_End_Melee
         end
 
     else
-        self.info.current_move = self.Flyer_Move_End_Melee
+        self.info.currentmove = self.Flyer_Move_End_Melee
     end
 
 end
@@ -126,11 +126,11 @@ function ENT:CheckNextMove()
 
     local nextmove = self.flyer_next_move
     if nextmove == ACTION_attack1 then
-        self.info.current_move = self.Flyer_Move_Start_Melee
+        self.info.currentmove = self.Flyer_Move_Start_Melee
     elseif nextmove == ACTION_attack2 then
-        self.info.current_move = self.Flyer_Move_Attack2
+        self.info.currentmove = self.Flyer_Move_Attack2
     elseif nextmove == ACTION_run then
-        self.info.current_move = self.Flyer_Move_Run
+        self.info.currentmove = self.Flyer_Move_Run
     end
 
 end
@@ -192,7 +192,7 @@ end
 
 function ENT:LoopMelee()
 
-    self.info.current_move = self.Flyer_Move_Loop_Melee
+    self.info.currentmove = self.Flyer_Move_Loop_Melee
 
 end
 
@@ -209,13 +209,13 @@ function ENT:FlyerPain(other, dmg)
     local n = math.random(3)
     if n == 1 then 
         self:DoSound(self.Sound_Pain1, CHAN_VOICE)
-        self.info.current_move = self.Flyer_Move_Pain1
+        self.info.currentmove = self.Flyer_Move_Pain1
     elseif n == 2 then
         self:DoSound(self.Sound_Pain2, CHAN_VOICE)
-        self.info.current_move = self.Flyer_Move_Pain2
+        self.info.currentmove = self.Flyer_Move_Pain2
     else
         self:DoSound(self.Sound_Pain1, CHAN_VOICE)
-        self.info.current_move = self.Flyer_Move_Pain3
+        self.info.currentmove = self.Flyer_Move_Pain3
     end
 
 end
