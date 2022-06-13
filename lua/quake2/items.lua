@@ -275,7 +275,7 @@ local function MegaHealth_think( ent )
 		return
 	end
 
-	if bit.band(self.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
 		SetRespawn(ent, 20)
 	else
 		ent:Remove()
@@ -306,6 +306,7 @@ local function Pickup_Health( ent, other )
 		ent:SetFlag( FL_RESPAWN )
 		ent:SetFlagSV( SVF_NOCLIENT )
 		ent:SetSolid( SOLID_NONE )
+		ent:SetSolidFlags( FSOLID_NOT_SOLID )
 	else
 		if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
 			SetRespawn(ent, 30)
