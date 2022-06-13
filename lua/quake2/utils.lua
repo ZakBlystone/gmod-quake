@@ -52,8 +52,9 @@ if SERVER then
 
         if ent.message ~= nil and activator.client then
 
-            --TODO Centerprint
-            activator:ChatPrint(ent.message)
+            gi.centerprintf(activator, "%s", ent.message)
+            --TODO: play appropriate sounds
+            activator:EmitSound("quake2/misc/talk1.wav")
 
         end
 

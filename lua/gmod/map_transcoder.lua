@@ -118,6 +118,7 @@ local converters = {
     ["target_splash"] = "q2_target_splash",
     ["trigger_always"] = "q2_trigger_always",
     ["trigger_hurt"] = "q2_trigger_hurt",
+    ["trigger_key"] = "q2_trigger_key",
     ["trigger_multiple"] = "q2_trigger_multiple",
     ["trigger_once"] = "q2_trigger_once",
     ["trigger_relay"] = "q2_trigger_relay",

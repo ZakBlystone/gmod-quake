@@ -302,11 +302,14 @@ local function PF_Unicast(ent, reliable)
 
 end
 
-local function PF_CenterPrint(ent, fmt, ...)
+
+local function PF_centerprintf(ent, fmt, ...)
 
     local str = fmt:format(...)
 
-    PF_WriteByte()
+    PF_WriteByte(svc_centerprint)
+    PF_WriteString(str)
+    PF_Unicast(ent, true)
 
 end
 
@@ -315,6 +318,7 @@ if SERVER then
     gi = {
         multicast = SV_Multicast,
         unicast = PF_Unicast,
+        centerprintf = PF_centerprintf,
 
         imageindex = SV_ImageIndex,
 
