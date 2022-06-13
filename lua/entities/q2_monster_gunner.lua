@@ -258,7 +258,7 @@ end
 function ENT:Dead()
 
     self.movetype = MOVETYPE_TOSS
-    self.dead_monster = true
+    self:SetFlagSV(SVF_DEADMONSTER)
     self:FlyCheck()
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 

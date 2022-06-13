@@ -147,7 +147,7 @@ function ENT:Dead()
 
 	self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_STEP )
 	self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
-	self.dead_monster = true
+	self:SetFlagSV(SVF_DEADMONSTER)
 
 end
 

@@ -8,6 +8,9 @@ ENT.Base = "q2_base_model"
 ENT.Skin_Num = 0
 ENT.Animated = true
 
+-- FRAME_ regex: #define FRAME_(\w+) (\d+)
+
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -16,7 +19,6 @@ function ENT:Initialize()
 
         self:SetFlagSV(SVF_MONSTER)
 
-        self.dead_monster = false
         self.info = {
             currentmove = nil,
             ai_flags = 0,
@@ -311,7 +313,7 @@ function ENT:MoveFrame()
             if move.end_func then
                 move.end_func(self)
                 move = info.currentmove
-                if self.dead_monster then return end
+                if self:HasFlagSV(SVF_DEADMONSTER) then return end
             end
         end
 

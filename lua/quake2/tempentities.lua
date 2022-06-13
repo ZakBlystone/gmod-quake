@@ -32,6 +32,7 @@ local cl_mod_explode = MD2_Load("models/objects/explode/tris.md2")
 local cl_mod_explo4 = MD2_Load("models/objects/r_explode/tris.md2")
 local cl_mod_smoke = MD2_Load("models/objects/smoke/tris.md2")
 local cl_mod_flash = MD2_Load("models/objects/flash/tris.md2")
+local cl_mod_parasite_segment = MD2_Load("models/monsters/parasite/segment/tris.md2")
 
 function CL_SmokeAndFlash(pos)
 
@@ -55,6 +56,54 @@ function CL_SmokeAndFlash(pos)
     ex.start = level.servertime - 100
     ex.model = cl_mod_flash
 
+end
+
+local beam_startpos = Vector()
+local beam_endpos = Vector()
+local beam_offset = Vector()
+function CL_ParseBeam( model, withoffset )
+
+    local index = MSG_ReadShort()
+
+    MSG_ReadPos(beam_startpos)
+    MSG_ReadPos(beam_endpos)
+
+    if withoffset then
+        MSG_ReadPos(beam_offset)
+    else
+        beam_offset:Mul(0)
+    end
+
+    for k,v in ipairs( cl_beams ) do
+        if v.entity == index then
+            v.model = model
+            v.endtime = level.time + 200
+            v.start:Set( beam_startpos )
+            v.endpos:Set( beam_endpos )
+            v.offset:Set( beam_offset )
+            return
+        end
+    end
+
+    for k,v in ipairs( cl_beams ) do
+        if v.model == nil or v.endtime < level.time then
+            v.entity = index
+            v.model = model
+            v.endtime = level.time + 200
+            v.start:Set( beam_startpos )
+            v.endpos:Set( beam_endpos )
+            v.offset:Set( beam_offset )
+            return
+        end
+    end
+
+    print("beam list overflow")
+    return
+
+end
+
+function CL_ParseBeam2( model )
+    return CL_ParseBeam( model, true )
 end
 
 local pos = Vector()
@@ -191,6 +240,10 @@ function CL_ParseTEnt()
             sound.Play(cl_sfx_rockexp, pos, 75, 100, 1)
         end
 
+    elseif type == TE_PARASITE_ATTACK or type == TE_MEDIC_CABLE_ATTACK then
+
+        CL_ParseBeam(cl_mod_parasite_segment)
+
     else
 
         print("UNHANDLED EFFECT: " .. tostring(type))
@@ -199,6 +252,8 @@ function CL_ParseTEnt()
 
 end
 
+cl_beams = {}
+cl_playerbeams = {}
 cl_explosions = {}
 for i=1, 64 do
     cl_explosions[i] = {
@@ -220,6 +275,23 @@ for i=1, 64 do
         angles = Angle(0,0,0),
         index = i,
     }
+end
+
+local function make_beam()
+    return {
+        entity = nil,
+        dest_entity = nil,
+        model = nil,
+        endtime = 0,
+        offset = Vector(),
+        start = Vector(),
+        endpos = Vector(),
+    }
+end
+
+for i=1, 64 do
+    cl_beams[i] = make_beam()
+    cl_playerbeams[i] = make_beam()
 end
 
 local function CL_InitExplosion(e)
@@ -307,7 +379,6 @@ local function CL_RenderExplosions()
         if ex.type == ex_free then continue end
 
         if ex.light ~= 0 then
-            --TODO: Dlight
             local dlight = DynamicLight(ex.index + 1024)
             if dlight then
                 local time = ex.light / 100
@@ -348,5 +419,56 @@ local function CL_RenderExplosions()
 
 end
 
-hook.Add("PostDrawOpaqueRenderables", "q2_draw_explosions", function() end)
+local rbeam_org = Vector()
+local rbeam_vec = Vector()
+local rbeam_m_pos = Vector()
+local rbeam_incr = Vector()
+local function CL_RenderBeams()
+
+    local yaw, pitch = 0, 0
+    local model_length = 30
+
+    for k, b in ipairs( cl_beams ) do
+
+        if b.model == nil or b.endtime < level.time then
+            continue
+        end
+
+        --TODO: update start position for player
+
+        rbeam_org:Set( b.start )
+        rbeam_org:Add( b.offset )
+
+        rbeam_vec:Set( b.endpos )
+        rbeam_vec:Sub( rbeam_org )
+
+        local d = rbeam_vec:Length()
+        local steps = math.ceil( d / model_length )
+        local len = ( d - model_length ) / ( steps - 1 )
+
+        rbeam_vec:Normalize()
+        rbeam_incr:Set( rbeam_vec )
+        rbeam_incr:Mul( len )
+
+        while d > 0 do
+
+            b.model:Draw( 
+                rbeam_org, 
+                rbeam_vec:Angle(), 
+                0,
+                0,
+                0,
+                0
+            )
+
+            rbeam_org:Add( rbeam_incr )
+            d = d - model_length
+
+        end
+
+    end
+
+end
+
 hook.Add("PostDrawTranslucentRenderables", "q2_draw_explosions", CL_RenderExplosions)
+hook.Add("PostDrawTranslucentRenderables", "q2_draw_beams", CL_RenderBeams)
