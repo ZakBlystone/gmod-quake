@@ -22,7 +22,9 @@ net.Receive("q2_message", function(len)
 
     if cmd == svc_centerprint then
         local str = MSG_ReadString()
-        LocalPlayer():ChatPrint("C: '" .. str .. "'")
+        --LocalPlayer():ChatPrint("C: '" .. str .. "'")
+        SCR_CenterPrint( str )
+        return
     elseif cmd == svc_temp_entity then
         CL_ParseTEnt()
         return

@@ -56,7 +56,7 @@ end
 function ENT:BoltTouch(other, tr)
 
     if IsValid(self:GetOwner()) and self:GetOwner().client then
-        ai_player_noise( self:GetOwner(), self:GetPos(), PNOISE_IMPACT )
+        PlayerNoise( self:GetOwner(), self:GetPos(), PNOISE_IMPACT )
     end
 
     if IsValid(other) and (other.takedamage or true) and tr ~= nil then

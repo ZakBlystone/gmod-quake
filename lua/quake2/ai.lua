@@ -44,10 +44,6 @@ function ai_set_sight_client()
 
 end
 
-function ai_player_noise(ply, pos, noisetype)
-
-end
-
 function ai_move(self, dist)
 
     --print("AI MOVE")
@@ -609,7 +605,7 @@ function ai_check_attack(self)
 
         else
 
-            print("WHAT? " .. tostring(ai_visible(self, self.goalentity)))
+            --print("WHAT? " .. tostring(ai_visible(self, self.goalentity)))
 
         end
 

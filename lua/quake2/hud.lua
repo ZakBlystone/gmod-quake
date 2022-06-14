@@ -494,6 +494,9 @@ local state = {
     vidwidth = 640,
     vidheight = 480,
     scale = 1,
+    center_lines = 1,
+    center_string = "",
+    center_time = 0,
     draw_field = function(self, x, y, color, width, value, scale)
         if value == nil or width < 1 then return end
         if width > 5 then width = 5 end
@@ -558,6 +561,41 @@ local state = {
         if type(name) ~= "string" then return end
         quake2.PCX_AtlasDraw(x,y,"q2_pics","pics/" .. name, scale)
     end,
+    draw_center_string = function(self)
+        local y = 0
+        local scale = 1
+        local str = self.center_string
+        if self.center_lines <= 4 then
+            y = (self.vidheight * 0.35) / scale
+        else
+            y = 48 / scale
+        end
+        local ptr = 1
+        for m=0,100 do
+
+            local l = 0
+            for i=0, 40 do
+                if (ptr + i) > string.len(str) then l = i break end
+                if str[ptr + i] == '\n' then l = i break end
+            end
+
+            local x = ((self.vidwidth / scale) - (l * 8)) / 2
+
+            for j=0, l-1 do
+                draw_char(x * scale, y * scale, string.byte(str[ptr + j]), scale)
+                x = x + 8
+            end
+
+            y = y + 8
+            for i=ptr, string.len(str) do
+                if str[i] ~= '\n' then ptr = ptr + 1 else break end
+            end
+
+            if ptr >= string.len(str) then break end
+            ptr = ptr + 1
+
+        end
+    end,
     stats = playerstate_make().stats,
 }
 
@@ -570,6 +608,13 @@ local function update_stats()
         state.cached_layout_str = level.layout
         state.layout = ParseLayoutString( level.layout )
     end
+
+end
+
+function SCR_CenterPrint( str )
+
+    state.center_time = 2.5
+    state.center_string = str
 
 end
 
@@ -634,7 +679,13 @@ hook.Add("PreRender", "q2_hud_render", function()
             state:draw_hud_string_scaled(text, 10, 10, 0, 0, 1)
             debug_gckb_p = gc
 
+            if state.center_time > 0 then
+                state:draw_center_string()
+                state.center_time = state.center_time - FrameTime()
+            end
+
         end)
+        if not b then print(e) end
 
         --[[local x = math.fmod(level.time, 1000) / 5
 
