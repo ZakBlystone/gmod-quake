@@ -36,6 +36,7 @@ if SERVER then
         helpmessage2 = "",
         helpchanged = 0,
         level_name = game.GetMap(),
+        noise_table = {},
     }
 
     hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
@@ -84,6 +85,7 @@ if SERVER then
         level.killed_monsters = 0
         level.timers = {}
         level.helpchanged = 0
+        level.noise_table = {}
     end)
 
     local pending_lightstyle_transmit = false
@@ -337,6 +339,22 @@ if SERVER then
 
     end
 
+    local function level_alloc_noise( ply, type )
+
+        local noise = ents.Create("q2_base_entity")
+        noise.spawnflags = type
+        noise:SetName("player_noise")
+        noise:SetOwner( ply )
+        noise:Spawn()
+        noise:SetFlagSV(SVF_NOCLIENT)
+
+        print("Allocate Noise: " .. #level.noise_table)
+
+        level.noise_table[#level.noise_table+1] = noise
+        return noise
+
+    end
+
     function level_run_frame()
 
         local players = player.GetAll()
@@ -389,6 +407,13 @@ if SERVER then
             v.movetype = MOVETYPE_WALK
             v.deadflag = DEAD_NO
             v.mass = 200
+            if not IsValid(v.mynoise) then 
+                v.mynoise = level_alloc_noise(v, PLAYER_NOISE_SELF) 
+            end
+
+            if not IsValid(v.mynoise2) then 
+                v.mynoise2 = level_alloc_noise(v, PLAYER_NOISE_IMPACT) 
+            end
             --v.client.ps.stats[STAT_HEALTH_ICON] = gi.imageindex("i_health")
             --v.client.ps.stats[STAT_HEALTH] = v:Health()
             --v.client.ps.stats[STAT_PICKUP_ICON] = 0
@@ -441,8 +466,26 @@ if SERVER then
 
     end)
 
+    local function level_free_player( ply )
+
+        if IsValid(ply.mynoise) then 
+            print("Remove player noise " .. ply:Nick()) 
+            ply.mynoise:Remove() 
+        end
+
+        if IsValid(ply.mynoise2) then 
+            print("Remove player noise2 " .. ply:Nick()) 
+            ply.mynoise2:Remove() 
+        end
+
+        table.RemoveByValue(level.noise_table, ply.mynoise)
+        table.RemoveByValue(level.noise_table, ply.mynoise2)
+
+    end
+
     hook.Add("PlayerSpawn", "q2_level_init_player", level_init_player)
     hook.Add("PlayerInitialSpawn", "q2_level_init_player", level_init_player)
+    hook.Add("PlayerDisconnected", "q2_level_free_player", level_free_player)
 
     hook.Add("ShowHelp", "q2_showhelp", function(ply)
     

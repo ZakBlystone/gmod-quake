@@ -45,4 +45,6 @@ function SWEP:FireWeapon()
 
     self:ConsumeAmmo(2)
 
+    PlayerNoise(owner, start, PNOISE_WEAPON)
+
 end

@@ -69,15 +69,16 @@ function ai_stand(self, dist)
 
     --print("STAND: " .. self.info.pause_time)
 
-    if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
+    if self:HasFlagAI(AI_STAND_GROUND) then
         --print("WE ARE STANDING GROUND")
         if IsValid(self.enemy) then
             local v = self.enemy:GetPos() - self:GetPos()
             self.ideal_yaw = util.v_to_yaw(v)
 
             local angles = self:GetAngles()
-            if angles.yaw ~= self.ideal_yaw and bit.band(self.info.ai_flags, AI_TEMP_STAND_GROUND) ~= 0 then
-                self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( bit.bor( AI_STAND_GROUND, AI_TEMP_STAND_GROUND ) ))
+            if angles.yaw ~= self.ideal_yaw and self:HasFlagAI(AI_TEMP_STAND_GROUND) then
+                self:ClearFlagAI( AI_STAND_GROUND )
+                self:ClearFlagAI( AI_TEMP_STAND_GROUND )
             end
 
             move_change_yaw(self)
@@ -194,8 +195,9 @@ function ai_visible(self, other)
     local spot1 = self:GetPos()
     spot1.z = spot1.z + (self.viewheight or 24)
 
+    --TODO: doublecheck this
     local spot2 = other:GetPos()
-    spot2.z = spot2.z + (self.viewheight or 24)
+    spot2.z = spot2.z + (other.viewheight or self.viewheight or 24)
 
     local trace = gi.trace(spot1, nil, nil, spot2, self, MASK_OPAQUE)
     return trace.fraction == 1 or trace.ent == other
@@ -222,7 +224,7 @@ function ai_hunt_target(self)
 
     self.goalentity = self.enemy
 
-    if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
+    if self:HasFlagAI(AI_STAND_GROUND) then
         self.info.stand(self)
     else
         self.info.run(self)
@@ -235,7 +237,7 @@ function ai_hunt_target(self)
 
     self.ideal_yaw = util.v_to_yaw(vec)
 
-    if bit.band(self.info.ai_flags, AI_STAND_GROUND) == 0 then
+    if not self:HasFlagAI(AI_STAND_GROUND) then
         ai_attack_finished(self, 1)
     end
 
@@ -285,7 +287,7 @@ function ai_found_target(self)
     end
 
     self.combattarget = nil
-    self.info.ai_flags = bit.bor(self.info.ai_flags, AI_COMBAT_POINT)
+    self:SetFlagAI( AI_COMBAT_POINT )
 
     self.movetarget:SetName("")
     self.info.pause_time = 0
@@ -301,12 +303,14 @@ function ai_find_target(self)
     if no_target then return false end
     if not IsValid(self) then return false end
 
-    if bit.band(self.info.ai_flags, AI_GOOD_GUY) ~= 0 then return false end
-    if bit.band(self.info.ai_flags, AI_COMBAT_POINT) ~= 0 then return false end
+    if self:HasFlagAI(AI_GOOD_GUY) then return false end
+    if self:HasFlagAI(AI_COMBAT_POINT) then return false end
 
     local heard_it = false
     local spawnflags = self.spawnflags
     local client = nil
+
+    --print("Trying to find target: " .. tostring(self))
 
     if level.sight_entity_framenum >= (level.framenum-1) and
     bit.band(spawnflags, 1) == 0 then
@@ -335,6 +339,7 @@ function ai_find_target(self)
     elseif HasFlagSV(client, SVF_MONSTER) then
         if not IsValid(client.enemy) then return false end
         if HasFlag(client.enemy, FL_NOTARGET) then return false end
+        --print( tostring(self) .. " was alerted by another monster: " .. tostring(client) .. " and their enemy is " .. tostring(client.enemy))
     elseif heard_it then
         local owner = client:GetOwner()
         if HasFlag(owner, FL_NOTARGET) then return false end
@@ -362,23 +367,25 @@ function ai_find_target(self)
         self.enemy = client
 
         print("FOUND TARGET (SEEN): " .. tostring(client))
---[[
-		if (strcmp(self->enemy->classname, "player_noise") != 0)
-		{
-			self->monsterinfo.aiflags &= ~AI_SOUND_TARGET;
 
-			if (!self->enemy->client)
-			{
-				self->enemy = self->enemy->enemy;
+        if self.enemy:GetName() ~= "player_noise" then
 
-				if (!self->enemy->client)
-				{
-					self->enemy = NULL;
-					return false;
-				}
-			}
-		}
-]]
+            self:ClearFlagAI( AI_SOUND_TARGET )
+
+            if not self.enemy.client then
+
+                self.enemy = self.enemy.enemy
+                if not self.enemy or not self.enemy.client then
+
+                    self.enemy = nil
+                    return false
+
+                end
+
+            end
+
+        end
+
     else
 
         -- TODO: we don't have PAS at the moment, so just use distance
@@ -386,15 +393,15 @@ function ai_find_target(self)
             if not ai_visible(self, client) then return false end
         end
 
-        local delta = self:GetPos():Distance(client:GetPos())
-        if delta > 1000 then return false end
+        local delta = self:GetPos() - client:GetPos()
+        if delta:Length() > 1000 then return false end
 
         -- TODO: we don't have access to area info either :(
         
         self.ideal_yaw = util.v_to_yaw( delta )
         move_change_yaw(self)
 
-        self.info.ai_flags = bit.bor(self.info.ai_flags, AI_SOUND_TARGET)
+        self:SetFlagAI( AI_SOUND_TARGET )
         self.enemy = client
 
         print("FOUND TARGET (HEARD): " .. tostring(client))
@@ -403,7 +410,7 @@ function ai_find_target(self)
 
     ai_found_target(self)
 
-    if bit.band(self.info.ai_flags, AI_SOUND_TARGET) == 0 and self.info.sight ~= nil then
+    if not self:HasFlagAI(AI_SOUND_TARGET) and self.info.sight ~= nil then
         self.info.sight(self, self.enemy)
     end
 
@@ -466,7 +473,7 @@ function monster_check_attack(self)
     if enemy_range == RANGE_FAR then return false end
 
     local chance = 0
-    if bit.band(self.info.ai_flags, AI_STAND_GROUND) ~= 0 then
+    if self:HasFlagAI(AI_STAND_GROUND) then
         chance = 0.4
     elseif enemy_range == RANGE_NEAR then
         chance = 0.1
@@ -561,17 +568,24 @@ function ai_check_attack(self)
 
     loop_safe()
 
+    print("CHECKING ATTACK...")
+
     if not IsValid(self) then enemy_vis = false return false end
 
-    if IsValid(self.goalentity) and false then
+    if IsValid(self.goalentity) then
 
-        --print("CHECK ATTACK, HAS GOAL!")
+        print("CHECK ATTACK, HAS GOAL: " .. tostring(self.goalentity))
+        print("AI_SOUND_TARGET: " .. tostring(self:HasFlagAI(AI_SOUND_TARGET)))
 
-        if bit.band(self.info.ai_flags, AI_COMBAT_POINT) ~= 0 then 
+        if self:HasFlagAI(AI_COMBAT_POINT) then 
             return false 
         end
 
-        if bit.band(self.info.ai_flags, AI_SOUND_TARGET) ~= 0 and not ai_visible(self, self.goalentity) then
+                                                --not sure about this check
+        if self:HasFlagAI(AI_SOUND_TARGET) then --and not ai_visible(self, self.goalentity) then
+
+            --print("GOAL IS A NON-VISIBLE SOUND TARGET")
+
             if IsValid(self.enemy) and level.time - self.enemy.last_sound_time > 5.0 then
                 if self.goalentity == self.enemy then
                     if self.movetarget then
@@ -580,16 +594,23 @@ function ai_check_attack(self)
                         self.goalentity = nil
                     end
                 end
+
+                --print("CLEAR SOUND TARGET")
+                self:ClearFlagAI(AI_SOUND_TARGET)
+
+                if self:HasFlagAI(AI_TEMP_STAND_GROUND) ~= 0 then
+                    self:ClearFlagAI(AI_TEMP_STAND_GROUND)
+                    self:ClearFlagAI(AI_STAND_GROUND)
+                end
+            else
+                self.show_hostile = level.time + 1
+                return false
             end
 
-            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_SOUND_TARGET))
-
-            if bit.band(self.info.ai_flags, AI_TEMP_STAND_GROUND) ~= 0 then
-                self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(bit.bor(AI_TEMP_STAND_GROUND, AI_STAND_GROUND)))
-            end
         else
-            self.show_hostile = level.time + 1
-            return false
+
+            print("WHAT? " .. tostring(ai_visible(self, self.goalentity)))
+
         end
 
     end
@@ -600,13 +621,13 @@ function ai_check_attack(self)
 
     if not IsValid(self.enemy) then
         dead = true
-    elseif bit.band(self.info.ai_flags, AI_MEDIC) ~= 0 then
+    elseif self:HasFlagAI(AI_MEDIC) then
         if self.enemy:Health() > 0 then
             dead = true
-            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_MEDIC))
+            self:ClearFlagAI(AI_MEDIC)
         end
     else
-        if bit.band(self.info.ai_flags, AI_BRUTAL) ~= 0 then
+        if self:HasFlagAI(AI_BRUTAL) then
             if self.enemy:Health() <= -80 then
                 dead = true
             end
@@ -679,23 +700,31 @@ function ai_run(self, dist)
 
     if not IsValid(self) then return end
 
-    if bit.band(self.info.ai_flags, AI_COMBAT_POINT) ~= 0 then
+    if self:HasFlagAI(AI_COMBAT_POINT) then
         print("COMBAT POINT!")
         move_to_goal(self, dist)
         return
     end
 
-    if bit.band(self.info.ai_flags, AI_SOUND_TARGET) ~= 0 then
-        print("SOUND TARGET!")
+    if self:HasFlagAI(AI_SOUND_TARGET) then
+        print("SOUND TARGET!!!")
         if IsValid(self.enemy) then
 
             local d = self.enemy:GetPos() - self:GetPos()
             if d:Length() < 64 then
-                self.info.ai_flags = bit.bor(self.info.ai_flags, AI_STAND_GROUND, AI_TEMP_STAND_GROUND)
+                self:SetFlagAI( AI_STAND_GROUND )
+                self:SetFlagAI( AI_TEMP_STAND_GROUND )
                 self.info.stand(self)
+                print("stand codepath")
                 return
             end
 
+        end
+
+        if IsValid(self.enemy) then
+            print("I'm moving to: " .. tostring(self.enemy) .. " " .. tostring(self.enemy:GetPos()))
+        else
+            print("The sound is gone, I cannot find it")
         end
 
         move_to_goal(self, dist)
@@ -715,7 +744,7 @@ function ai_run(self, dist)
 
     if enemy_vis then
         move_to_goal(self, dist)
-        self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_LOST_SIGHT))
+        self:ClearFlagAI(AI_LOST_SIGHT)
         self.info.last_sighting = self.enemy:GetPos()
         return
     end
@@ -732,23 +761,25 @@ function ai_run(self, dist)
 
     local new = false
     local marker = nil
-    if bit.band(self.info.ai_flags, AI_LOST_SIGHT) == 0 then
-        self.info.ai_flags = bit.bor(self.info.ai_flags, AI_LOST_SIGHT, AI_PURSUIT_LAST_SEEN)
-        self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( bit.bor(AI_PURSUE_NEXT, AI_PURSUE_TEMP) ))
+    if not self:HasFlagAI(AI_LOST_SIGHT) then
+        self:SetFlagAI( AI_LOST_SIGHT )
+        self:SetFlagAI( AI_PURSUIT_LAST_SEEN )
+        self:ClearFlagAI( AI_PURSUE_NEXT )
+        self:ClearFlagAI( AI_PURSUE_TEMP )
         new = true
     end
 
-    if bit.band(self.info.ai_flags, AI_PURSUE_NEXT) ~= 0 then
-        self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( AI_PURSUE_NEXT ))
+    if self:HasFlagAI(AI_PURSUE_NEXT) then
+        self:ClearFlagAI(AI_PURSUE_NEXT)
         self.info.search_time = level.time + 5
 
-        if bit.band(self.info.ai_flags, AI_PURSUE_TEMP) ~= 0 then
-            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( AI_PURSUE_TEMP ))
+        if self:HasFlagAI(AI_PURSUE_TEMP) then
+            self:ClearFlagAI(AI_PURSUE_TEMP)
             marker = nil
             self.info.last_sighting = self.info.saved_goal
             new = true
-        elseif bit.band(self.info.ai_flags, AI_PURSUIT_LAST_SEEN) ~= 0 then
-            self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot( AI_PURSUIT_LAST_SEEN ))
+        elseif self:HasFlagAI(AI_PURSUIT_LAST_SEEN) then
+            self:ClearFlagAI(AI_PURSUIT_LAST_SEEN)
             --TODO: player trails
             --marker = ptrail_pickfirst(self)
         else
@@ -768,7 +799,7 @@ function ai_run(self, dist)
     local v = self:GetPos() - self.info.last_sighting
     local d1 = v:Length()
     if d1 <= dist then
-        self.info.ai_flags = bit.bor(self.info.ai_flags, AI_PURSUE_NEXT)
+        self:SetFlagAI( AI_PURSUE_NEXT )
         dist = d1
     end
 

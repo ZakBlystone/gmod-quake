@@ -38,6 +38,8 @@ function SWEP:FireWeapon()
     local offset = Vector(8, 8, self:GetViewHeight() - 8)
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
+    PlayerNoise(owner, start, PNOISE_WEAPON)
+
     self:ConsumeAmmo(1)
     self:FireRocket( start, fwd, damage, 650, damage_radius, radius_damage )
     self:SetFrame( self:GetFrame() + 1 )

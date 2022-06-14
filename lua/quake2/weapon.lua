@@ -1,5 +1,51 @@
 module("quake2", package.seeall)
 
+PLAYER_NOISE_SELF = 0
+PLAYER_NOISE_IMPACT = 1
+
+function PlayerNoise(who, where, type)
+
+	if not IsValid(who) or not who.client then return end
+	local session = session_get()
+
+	if type == PNOISE_WEAPON then
+
+		if who.client.silencer_shots ~= 0 then
+			who.client.silencer_shots = who.client.silencer_shots - 1
+			return
+		end
+
+	end
+
+	if session.deathmatch ~= 0 then return end
+	if HasFlag(who, FL_NOTARGET) then return end
+
+	local noise = nil
+	if type == PNOISE_SELF or type == PNOISE_WEAPON then
+
+		if level.framenum <= (level.sound_entity_framenum + 3) then return end
+		if not IsValid(who.mynoise) then return end
+
+		noise = who.mynoise
+		level.sound_entity = noise
+		level.sound_entity_framenum = level.framenum
+
+	else
+
+		if level.framenum <= (level.sound2_entity_framenum + 3) then return end
+		if not IsValid(who.mynoise2) then return end
+
+		noise = who.mynoise2
+		level.sound2_entity = noise
+		level.sound2_entity_framenum = level.framenum
+
+	end
+
+	noise:SetPos( where )
+	noise.last_sound_time = level.time
+
+end
+
 function weapon_fire_shotgun(self, start, aimdir, damage, kick, hspread, vspread, count, mod)
 
 	for i=1, count do

@@ -43,4 +43,6 @@ function SWEP:FireWeapon()
 
     self:SetFrame(self:GetFrame() + 1)
 
+    PlayerNoise(owner, start, PNOISE_WEAPON)
+
 end
