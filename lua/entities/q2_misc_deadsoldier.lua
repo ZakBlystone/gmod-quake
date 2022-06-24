@@ -2,14 +2,15 @@ module("quake2", package.seeall)
 
 AddCSLuaFile()
 
-DEFINE_BASECLASS( "q2_base_model" )
+DEFINE_BASECLASS( "q2_base_monster" )
 
-ENT.Base = "q2_base_model"
+ENT.Base = "q2_base_monster"
 ENT.PrintName = "Dead Soldier"
 ENT.Model = "models/deadbods/dude/tris.md2"
 ENT.StartHealth = 0
 ENT.GibHealth = -80
 ENT.ShouldGib = true
+ENT.Animated = false
 
 function ENT:Initialize()
 
@@ -28,6 +29,11 @@ function ENT:Initialize()
         elseif bit.band(flags, 32) ~= 0 then frame = 5
         end
 
+        self.movetype = MOVETYPE_NONE
+        self.deadflag = DEAD_DEAD
+        self:SetFlagSV( SVF_MONSTER )
+        self:SetFlagSV( SVF_DEADMONSTER )
+        self:SetFlagAI( AI_GOOD_GUY )
         self.takedamage = DAMAGE_YES
 
         print("MY FLAGS: " .. flags)
@@ -37,6 +43,7 @@ function ENT:Initialize()
 
 end
 
+function ENT:CurrentSkin() return 0 end
 function ENT:CurrentFrame() return self:GetFrame() end
 
 function ENT:Gib(damage)

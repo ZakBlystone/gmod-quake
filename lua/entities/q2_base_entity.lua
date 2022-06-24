@@ -415,7 +415,7 @@ function ENT:OnTakeDamage(dmg)
 
     BaseClass.OnTakeDamage(self, dmg)
 
-    if self.takedamage == DAMAGE_NO then print("DAMAGE BLOCKED") return end
+    if self.takedamage == DAMAGE_NO then print("DAMAGE BLOCKED: " .. tostring(self:GetClass())) return end
 
     self:DamageEffects( dmg )
 

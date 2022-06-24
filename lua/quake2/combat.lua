@@ -10,12 +10,13 @@ local function CanDamage(target, inflictor)
 end
 
 function SpawnDamage(type, origin, normal)
-    local effectdata = EffectData()
-    effectdata:SetOrigin( origin )
-    effectdata:SetFlags( 60 )
-    effectdata:SetColor( 6 )
-    effectdata:SetNormal( normal )
-    util.Effect( "q2_splash", effectdata )
+
+    gi.WriteByte(svc_temp_entity)
+    gi.WriteByte(type)
+    gi.WritePosition(origin)
+    gi.WriteDir(normal)
+    gi.multicast(origin, MULTICAST_PVS)
+
 end
 
 function CheckPowerArmor(ent, point, normal, damage, dflags)
@@ -149,7 +150,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
     client = target.client
 
-    if bit.band(dflags, DAMAGE_BULLET) then
+    if bit.band(dflags, DAMAGE_BULLET) ~= 0 then
         te_sparks = TE_BULLET_SPARKS
     else
         te_sparks = TE_SPARKS

@@ -9,6 +9,7 @@ ENT.PrintName = "Explode Box"
 ENT.Model = "models/objects/barrels/tris.md2"
 ENT.StartHealth = 0
 ENT.GibHealth = -80
+ENT.ShouldGib = false
 
 function ENT:Initialize()
 
@@ -25,6 +26,7 @@ function ENT:Initialize()
         self:SetHealth( self.health or 10 )
 
         self:SetFlagAI( AI_NOSTEP )
+        self:ClearFlagSV( SVF_MONSTER )
         self.takedamage = DAMAGE_YES
         self.touch = self.BarrelTouch
         self.think = self.QDropToFloor

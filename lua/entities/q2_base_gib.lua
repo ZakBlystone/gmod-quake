@@ -116,11 +116,11 @@ function ENT:Initialize()
         self.movetype = MOVETYPE_TOSS
         self:SetFlagFX( EF_GIB )
         self:SetFlag( FL_NO_KNOCKBACK )
-        self.takedamage = DAMAGE_YES
+        self.takedamage = DAMAGE_NO
         self.die = self.GibDie
         self.clipmask = MASK_SOLID_BRUSHONLY
 
-        self:SetSolid(SOLID_BBOX)
+        self:SetSolid(SOLID_NONE)
         self:SetMoveType(MOVETYPE_NONE)
         self:SetCollisionBounds(Vector(-4,-4,-4), Vector(4,4,4))
         self:SetCollisionGroup(COLLISION_GROUP_WEAPON)

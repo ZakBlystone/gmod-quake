@@ -185,6 +185,7 @@ function SWEP:FireRocket(start, dir, damage, speed, damage_radius, radius_damage
 	ent.velocity = speed * dir
 	ent.radius_dmg = radius_damage
 	ent.dmg_radius = damage_radius
+	ent.dmg = damage
     ent:SetPos(start)
     ent:Spawn()
 
