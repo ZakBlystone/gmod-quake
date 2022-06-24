@@ -11,6 +11,9 @@ ENT.Animated = false
 ENT.Sound_Gib = Sound("quake2/misc/udeath.wav")
 ENT.AutomaticFrameAdvance = true
 ENT.Interpolated = true
+ENT.ShouldGib = false
+ENT.StartHealth = 10
+ENT.GibHealth = -10
 
 function ENT:UpdateTransmitState()
 
@@ -171,8 +174,9 @@ function ENT:QThink()
 
     if self.think then self.think( self ) end
 
+    -- allow player to walk through dead things
     if self.deadflag == DEAD_DEAD then
-        self:SetSolid(SOLID_NONE)
+        self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
     end
 
 end
@@ -431,6 +435,11 @@ function ENT:OnTakeDamage(dmg)
         print("->ALREADY DEAD: " .. tostring(self) .. " : " .. prev_health .. " -> " .. tostring(self:Health()) )
     end
 
+    if self.ShouldGib and self:Health() <= self.GibHealth then
+        self:Gib(dmg:GetDamage())
+        self:Remove()
+    end
+
 end
 
 function ENT:DrawDebugMarker( text, col )
@@ -446,5 +455,21 @@ function ENT:DrawDebugMarker( text, col )
         tostring(text), "DermaDefault", 0, 0, col, TEXT_ALIGN_CENTER)
 
     cam.End3D2D()
+
+end
+
+function ENT:Gib(damage)
+
+    self:DoSound(self.Sound_Gib, CHAN_BODY)
+
+    for i=1,2 do
+        ThrowGib(self, "models/objects/gibs/bone/tris.md2", damage, GIB_ORGANIC)
+    end
+
+    for i=1,2 do
+        ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_ORGANIC)
+    end
+
+    ThrowGib(self, "models/objects/gibs/head2/tris.md2", damage, GIB_ORGANIC)
 
 end

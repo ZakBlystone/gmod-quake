@@ -13,8 +13,6 @@ ENT.Spawnable = false
 ENT.AdminOnly = false
 ENT.RenderGroup = RENDERGROUP_OPAQUE
 ENT.Model = "models/deadbods/dude/tris.md2"
-ENT.StartHealth = 10
-ENT.GibHealth = -10
 
 function ENT:CheckGround()
 

@@ -9,6 +9,7 @@ ENT.PrintName = "Dead Soldier"
 ENT.Model = "models/deadbods/dude/tris.md2"
 ENT.StartHealth = 0
 ENT.GibHealth = -80
+ENT.ShouldGib = true
 
 function ENT:Initialize()
 
@@ -27,6 +28,8 @@ function ENT:Initialize()
         elseif bit.band(flags, 32) ~= 0 then frame = 5
         end
 
+        self.takedamage = DAMAGE_YES
+
         print("MY FLAGS: " .. flags)
 
         self:SetFrame(frame)
@@ -35,3 +38,15 @@ function ENT:Initialize()
 end
 
 function ENT:CurrentFrame() return self:GetFrame() end
+
+function ENT:Gib(damage)
+
+    self:DoSound(self.Sound_Gib, CHAN_BODY)
+
+    for i=1,4 do
+        ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_ORGANIC)
+    end
+
+    ThrowGib(self, "models/objects/gibs/head2/tris.md2", damage, GIB_ORGANIC)
+
+end

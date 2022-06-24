@@ -145,7 +145,7 @@ end
 
 function ENT:Dead()
 
-	self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_STEP )
+	self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_TOSS )
 	self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 	self:SetFlagSV(SVF_DEADMONSTER)
 
@@ -361,6 +361,19 @@ function ENT:DuckUp()
     self:ClearFlagAI( AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
+
+end
+
+function ENT:Gib(damage)
+
+    self:DoSound(self.Sound_Gib, CHAN_BODY)
+
+    for i=1,3 do
+        ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_ORGANIC)
+    end
+
+	ThrowGib(self, "models/objects/gibs/chest/tris.md2", damage, GIB_ORGANIC)
+    ThrowGib(self, "models/objects/gibs/head2/tris.md2", damage, GIB_ORGANIC)
 
 end
 

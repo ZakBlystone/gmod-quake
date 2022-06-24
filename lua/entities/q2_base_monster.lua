@@ -7,6 +7,7 @@ DEFINE_BASECLASS( "q2_base_model" )
 ENT.Base = "q2_base_model"
 ENT.Skin_Num = 0
 ENT.Animated = true
+ENT.ShouldGib = true
 
 -- FRAME_ regex: #define FRAME_(\w+) (\d+)
 
