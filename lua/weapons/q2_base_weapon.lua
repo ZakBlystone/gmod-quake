@@ -66,6 +66,18 @@ function SWEP:Initialize()
 
 end
 
+function SWEP:Equip( newowner )
+
+	if SERVER then
+		if IsValid(newowner) then
+			if newowner.client.pers.inventory[self.AmmoIndex] == 0 then
+				newowner.client.pers.inventory[self.AmmoIndex] = 10
+			end
+		end
+	end
+
+end
+
 function SWEP:Deploy()
 
 	if SERVER then

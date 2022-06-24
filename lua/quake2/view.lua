@@ -145,6 +145,8 @@ end
 
 function G_SetClientSound( ent )
 
+    if session_get().disable_computer then return end
+
 	local client = ent.client
 	if client.pers.game_helpchanged ~= level.helpchanged then
 		client.pers.game_helpchanged = level.helpchanged

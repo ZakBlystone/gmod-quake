@@ -34,6 +34,7 @@ function ENT:Initialize()
         self.viewheight = 16
         self.die = self.ParasiteDie
         self.pain = self.ParasitePain
+        self.mass = 250
 
         self.info.stand = self.Stand
         self.info.walk = self.StartWalk

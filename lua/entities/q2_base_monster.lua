@@ -263,7 +263,9 @@ function ENT:FireHit( aim, damage, kick )
         self.enemy.groundentity = nil
     end
 
-    local d = DamageInfo()
+    T_Damage( tr.ent, self, self, dir, point, vec3_origin, damage, kick / 2, DAMAGE_NO_KNOCKBACK, MOD_HIT )
+
+    --[[local d = DamageInfo()
     d:SetDamage( damage )
     d:SetDamageType( DMG_SLASH )
     d:SetAttacker( self )
@@ -273,7 +275,7 @@ function ENT:FireHit( aim, damage, kick )
     --self.enemy:TakeDamageInfo(d)
     self.enemy:DispatchTraceAttack(d, tr.original)
 
-    util.Decal("Blood", point, point + kvec * 20, self)
+    util.Decal("Blood", point, point + kvec * 20, self)]]
 
     --debugoverlay.Line(point, point + kvec * 300, 10, Color(180,255,0))
     --debugoverlay.Box(point, Vector(-2,-2,-2), Vector(2,2,2), 10, Color(100,0,0))
