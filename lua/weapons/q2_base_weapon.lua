@@ -62,6 +62,16 @@ function SWEP:Initialize()
 	else
 		self.weaponstate = WEAPON_ACTIVATING
 		self.nextthink = level.frametime
+
+		level_entity_added(self)
+	end
+
+end
+
+function SWEP:OnRemove()
+
+	if SERVER then
+		level_entity_removed(self)
 	end
 
 end

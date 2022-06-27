@@ -332,6 +332,16 @@ function ENT:Initialize()
                 if session.skill >= SKILL_HARD then self:Remove() end
             end
         end
+
+        level_entity_added(self)
+    end
+
+end
+
+function ENT:OnRemove()
+
+    if SERVER then
+        level_entity_removed(self)
     end
 
 end

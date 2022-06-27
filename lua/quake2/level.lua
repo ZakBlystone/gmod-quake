@@ -37,6 +37,7 @@ if SERVER then
         helpchanged = 0,
         level_name = game.GetMap(),
         noise_table = {},
+        entities = {},
     }
 
     hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
@@ -157,6 +158,18 @@ if SERVER then
         ent:QThink()
         ent:QPostThink()
         return false
+    end
+
+    function level_entity_added(ent)
+
+        level.entities[#level.entities+1] = ent
+
+    end
+
+    function level_entity_removed(ent)
+
+        table.RemoveByValue(level.entities, ent)
+
     end
 
     local function level_run_entity(ent)
@@ -357,11 +370,14 @@ if SERVER then
 
     function level_run_frame()
 
+        level.frame_gc = collectgarbage("count")
+
         local players = player.GetAll()
 
         if level.pause then 
             net.Start("q2_level_sync")
             net.WriteUInt( collectgarbage("count") * 1024, 32 )
+            net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
             net.WriteUInt( level.framenum, 32 )
             net.Broadcast()
             return 
@@ -424,13 +440,14 @@ if SERVER then
 
         ai_set_sight_client()
 
-        for _,v in ipairs(ents.GetAll()) do
+        local entities = level.entities
+        for _,v in ipairs(entities) do
             if not v.IsQuake2 then continue end
 
             level_run_entity(v)
         end
 
-        for _,v in ipairs(player.GetAll()) do
+        for _,v in ipairs(players) do
             if v.velocity ~= v.__old_velocity then
                 v:SetVelocity(v.velocity)
                 print("Player Pushed: ", tostring(v.velocity))
@@ -441,6 +458,7 @@ if SERVER then
 
         net.Start("q2_level_sync")
         net.WriteUInt( collectgarbage("count") * 1024, 32 )
+        net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
         net.WriteUInt( level.framenum, 32 )
         net.Broadcast()
 
@@ -538,6 +556,7 @@ else
         level.sync_time = RealTime()
         level.gckb_p = level.gckb
         level.gckb = net.ReadUInt(32)
+        level.gckbf = net.ReadInt(32)
         level.frame = level.frame + 1
         level.serverframe = net.ReadUInt(32)
         level.servertime = level.serverframe * 100
