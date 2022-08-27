@@ -5,7 +5,7 @@ meta.__index = meta
 
 local function qhash(p)
     local x,y,z = p:Unpack()
-    return string.format("%0.2f_%0.2f_%0.2f", x,y,z)
+    return string.format("%0.6f_%0.6f_%0.6f", x,y,z)
 end
 
 function meta:Init(compare)

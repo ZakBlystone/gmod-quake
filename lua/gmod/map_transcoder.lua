@@ -1177,105 +1177,6 @@ end
 
     -- PHYSICS
 
-    local function qhash(p)
-        local x,y,z = p:Unpack()
-        return string.format("%0.2f_%0.2f_%0.2f", x,y,z)
-    end
-
-    local function QuickLedge(shape)
-        local points, cplanes = vphys.ConvexFromPlanes( shape, 0.1, QUAKE2_SCALE )
-
-        local x,y = pcall( function()
-            local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
-            local template = ivp.PlanesToTemplate( points, ps_planes )
-            local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
-            return surface_builder:GetCompactLedge()
-        end )
-        if x then return y end
-        --MsgC(Color(255,100,100), tostring(y) .. "\n")
-        MsgC(Color(80,100,255), "Trying quickhull\n")
-
-        cplanes = {}
-        local qh = quickHull.new(points)
-        qh:build()
-        local tris = qh:collectFaces( false )
-        local verts = qh.vertices
-        local newpoints = {}
-        local point_hash = {}
-        local planelist = vphys.PlaneConvexList()
-
-        local function addToPoints(v)
-            local h = qhash(v)
-            if point_hash[h] then return end
-            point_hash[h] = true
-            newpoints[#newpoints+1] = v
-        end
-
-        for i=1, #tris do
-            local v0,v1,v2 = verts[ tris[i][1] ].point, verts[ tris[i][2] ].point, verts[ tris[i][3] ].point
-
-            addToPoints(v0)
-            addToPoints(v1)
-            addToPoints(v2)
-
-            local normal = (v2 - v0):Cross(v1 - v0)
-            normal:Normalize()
-
-            local p = vphys.Plane(normal * -1, normal:Dot(v0))
-            planelist:Add(p)
-        end
-
-        cplanes = planelist.planes
-
-        points = newpoints
-        print(#points .. " points")
-        print(#cplanes .. " planes")
-
-        local x,y = pcall( function()
-            local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
-            local template = ivp.PlanesToTemplate( points, ps_planes )
-            local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
-            return surface_builder:GetCompactLedge()
-        end)
-        if x then 
-            for _, p in ipairs(points) do
-                --debugoverlay.Box(vphys.Pos2HL(p), Vector(-1,-1,-1), Vector(1,1,1), 30, Color(255,213,25), true)
-            end
-
-            for i=1, #tris do
-                local v0,v1,v2 = verts[ tris[i][1] ].point, verts[ tris[i][2] ].point, verts[ tris[i][3] ].point
-                v0 = vphys.Pos2HL(v0)
-                v1 = vphys.Pos2HL(v1)
-                v2 = vphys.Pos2HL(v2)
-    
-                --[[debugoverlay.Line(v0, v1, 30, Color(217,255,0), true )
-                debugoverlay.Line(v1, v2, 30, Color(217,255,0), true )
-                debugoverlay.Line(v2, v0, 30, Color(217,255,0), true )]]
-            end
-            
-            return y 
-        end
-        MsgC(Color(255,100,100), tostring(y) .. "\n")
-
-        for _, p in ipairs(points) do
-            --debugoverlay.Box(vphys.Pos2HL(p), Vector(-1,-1,-1), Vector(1,1,1), 30, Color(25,255,186), true)
-        end
-
-        for i=1, #tris do
-            local v0,v1,v2 = verts[ tris[i][1] ].point, verts[ tris[i][2] ].point, verts[ tris[i][3] ].point
-            v0 = vphys.Pos2HL(v0)
-            v1 = vphys.Pos2HL(v1)
-            v2 = vphys.Pos2HL(v2)
-
-            --[[debugoverlay.Line(v0, v1, 30, Color(255,0,0,255), true )
-            debugoverlay.Line(v1, v2, 30, Color(255,0,0,255), true )
-            debugoverlay.Line(v2, v0, 30, Color(255,0,0,255), true )]]
-        end
-
-        --debugoverlay.Line(Vector(0,0,0), Vector(0,0,500), 30, Color(255,100,255))
-
-    end
-
     local function GrabBrushes(model)
 
         local leafs = {}
@@ -1334,7 +1235,7 @@ end
                 end
             end
 
-            local ledge = QuickLedge(planes)
+            local ledge = vphys.CompactLedgeFromConvexPlanes(planes, QUAKE2_SCALE)
             if ledge == nil then continue end
 
             ledge:SetMaterialIndex(1)

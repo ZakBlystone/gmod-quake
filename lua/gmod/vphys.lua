@@ -176,7 +176,81 @@ function ConvertConvexToCollide( convex_list )
 
 end
 
+local function qhash(p)
+    local x,y,z = p:Unpack()
+    return string.format("%0.6f_%0.6f_%0.6f", x,y,z)
+end
 
+local function addToPoints(v, point_hash, newpoints)
+    local h = qhash(v)
+    if point_hash[h] then return end
+    point_hash[h] = true
+    newpoints[#newpoints+1] = v
+end
+
+function CompactLedgeFromConvexPlanes( planes, scale )
+
+    -- Try converting the planes directly
+    local points, cplanes = vphys.ConvexFromPlanes( planes, 0.1, scale )
+
+    local x,y = pcall( function()
+        local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
+        local template = ivp.PlanesToTemplate( points, ps_planes )
+        local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
+        return surface_builder:GetCompactLedge()
+    end )
+    if x then return y end
+    
+    -- Sometimes we get degenerate geometry, so try convex hull as a backup
+    MsgC(Color(80,100,255), "Trying quickhull\n")
+
+    local qh = quickHull.new(points) qh:build()
+    local tris = qh:collectFaces( false )
+    local verts = qh.vertices
+    local newpoints = {}
+    local point_hash = {}
+
+    local ps_planes = {}
+    for i=1, #qh.faces do
+
+        local ppoints = {}
+        local face = qh.faces[i]
+        local indices = face:collectIndices()
+        for j=#indices, 1, -1 do
+            local p = verts[ indices[j] ].point
+            addToPoints( p, point_hash, newpoints )
+            ppoints[#ppoints+1] = p
+        end
+        ps_planes[#ps_planes+1] = ivp.PS_Plane( face.normal * -1, ppoints )
+
+    end
+
+    local x,y = pcall( function()
+        local template = ivp.PlanesToTemplate( newpoints, ps_planes )
+        local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
+        return surface_builder:GetCompactLedge()
+    end)
+    if x then return y end
+    MsgC(Color(255,100,100), "QUICKHULL FAILED: " .. tostring(y) .. "\n")
+
+    local c = ColorRand()
+
+    for _, plane in ipairs(ps_planes) do
+        local c = ColorRand()
+        local n = #plane.points
+        for i=0, n do
+
+            local normal = vphys.Dir2HL( plane.normal )
+            local v0 = plane.points[(i%n)+1]
+            local v1 = plane.points[((i+1)%n)+1]
+            debugoverlay.Line(
+                vphys.Pos2HL(v0) - normal * 10, 
+                vphys.Pos2HL(v1) - normal * 10, 30, c, true )
+
+        end
+    end
+
+end
 
 if CLIENT then
 
