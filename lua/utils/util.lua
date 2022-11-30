@@ -425,3 +425,26 @@ if SERVER then
         print(v[order[1]], v[order[2]], v[order[3]] )
     end
 end
+
+local rshift = bit.rshift
+local frexp, ldexp, floor, abs = math.frexp, math.ldexp, math.floor, math.abs
+local strchar = string.char
+local __vmeta = FindMetaTable("Vector")
+local __vunpack = __vmeta.Unpack
+local __vpack = __vmeta.SetUnpacked
+function hash_vec(v)
+
+    local x,y,z = __vunpack(v)
+    local frx,expx = frexp(abs(x)) expx,frx = expx + 126, floor(ldexp(frx, 24))
+    local fry,expy = frexp(abs(y)) expy,fry = expy + 126, floor(ldexp(fry, 24))
+    local frz,expz = frexp(abs(z)) expz,frz = expz + 126, floor(ldexp(frz, 24))
+    if x == 0.0 then frx,expx = 0,0 end
+    if y == 0.0 then fry,expy = 0,0 end
+    if z == 0.0 then frz,expz = 0,0 end
+    return strchar(
+        frx%256, rshift(frx,8)%256, (expx%2)*128+rshift(frx,16)%128, (x<0 and 128 or 0)+rshift(expx,1),
+        fry%256, rshift(fry,8)%256, (expy%2)*128+rshift(fry,16)%128, (y<0 and 128 or 0)+rshift(expy,1),
+        frz%256, rshift(frz,8)%256, (expz%2)*128+rshift(frz,16)%128, (z<0 and 128 or 0)+rshift(expz,1)
+    )
+
+end

@@ -176,13 +176,8 @@ function ConvertConvexToCollide( convex_list )
 
 end
 
-local function qhash(p)
-    local x,y,z = p:Unpack()
-    return string.format("%0.6f_%0.6f_%0.6f", x,y,z)
-end
-
 local function addToPoints(v, point_hash, newpoints)
-    local h = qhash(v)
+    local h = util.hash_vec(v)
     if point_hash[h] then return end
     point_hash[h] = true
     newpoints[#newpoints+1] = v

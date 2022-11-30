@@ -384,6 +384,7 @@ function meta:CalcTriangleRepresentation()
 
 			if td_point_line == td_base_line then continue end
 			if td_point_line.start_point == td_base_line.end_point then continue end
+			if td_point_line.start_point == td_base_line.start_point then continue end
 			--print("Trying point " .. td_point_line.start_point.point_num)
 
 			local point_c = td_point_line.start_point

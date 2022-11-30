@@ -17,14 +17,14 @@ end
 
 function meta:AddPoint(point)
     self.points[#self.points+1] = point
-    self.hash[qhash(point.v)] = #self.points
+    self.hash[util.hash_vec(point.v)] = #self.points
 end
 
 function meta:PointToIndex(point)
     --[[for k, p in ipairs(self.points) do
         if self.compare(p, point) then return k end
     end]]
-    return self.hash[qhash(point.v)] or -1
+    return self.hash[util.hash_vec(point.v)] or -1
     --return -1
 end
 
