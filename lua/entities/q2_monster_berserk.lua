@@ -6,6 +6,8 @@ DEFINE_BASECLASS( "q2_base_monster" )
 
 ENT.Base = "q2_base_monster"
 ENT.PrintName = "Berserker"
+ENT.Spawnable = true
+ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/berserk/tris.md2"
 ENT.StartHealth = 240
 ENT.GibHealth = -60

@@ -6,6 +6,8 @@ DEFINE_BASECLASS( "q2_base_monster" )
 
 ENT.Base = "q2_base_monster"
 ENT.PrintName = "Flipper"
+ENT.Spawnable = true
+ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/flipper/tris.md2"
 ENT.StartHealth = 50
 ENT.GibHealth = -30

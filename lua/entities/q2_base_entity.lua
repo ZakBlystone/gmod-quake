@@ -5,6 +5,7 @@ AddCSLuaFile()
 DEFINE_BASECLASS( "base_anim" )
 
 ENT.IsQuake2 = true
+ENT.Category = "Quake 2"
 ENT.PrintName = "Quake 2 Entity"
 ENT.Author = "Zak"
 ENT.Animated = false

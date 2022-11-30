@@ -6,6 +6,8 @@ DEFINE_BASECLASS( "q2_monster_soldier" )
 
 ENT.Base = "q2_monster_soldier"
 ENT.PrintName = "Soldier SS"
+ENT.Spawnable = true
+ENT.Category = "Quake 2 Monsters"
 ENT.StartHealth = 40
 ENT.GibHealth = -30
 
