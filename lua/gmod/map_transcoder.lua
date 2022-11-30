@@ -109,6 +109,7 @@ local converters = {
     ["info_player_deathmatch"] = "q2_info_player_deathmatch",
     ["path_corner"] = "q2_path_corner",
     ["point_combat"] = "q2_point_combat",
+    ["target_blaster"] = "q2_target_blaster",
     ["target_changelevel"] = "q2_target_changelevel",
     ["target_crosslevel_trigger"] = "q2_target_crosslevel_trigger",
     ["target_explosion"] = "q2_target_explosion",

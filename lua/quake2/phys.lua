@@ -27,12 +27,14 @@ function phys_impact( e1, trace )
 
     local e2 = trace.ent
 
-    if e1.touch ~= nil and e1:GetSolid() ~= SOLID_NONE then
+    print("TRACE IMPACT: " .. tostring(e1) .. "->" .. tostring(e2))
+
+    if e1.touch ~= nil and (e1:GetSolid() ~= SOLID_NONE or e1.force_solid) then
         --print("E1 TOUCH: " .. tostring(e1))
         e1.touch(e1, e2, trace)
     end
 
-    if e2.touch ~= nil and e2:GetSolid() ~= SOLID_NONE then
+    if e2.touch ~= nil and (e2:GetSolid() ~= SOLID_NONE or e2.force_solid) then
         --print("E2 TOUCH")
         e2.touch(e2, e1, nil)
     end
@@ -53,6 +55,7 @@ function phys_push_entity( ent, push )
     end
 
     local mins, maxs = ent:GetCollisionBounds()
+    if mins:LengthSqr() == 0 and maxs:LengthSqr() == 0 then mins, maxs = nil, nil end
     local trace = gi.trace(start, mins, maxs, endpos, {ent, ent:GetOwner()}, mask)
     --print(mins, maxs)
 
@@ -63,7 +66,7 @@ function phys_push_entity( ent, push )
     end
 
     ent:SetPos(trace.endpos)
-    --print("Push entity: " .. tostring(start) .. " -> " .. tostring(trace.endpos))
+    --print("Push entity: " .. tostring(start) .. " -> " .. tostring(trace.endpos) .. " [ " .. trace.fraction .. " ] ")
 
     if trace.fraction ~= 1 then
         phys_impact(ent, trace)

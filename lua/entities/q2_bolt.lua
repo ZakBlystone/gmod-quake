@@ -30,10 +30,11 @@ function ENT:Initialize()
         self.touch = self.BoltTouch
         self.remove_after = 4
 
-        --self:SetSolid(SOLID_NONE)
-        self:SetSolid(SOLID_BBOX)
-        self:SetMoveType(MOVETYPE_NONE)
-        self:SetCollisionBounds(Vector(-1,-1,-1), Vector(1,1,1))
+        self.force_solid = true
+        self:SetSolid(SOLID_NONE)
+        --self:SetSolid(SOLID_BBOX)
+        --self:SetMoveType(MOVETYPE_NONE)
+        self:SetCollisionBounds(Vector(0,0,0), Vector(0,0,0))
         self:DoSound( self.SoundFly )
 
         self:SetOldPosition( self:GetPos() - self.velocity * level.frametime )
