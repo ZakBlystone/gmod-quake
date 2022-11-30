@@ -170,6 +170,9 @@ end
 
 function ENT:DoUse(other, activator)
 
+    if self.think then return end
+    self:GoDown()
+
 end
 
 function ENT:GoDown()

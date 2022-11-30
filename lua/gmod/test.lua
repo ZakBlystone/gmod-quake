@@ -14,6 +14,16 @@ if SERVER then
 
 else
 
+    local function ListMaps()
+
+        quake2.PAK_Load("quake2/pak0.pak")
+        local maps = quake2.PAK_List("*.bsp")
+        for _, map in ipairs(maps) do
+            MsgC(Color(80,180,255), tostring(map) .. "\n")
+        end
+
+    end
+
     function TranscoderTest(qmap, mount)
 
         qmap = qmap or "base1"
@@ -61,10 +71,12 @@ else
     end
 
     concommand.Add("transcode_test", function(p,c,a)
+        if not a[1] then ListMaps() return end
         TranscoderTest(a[1], false)
     end)
 
     concommand.Add("transcode", function(p,c,a)
+        if not a[1] then ListMaps() return end
         TranscoderTest(a[1], true)
     end)
 

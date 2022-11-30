@@ -103,6 +103,7 @@ local converters = {
     ["func_timer"] = "q2_func_timer",
     ["func_train"] = "q2_func_train",
     ["func_wall"] = "q2_func_wall",
+    ["info_notnull"] = "q2_info_notnull",
     ["info_player_start"] = "q2_info_player_start",
     ["info_player_coop"] = "q2_info_player_coop",
     ["info_player_deathmatch"] = "q2_info_player_deathmatch",
@@ -204,6 +205,8 @@ end
 
 local function ConvertEntity( ent )
 
+    MsgC(Color(80,255,100), ent.classname .. "\n")
+
     local item = quake2.item_find_by_class( ent.classname )
     if item ~= nil then
         return { classname = "q2_base_item", q2_item = ent.classname }
@@ -217,7 +220,7 @@ local function ConvertEntity( ent )
     elseif type(converter) == "function" then
         return converter( ent )
     end
-    print(ent.classname)
+    MsgC(Color(200,80,20), "Unconverted Entity: " .. tostring(ent.classname) .. "\n")
     return { classname = "q2_placeholder", q2_debugstr = ent.classname }
 end
 
@@ -1039,6 +1042,7 @@ LightmappedGeneric
     end
 
     for _,v in ipairs(entities) do
+        if v.classname == "info_null" then continue end
         if v.classname == "light" then
             if v.light == nil then
                 --print("INVALID LIGHT")

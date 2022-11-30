@@ -32,6 +32,8 @@ if SERVER then
     
     end
 
+    local locks = {}
+
     function G_UseTargets( ent, activator )
 
         if not IsValid(activator) then return end
@@ -80,22 +82,40 @@ if SERVER then
 
         if ent.target ~= nil then
 
+            --print("USE TARGET: " .. tostring(ent.target))
+
+            locks[ent] = true
+
+            local found = false
             for _,v in ipairs(ents.FindByName(ent.target)) do
 
-                if v == ent then continue end
+                if v == ent or locks[v] then MsgC(Color(255,20,20), "!!!Re-entrant target: " .. tostring(ent) .. " -> " .. tostring(v) .. "\n") continue end
 
                 if v.QUse then
                     if v.IsPlaceholder then
                     print( tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
                     end
                     v:QUse(ent, activator)
-                end
-
-                if v:GetClass() == "func_door" then
+                    found = true
+                elseif v:GetClass() == "func_door" then
                     v:Fire("Open")
+                    --print( tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
+                    found = true
+                else
+                    print( "No use func for: " .. tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
                 end
 
             end
+
+            if not found then
+                print( "No use target for: " .. tostring(ent) .. " -> " .. tostring(ent.target) )
+            end
+
+            locks[ent] = nil
+
+        else
+
+            print( "No target for: " .. tostring(ent))
 
         end
 

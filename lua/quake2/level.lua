@@ -51,6 +51,8 @@ if SERVER then
             return spot
         end
 
+        return spawns[#spawns]
+
     end)
 
     hook.Add("InitPostEntity", "q2_level_init", function()
