@@ -50,6 +50,8 @@ function ENT:SetupDataTables()
 	self:NetworkVar( "Int", 0, "Frame" )
     self:NetworkVar( "Int", 1, "Event" )
     self:NetworkVar( "Int", 2, "FX" )
+    self:NetworkVar( "Int", 3, "RFX" )
+    self:NetworkVar( "Int", 4, "SkinNum" )
     self:NetworkVar( "Vector", 0, "Position" )
     self:NetworkVar( "Vector", 1, "OldPosition" )
 
@@ -83,7 +85,7 @@ function ENT:ClearFlagSV( flag )
     local p = self.svflags
     self.svflags = bit.band( self.svflags, bit.bnot(flag) )
     if self.svflags ~= p then
-        print("NEED TO UPDATE TRANSMIT STATE")
+        --print("NEED TO UPDATE TRANSMIT STATE")
         self:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
     end
 end
@@ -92,7 +94,7 @@ function ENT:SetFlagSV( flag )
     local p = self.svflags
     self.svflags = bit.bor( self.svflags, flag )
     if self.svflags ~= p then
-        print("NEED TO UPDATE TRANSMIT STATE")
+        --print("NEED TO UPDATE TRANSMIT STATE")
         self:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
     end
 end
@@ -107,6 +109,18 @@ end
 
 function ENT:SetFlagFX( flag )
     self:SetFX( bit.bor( self:GetFX(), flag ) )
+end
+
+function ENT:HasFlagRFX( flag )
+    return bit.band(self:GetRFX(), flag) ~= 0
+end
+
+function ENT:ClearFlagRFX( flag )
+    self:SetRFX( bit.band( self:GetRFX(), bit.bnot(flag) ) )
+end
+
+function ENT:SetFlagRFX( flag )
+    self:SetRFX( bit.bor( self:GetRFX(), flag ) )
 end
 
 function ENT:Pain( other, dmg )
@@ -188,7 +202,7 @@ end
 
 function ENT:QPostFrame()
 
-    if SERVER then
+    if SERVER and self.Interpolated then
         self:SetOldPosition( self:GetPosition() )
         self:SetPosition( self:GetPos() )
         --self:SetAbsVelocity( self.velocity / level.frametime )

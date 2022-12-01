@@ -32,20 +32,15 @@ if SERVER then
     
     end
 
-    local locks = {}
-
-    function G_UseTargets( ent, activator )
+    function G_UseTargets( ent, activator, nodelay )
 
         if not IsValid(activator) then return end
 
-        if ent.delay ~= nil and ent.delay ~= 0 then
+        if ent.delay ~= nil and ent.delay ~= 0 and not nodelay then
 
             level_timer(level.time + ent.delay, function()
             
-                local prev_delay = ent.delay
-                ent.delay = 0
-                G_UseTargets(ent, activator)
-                ent.delay = prev_delay
+                G_UseTargets(ent, activator, true)
 
             end)
             return
@@ -84,12 +79,13 @@ if SERVER then
 
             --print("USE TARGET: " .. tostring(ent.target))
 
-            locks[ent] = true
-
             local found = false
             for _,v in ipairs(ents.FindByName(ent.target)) do
 
-                if v == ent or locks[v] then MsgC(Color(255,20,20), "!!!Re-entrant target: " .. tostring(ent) .. " -> " .. tostring(v) .. "\n") continue end
+                if v == ent then
+                    print("!!!WARNING: Entity used itself")
+                    continue
+                end
 
                 if v.QUse then
                     if v.IsPlaceholder then
@@ -110,8 +106,6 @@ if SERVER then
             if not found then
                 print( "No use target for: " .. tostring(ent) .. " -> " .. tostring(ent.target) )
             end
-
-            locks[ent] = nil
 
         else
 

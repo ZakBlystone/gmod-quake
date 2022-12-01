@@ -115,10 +115,12 @@ local converters = {
     ["target_explosion"] = "q2_target_explosion",
     ["target_goal"] = "q2_target_goal",
     ["target_help"] = "q2_target_help",
+    ["target_laser"] = "q2_target_laser",
     ["target_secret"] = "q2_target_secret",
     ["target_speaker"] = "q2_target_speaker",
     ["target_splash"] = "q2_target_splash",
     ["trigger_always"] = "q2_trigger_always",
+    ["trigger_counter"] = "q2_trigger_counter",
     ["trigger_hurt"] = "q2_trigger_hurt",
     ["trigger_key"] = "q2_trigger_key",
     ["trigger_multiple"] = "q2_trigger_multiple",
@@ -869,6 +871,9 @@ function Transcode_Quake2( src_map, out_file )
     end
     _lighting:Close()
 
+    --[[local t = file.Open("ents.txt", "w", "DATA")
+    t:Write(src_map.entities)
+    t:Close()]]
 
     local worldspawn_entity = nil
     local current = nil
@@ -1044,6 +1049,7 @@ LightmappedGeneric
 
     for _,v in ipairs(entities) do
         if v.classname == "info_null" then continue end
+        if v.classname == "func_group" then continue end
         if v.classname == "light" then
             if v.light == nil then
                 --print("INVALID LIGHT")
