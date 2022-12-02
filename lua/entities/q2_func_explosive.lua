@@ -67,6 +67,8 @@ function ENT:Explode(inflictor, attacker, damage, point)
 	gi.WritePosition(pos)
 	gi.multicast(pos, MULTICAST_PVS)
 
+    G_UseTargets(self, attacker)
+
     self:Remove()
 
     --[[local explode = ents.Create("env_explosion")
