@@ -15,13 +15,17 @@ ENT.Interpolated = true
 ENT.ShouldGib = false
 ENT.StartHealth = 10
 ENT.GibHealth = -10
+ENT.OnlyPVS = true
 
 function ENT:UpdateTransmitState()
 
     --print("update tstate")
     if self:HasFlagSV( SVF_NOCLIENT ) then return TRANSMIT_NEVER end
 
-    return TRANSMIT_PVS
+    if self.OnlyPVS then
+        return TRANSMIT_PVS
+    end
+    return TRANSMIT_ALWAYS
 
 end
 

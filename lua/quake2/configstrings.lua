@@ -64,10 +64,22 @@ function SV_ImageIndex(str)
 
 end
 
+function SV_SoundIndex(str)
+
+    return SV_FindIndex(str, CS_SOUNDS, MAX_SOUNDS, true)
+
+end
+
 -- TODO: This assumes everyone has the exact same list of images
 -- This should be networked eventually
 local files = PAK_List("pics/*.pcx")
 for _, f in ipairs(files) do
     local fmt = f:gsub("pics/([%w_%d]+).pcx","%1")
     print( SV_ImageIndex(fmt) )
+end
+
+local files = PAK_List("sound/world/*.wav")
+for _, f in ipairs(files) do
+    local fmt = f:gsub("sound/(.*)","%1")
+    print( fmt, SV_SoundIndex(fmt) )
 end
