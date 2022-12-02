@@ -33,19 +33,14 @@ function ENT:LaserStart()
     end
 
     if bit.band(self.spawnflags, 2) ~= 0 then
-        print("LASER SKIN 0")
         self:SetSkinNum(0xf0)
     elseif bit.band(self.spawnflags, 4) ~= 0 then
-        print("LASER SKIN 1")
         self:SetSkinNum(0xd3)
     elseif bit.band(self.spawnflags, 8) ~= 0 then
-        print("LASER SKIN 2")
         self:SetSkinNum(0xf1)
     elseif bit.band(self.spawnflags, 16) ~= 0 then
-        print("LASER SKIN 3")
         self:SetSkinNum(0xdf)
     elseif bit.band(self.spawnflags, 32) ~= 0 then
-        print("LASER SKIN 4")
         self:SetSkinNum(0xe3)
     else
         print("LASER HAS NO SET SKINNUM")
@@ -53,7 +48,7 @@ function ENT:LaserStart()
 
     if not IsValid(self.enemy) then
         if self.target ~= nil then
-            local ent = ents.FindByClass(self.target)[1]
+            local ent = ents.FindByName(self.target)[1]
             self.enemy = ent
         else
             G_SetMoveDir(self:GetAngles(), self.movedir)
@@ -72,8 +67,6 @@ function ENT:LaserStart()
     else
         self:LaserOff()
     end
-
-    self:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
 
 end
 
@@ -96,7 +89,17 @@ function ENT:LaserThink()
 
     if IsValid(self.enemy) then
         local last_movedir = Vector(self.movedir)
-        -- TODO
+        local mins, maxs = self.enemy:GetCollisionBounds()
+        local pos = self.enemy:GetPos()
+        local absmin, absmax = pos + mins, pos + maxs
+        local point = (absmin + absmax) / 2
+        local dir = point - self:GetPos()
+        dir:Normalize()
+        self.movedir = dir
+
+        if self.movedir == last_movedir then
+            self.spawnflags = bit.bor(self.spawnflags, 0x80000000)
+        end
     end
 
     local count = 4
@@ -111,8 +114,10 @@ function ENT:LaserThink()
     local ignore = self
     local tr = nil
 
-    for i=1, 1000 do
-        tr = gi.trace(start, nil, nil, endpos, ignore)
+    for i=1, 100 do
+        tr = gi.trace(start, nil, nil, endpos, ignore, 
+            bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_DEADMONSTER))
+
         if not IsValid(tr.ent) then break end
 
         if tr.ent.takedamage ~= DAMAGE_NO and not HasFlag(tr.ent, FL_IMMUNE_LASER) then
@@ -148,6 +153,8 @@ function ENT:LaserThink()
 
         ignore = tr.ent
         start = tr.endpos
+
+        --if true then break end
     end
 
     self:SetPosition(self:GetPos())
@@ -199,6 +206,6 @@ function ENT:Draw()
     --render.DrawBox(self:GetPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(0,255,255))
     --render.DrawBox(self:GetOldPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(255,0,255))
 
-    render.DrawBeam(self:GetPosition(),self:GetOldPosition(), 8, 0, 0, Color(r,g,b))
+    render.DrawBeam(self:GetPosition(),self:GetOldPosition(), 8, 0, 0, Color(r,g,b,80))
 
 end
