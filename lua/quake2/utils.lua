@@ -55,9 +55,9 @@ if SERVER then
 
         end
 
-        if ent.killtargets ~= nil then
+        if ent.killtarget ~= nil then
 
-            for _,v in ipairs(ents.FindByName(ent.killtargets)) do
+            for _,v in ipairs(ents.FindByName(ent.killtarget)) do
 
                 if v:GetClass() == "q2_target_secret" then
 
