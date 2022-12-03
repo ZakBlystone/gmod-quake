@@ -44,14 +44,17 @@ function ENT:KeyUse(other, activator)
 
         if self.item.classname == "key_power_cube" then
 
-            local cube_bit = bit.lshift(1, cube)
-            local not_cube_bit = bit.bnot(cube_bit)
-            for cube = 0, 7 do
+            local cube = 0
+            local cube_bit = 0
+            for i = 0, 7 do
+                cube = i
+                cube_bit = bit.lshift(1, i)
                 if bit.band(client.pers.power_cubes, cube_bit) ~= 0 then
                     break
                 end
             end
 
+            local not_cube_bit = bit.bnot(cube_bit)
             for _,ply in ipairs(player.GetAll()) do
                 if bit.band(ply.client.pers.power_cubes, cube_bit) ~= 0 then
                     ply.client.pers.inventory[index] = ply.client.pers.inventory[index] - 1
