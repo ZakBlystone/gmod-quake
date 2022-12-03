@@ -109,6 +109,7 @@ function ENT:LaserThink()
     local endpos = Vector(self.movedir)
     endpos:Mul(2048)
     endpos:Add(start)
+    start:Add(self.movedir)
 
 
     local ignore = self
@@ -121,7 +122,7 @@ function ENT:LaserThink()
         if not IsValid(tr.ent) then break end
 
         if tr.ent.takedamage ~= DAMAGE_NO and not HasFlag(tr.ent, FL_IMMUNE_LASER) then
-            if tr.ent.client == nil or tr.ent:Alive() then
+            if tr.ent.client == nil or (tr.ent.Alive == nil or tr.ent:Alive()) then
                 T_Damage(
                     tr.ent,
                     self,
@@ -133,6 +134,8 @@ function ENT:LaserThink()
                     1,
                     DAMAGE_ENERGY,
                     MOD_TARGET_LASER)
+
+                break
             end
         end
 

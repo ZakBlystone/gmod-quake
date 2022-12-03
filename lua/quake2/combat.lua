@@ -236,6 +236,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
         end
 
+        local prev_health = target:Health()
         local d = DamageInfo()
         d:SetDamage( take )
         d:SetDamageType( DMG_GENERIC )
@@ -260,6 +261,11 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
             if math.random(1,2) == 1 then
                 util.Decal("Blood", point - dir * 100, (point + dir * 1000) - Vector(0,0,300), {attacker, inflictor, target})
+            end
+
+            if target:Health() <= 0 and prev_health > 0 then 
+                target:SetGroundEntity(nil)
+                target:SetPos(target:GetPos() + Vector(0,0,16))
             end
 
             --[[if math.random(1,10) == 1 then
