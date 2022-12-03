@@ -89,6 +89,9 @@ local function p_trace(origin, endpos, ent, mask)
     for _,v in ipairs(player.GetAll()) do
 
         if v == ent then continue end
+        if type(ent) == "table" then
+            if table.HasValue(ent, v) then continue end
+        end
         local mins, maxs = v:WorldSpaceAABB()
         local x0,y0,z0 = mins:Unpack()
         local x1,y1,z1 = maxs:Unpack()
@@ -113,30 +116,35 @@ local function p_trace(origin, endpos, ent, mask)
 
 end
 
+local t_num = 0
+local t_line = {}
+local t_hull = {}
+local t_vec = Vector()
 local function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     local tr = nil
+    print("TRACE: " .. t_num)
+    t_num = t_num + 1
 
     if mins ~= nil and maxs ~= nil then
-        tr = util.TraceHull( {
-            start = origin,
-            endpos = endpos,
-            filter = ent,
-            mins = mins,
-            maxs = maxs,
-            mask = mask or CONTENTS_SOLID,
-        } )
+        t_hull.start = origin
+        t_hull.endpos = endpos
+        t_hull.filter = ent
+        t_hull.mins = mins
+        t_hull.maxs = maxs
+        t_hull.mask = mask or CONTENTS_SOLID
+        tr = util.TraceHull( t_hull )
     else
-        tr = util.TraceLine( {
-            start = origin,
-            endpos = endpos,
-            filter = ent,
-            mask = mask or CONTENTS_SOLID,
-        } )
+        t_line.start = origin
+        t_line.endpos = endpos
+        t_line.filter = ent
+        t_line.mask = mask or CONTENTS_SOLID
+        tr = util.TraceLine( t_line )
     end
 
-    local vec = endpos - origin
-    local len = vec:Length()
+    t_vec:Set(endpos)
+    t_vec:Sub(origin)
+    local len = t_vec:Length()
     local toi = len * tr.Fraction
 
     -- do manual bbox trace if trace is a line
@@ -161,11 +169,13 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
         end
     end
 
+    t_vec:Mul(tr.Fraction)
+
     return {
         original = tr,
         start = origin,
         fraction = tr.Fraction,
-        endpos = origin + vec * tr.Fraction,
+        endpos = origin + t_vec,
         startsolid = tr.StartSolid,
         allsolid = tr.AllSolid,
         plane = {normal = tr.HitNormal, dist = tr.HitNormal:Dot( tr.HitPos ) },
