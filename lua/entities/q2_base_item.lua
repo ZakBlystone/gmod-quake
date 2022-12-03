@@ -38,7 +38,7 @@ function ENT:Initialize()
         end
 
         self:SetTrigger(true)
-        self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
+        --self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
         self:SetFlagFX( item.world_model_flags )
         self.item = item
         self.think = self.DropItemToFloor

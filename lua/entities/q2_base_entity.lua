@@ -42,7 +42,7 @@ function ENT:InitBox(mins, maxs, movetype)
     if SERVER then
 
         self:SetSolid(SOLID_BBOX)
-        self:SetMoveType(MOVETYPE_NONE)
+        self:SetMoveType(_G.MOVETYPE_STEP)
         self:SetCollisionBounds(mins * QUAKE2_SCALE, maxs * QUAKE2_SCALE)
 
     end
