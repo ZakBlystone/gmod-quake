@@ -20,6 +20,7 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+        self.q2_angles = self:GetAngles()
         if self.model ~= nil then
             self:SetModel( self.model )
             self:SetAngles(Angle(0,0,0))
@@ -27,6 +28,9 @@ function ENT:Initialize()
             self:SetMoveType(MOVETYPE_NONE)
         end
     end
+
+    local mins, maxs = self:GetCollisionBounds()
+    self.size = (maxs - mins)
 
 end
 

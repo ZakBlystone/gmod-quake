@@ -155,10 +155,10 @@ function ENT:TriggerTouched(ent)
     if ent:Health() <= 0 then return end
 
     if self.move.state == STATE_BOTTOM then
-        print("GOING UP")
+        --print("GOING UP")
         self:WaitAndChange( self.GoUp )
     elseif self.move.state == STATE_TOP then
-        print("WAITING TO GO DOWN")
+        --print("WAITING TO GO DOWN")
         self.nextthink = level.time + 1
     end
 

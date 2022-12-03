@@ -206,6 +206,8 @@ converters["func_door"] = function( ent )
     return ret
 end
 
+--converters["func_door"] = "q2_func_door"
+
 local function ConvertEntity( ent )
 
     MsgC(Color(80,255,100), ent.classname .. "\n")
