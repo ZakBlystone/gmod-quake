@@ -294,7 +294,7 @@ function T_RadiusDamage(inflictor, attacker, damage, ignore, radius, mod)
     for _,ent in ipairs(found) do
 
         if ent == ignore then continue end
-        if not ent.takedamage then continue end
+        if ent.takedamage == DAMAGE_NO then continue end
 
         local mins, maxs = ent:GetCollisionBounds()
         v:Set(mins)

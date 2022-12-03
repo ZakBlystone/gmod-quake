@@ -66,7 +66,7 @@ function ENT:PostEvent( ev )
     AddOriginToPVS(self:GetPos()) -- HACK: event must transmit for trains
 end
 
-function HasFlag(ent, flag) return bit.band(ent.flags or ent:GetFlags(), flag) ~= 0 end
+function HasFlag(ent, flag) return bit.band(ent.flags or 0, flag) ~= 0 end
 function HasFlagSV(ent, flag) return bit.band(ent.svflags or 0, flag) ~= 0 end
 
 function ENT:HasFlag( flag )

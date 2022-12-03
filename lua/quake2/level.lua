@@ -419,7 +419,7 @@ if SERVER then
             v.__old_velocity = v:GetVelocity()
             v.velocity = v:GetVelocity()
             v.viewheight = off.z
-            v.takedamage = true
+            v.takedamage = DAMAGE_YES
             v.groundentity = v:GetGroundEntity()
             v.show_hostile = v.show_hostile or 0
             v.movetype = MOVETYPE_WALK

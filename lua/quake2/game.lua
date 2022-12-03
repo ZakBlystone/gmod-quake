@@ -123,7 +123,7 @@ local t_vec = Vector()
 local function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     local tr = nil
-    print("TRACE: " .. t_num)
+    --print("TRACE: " .. t_num)
     t_num = t_num + 1
 
     if mins ~= nil and maxs ~= nil then

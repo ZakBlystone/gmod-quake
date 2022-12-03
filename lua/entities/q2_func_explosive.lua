@@ -15,7 +15,7 @@ function ENT:Initialize()
     local sf = self.spawnflags
     print("SPAWNFLAGS: " .. sf)
 
-    self.takedamage = false
+    self.takedamage = DAMAGE_NO
 
     if bit.band(sf, 1) ~= 0 then
         -- hide this and show it later

@@ -60,7 +60,7 @@ function ENT:BoltTouch(other, tr)
         PlayerNoise( self:GetOwner(), self:GetPos(), PNOISE_IMPACT )
     end
 
-    if IsValid(other) and (other.takedamage or true) and tr ~= nil then
+    if IsValid(other) and (other.takedamage ~= 0 or true) and tr ~= nil then
 
         local point = self:GetPos()
         local dir = (tr.endpos - tr.start)
