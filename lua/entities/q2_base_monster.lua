@@ -585,6 +585,31 @@ function ENT:Start_Fly()
 
 end
 
+function ENT:Start_Swim_Go()
+
+    if self.yaw_speed == 0 then
+        self.yaw_speed = 10
+    end
+
+    if self.viewheight == 0 then
+        self.viewheight = 10
+    end
+
+    if bit.band(self.spawnflags, 2) ~= 0 then -- do this later
+        self:Start_Triggered()
+    else
+        self:Start_Go()
+    end
+
+end
+
+function ENT:Start_Swim()
+
+    self.think = self.Start_Swim_Go
+    self:Start()
+
+end
+
 function ENT:MonsterThink()
 
     self:MoveFrame()
