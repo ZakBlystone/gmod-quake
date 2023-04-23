@@ -5,7 +5,7 @@ AddCSLuaFile()
 DEFINE_BASECLASS( "q2_base_point" )
 
 ENT.Base = "q2_base_point"
-ENT.PrintName = "Secret"
+ENT.PrintName = "Splash"
 
 SPLASH_UNKNOWN = 0
 SPLASH_SPARKS = 1

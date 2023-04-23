@@ -146,7 +146,7 @@ function func_train_next( self )
 
     local dest = ent:GetPos() - mins
     self.moveinfo.state = STATE_TOP
-    self.moveinfo.start_origin = self:GetPos()
+    self.moveinfo.start_origin = Vector(self:GetPos())
     self.moveinfo.end_origin = dest
     phys_move_calc(self, dest, func_train_wait)
     self.spawnflags = bit.bor(self.spawnflags, TRAIN_START_ON)
@@ -161,7 +161,7 @@ function func_train_resume( self )
     local mins, maxs = self:GetCollisionBounds()
     local dest = ent:GetPos() - mins
     self.moveinfo.state = STATE_TOP
-    self.moveinfo.start_origin = self:GetPos()
+    self.moveinfo.start_origin = Vector(self:GetPos())
     self.moveinfo.end_origin = dest
     phys_move_calc(self, dest, func_train_wait)
     self.spawnflags = bit.bor(self.spawnflags, TRAIN_START_ON)

@@ -170,7 +170,7 @@ function phys_push( ent, move, amove )
 
     ent:SetPos( ent:GetPos() + move )
 
-    for _, v in ipairs(player.GetAll()) do
+    for _, v in ipairs(level.players) do
         if v.groundentity == ent then
             v:SetPos( v:GetPos() + move )
             --v:SetVelocity( move )

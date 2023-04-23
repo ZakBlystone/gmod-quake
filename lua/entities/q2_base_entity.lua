@@ -17,6 +17,46 @@ ENT.StartHealth = 10
 ENT.GibHealth = -10
 ENT.OnlyPVS = true
 
+local _bor = bit.bor
+local _band = bit.band
+local _bnot = bit.bnot
+
+local entity_meta = FindMetaTable("Entity")
+
+if not G_ENTITY_META_DETOUR_Q2 then
+    G_ENTITY_META_DETOUR_Q2 = true
+    local RawSetPos = entity_meta.SetPos
+    local RawGetPos = entity_meta.GetPos
+
+    entity_meta.GetPos = function(ent, raw)
+        if (not ent.IsQuake2 or not ent.origin) or raw then
+            return RawGetPos(ent)
+        end
+        return ent.origin
+    end
+
+    entity_meta.SetPos = function(ent, v, raw)
+        if (not ent.IsQuake2 or not ent.origin) or raw then
+            RawSetPos(ent, v)
+            return
+        end
+        --MsgC(Color(255,80,100), "SetPos: " .. tostring(v) .. "\n")
+        ent.origin:Set(v)
+    end
+end
+
+if SERVER then
+
+    function ENT:QSetPos(v)
+        self:SetPos(v, true)
+    end
+
+    function ENT:QGetPos()
+        return self:GetPos(true)
+    end
+
+end
+
 function ENT:UpdateTransmitState()
 
     --print("update tstate")
@@ -37,7 +77,7 @@ end
 
 function ENT:InitBox(mins, maxs, movetype)
 
-    self.movetype = movetype
+    if movetype then self.movetype = movetype end
 
     if SERVER then
 
@@ -66,19 +106,19 @@ function ENT:PostEvent( ev )
     AddOriginToPVS(self:GetPos()) -- HACK: event must transmit for trains
 end
 
-function HasFlag(ent, flag) return bit.band(ent.flags or 0, flag) ~= 0 end
-function HasFlagSV(ent, flag) return bit.band(ent.svflags or 0, flag) ~= 0 end
+function HasFlag(ent, flag) return _band(ent.flags or 0, flag) ~= 0 end
+function HasFlagSV(ent, flag) return _band(ent.svflags or 0, flag) ~= 0 end
 
 function ENT:HasFlag( flag )
     return HasFlag(self, flag)
 end
 
 function ENT:ClearFlag( flag )
-   self.flags = bit.band( self.flags, bit.bnot(flag) )
+   self.flags = _band( self.flags, _bnot(flag) )
 end
 
 function ENT:SetFlag( flag )
-    self.flags = bit.bor( self.flags, flag )
+    self.flags = _bor( self.flags, flag )
 end
 
 function ENT:HasFlagSV( flag )
@@ -87,7 +127,7 @@ end
 
 function ENT:ClearFlagSV( flag )
     local p = self.svflags
-    self.svflags = bit.band( self.svflags, bit.bnot(flag) )
+    self.svflags = _band( self.svflags, _bnot(flag) )
     if self.svflags ~= p then
         --print("NEED TO UPDATE TRANSMIT STATE")
         self:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
@@ -96,7 +136,7 @@ end
 
 function ENT:SetFlagSV( flag )
     local p = self.svflags
-    self.svflags = bit.bor( self.svflags, flag )
+    self.svflags = _bor( self.svflags, flag )
     if self.svflags ~= p then
         --print("NEED TO UPDATE TRANSMIT STATE")
         self:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
@@ -104,27 +144,27 @@ function ENT:SetFlagSV( flag )
 end
 
 function ENT:HasFlagFX( flag )
-    return bit.band(self:GetFX(), flag) ~= 0
+    return _band(self:GetFX(), flag) ~= 0
 end
 
 function ENT:ClearFlagFX( flag )
-    self:SetFX( bit.band( self:GetFX(), bit.bnot(flag) ) )
+    self:SetFX( _band( self:GetFX(), _bnot(flag) ) )
 end
 
 function ENT:SetFlagFX( flag )
-    self:SetFX( bit.bor( self:GetFX(), flag ) )
+    self:SetFX( _bor( self:GetFX(), flag ) )
 end
 
 function ENT:HasFlagRFX( flag )
-    return bit.band(self:GetRFX(), flag) ~= 0
+    return _band(self:GetRFX(), flag) ~= 0
 end
 
 function ENT:ClearFlagRFX( flag )
-    self:SetRFX( bit.band( self:GetRFX(), bit.bnot(flag) ) )
+    self:SetRFX( _band( self:GetRFX(), _bnot(flag) ) )
 end
 
 function ENT:SetFlagRFX( flag )
-    self:SetRFX( bit.bor( self:GetRFX(), flag ) )
+    self:SetRFX( _bor( self:GetRFX(), flag ) )
 end
 
 function ENT:Pain( other, dmg )
@@ -206,9 +246,9 @@ end
 
 function ENT:QPostFrame()
 
-    if SERVER and self.Interpolated then
+    if SERVER and self.Interpolated and self.movetype ~= MOVETYPE_NONE then
         self:SetOldPosition( self:GetPosition() )
-        self:SetPosition( self:GetPos() )
+        self:SetPosition( self:QGetPos() )
         --self:SetAbsVelocity( self.velocity / level.frametime )
     end
 
@@ -246,6 +286,8 @@ function ENT:InitFields()
 
     if self.__fields_initialized ~= nil then return end
     self.__fields_initialized = true
+
+    if SERVER then self.origin = self:QGetPos() end
 
     self.frame_interp_time = 0
     self.pos_interp_time = 0
@@ -337,17 +379,17 @@ function ENT:Initialize()
     if SERVER then
         local session = session_get()
         if session.deathmatch ~= 0 then
-            if bit.band(self.spawnflags, SPAWNFLAG_NOT_DEATHMATCH) ~= 0 then
+            if _band(self.spawnflags, SPAWNFLAG_NOT_DEATHMATCH) ~= 0 then
                 self:Remove()
             end
         else
-            if bit.band(self.spawnflags, SPAWNFLAG_NOT_EASY) ~= 0 then
+            if _band(self.spawnflags, SPAWNFLAG_NOT_EASY) ~= 0 then
                 if session.skill == SKILL_EASY then self:Remove() end
             end
-            if bit.band(self.spawnflags, SPAWNFLAG_NOT_MEDIUM) ~= 0 then
+            if _band(self.spawnflags, SPAWNFLAG_NOT_MEDIUM) ~= 0 then
                 if session.skill == SKILL_MEDIUM then self:Remove() end
             end
-            if bit.band(self.spawnflags, SPAWNFLAG_NOT_HARD) ~= 0 then
+            if _band(self.spawnflags, SPAWNFLAG_NOT_HARD) ~= 0 then
                 if session.skill >= SKILL_HARD then self:Remove() end
             end
         end

@@ -181,7 +181,7 @@ function ENT:DrainAttack()
 
     util.v_project_source(self:GetPos(), offset, f, r, start)
 
-    local endpos = self.enemy:GetPos()
+    local endpos = Vector(self.enemy:GetPos())
     local mins, maxs = self.enemy:GetCollisionBounds()
     local enemy_z = endpos.z + (mins.z + maxs.z) / 2
 

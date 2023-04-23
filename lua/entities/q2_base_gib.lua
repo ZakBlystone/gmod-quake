@@ -65,7 +65,7 @@ function ThrowGib( self, gibname, damage, type )
     local vd = Vector()
     local mins, maxs = self:GetCollisionBounds()
     local size = maxs - mins
-    local org = self:GetPos()
+    local org = Vector(self:GetPos())
     local vscale = 1
     org.x = org.x + size.x * util.crandom() / 2
     org.y = org.y + size.y * util.crandom() / 2

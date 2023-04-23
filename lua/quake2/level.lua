@@ -38,6 +38,7 @@ if SERVER then
         level_name = game.GetMap(),
         noise_table = {},
         entities = {},
+        players = player.GetAll(),
     }
 
     hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
@@ -89,6 +90,7 @@ if SERVER then
         level.timers = {}
         level.helpchanged = 0
         level.noise_table = {}
+        level.players = player.GetAll()
     end)
 
     local pending_lightstyle_transmit = false
@@ -177,6 +179,7 @@ if SERVER then
     local function level_run_entity(ent)
         
         level.current_entity = ent
+        if ent.movetype ~= MOVETYPE_NONE then ent.origin = ent:QGetPos() end
 
         if ent:GetEvent() ~= EV_NONE then
             ent:SetEvent(EV_NONE) -- clear active event
@@ -192,6 +195,8 @@ if SERVER then
         end
 
         ent:QPostFrame()
+        if ent.movetype ~= MOVETYPE_NONE then ent:QSetPos(ent.origin) end
+
     end
 
     --TODO: need to write this into a file so it is preserved across levels
@@ -376,6 +381,8 @@ if SERVER then
 
         local players = player.GetAll()
 
+        level.players = players
+
         if level.pause then 
             net.Start("q2_level_sync")
             net.WriteUInt( collectgarbage("count") * 1024, 32 )
@@ -442,11 +449,50 @@ if SERVER then
 
         ai_set_sight_client()
 
-        local entities = level.entities
-        for _,v in ipairs(entities) do
-            if not v.IsQuake2 then continue end
+        local perfbyclass = nil
+        if level.perf then
+            perfbyclass = {}
+            level.perf = false
+        end
 
+        for _,v in ipairs(level.entities) do
+            if not v.IsQuake2 or v.Dormant then continue end
+
+            local pre_gc, post_gc
+            local pre_time, post_time
+            if perfbyclass then pre_gc = collectgarbage("count") end
+            if perfbyclass then pre_time = SysTime() end
             level_run_entity(v)
+            if perfbyclass then 
+                post_time = SysTime()
+                post_gc = collectgarbage("count")
+                local cname, t = v:GetClass(), nil
+                perfbyclass[cname] = perfbyclass[cname] or {num = 0, gc = 0, time = 0} 
+                t = perfbyclass[cname]
+                t.num = t.num + 1
+                t.gc = t.gc + (post_gc - pre_gc)
+                t.time = t.time + (post_time - pre_time) * 1000
+            end
+        end
+
+        if perfbyclass then
+            local sorted = {}
+            for k,v in pairs(perfbyclass) do
+                sorted[#sorted+1] = {
+                    classname = k,
+                    num = v.num,
+                    gckb = v.gc*1024,
+                    time = v.time,
+                }
+            end
+            table.sort(sorted, function(a,b) return a.gckb > b.gckb end)
+            for k,v in ipairs(sorted) do
+                MsgC(Color(255,180,100), ("-- %i. %s x %i : %0.1fb\n"):format(k, v.classname, v.num, v.gckb))
+            end
+            table.sort(sorted, function(a,b) return a.time > b.time end)
+            for k,v in ipairs(sorted) do
+                MsgC(Color(100,180,255), ("-- %i. %s x %i : %0.3fms\n"):format(k, v.classname, v.num, v.time))
+            end
         end
 
         for _,v in ipairs(players) do

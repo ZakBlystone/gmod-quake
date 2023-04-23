@@ -467,7 +467,7 @@ function ENT:MonsterUse(other, activator)
     if self:Health() <= 0 then return end
     if bit.band(activator:GetFlags(), FL_NOTARGET) ~= 0 then return end
     if not activator.client then
-        if not activator:HasFlagAI(AI_GOOD_GUY) then return end
+        if not HasFlagAI(activator, AI_GOOD_GUY) then return end
     end
 
     self.enemy = activator

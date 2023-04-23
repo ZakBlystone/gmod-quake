@@ -155,7 +155,7 @@ function ENT:Shoot( barrel, r )
     end
 
     local start, forward = self:MuzzlePos( flash_number )
-    local endpos = self.enemy:GetPos()
+    local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)

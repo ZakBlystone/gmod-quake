@@ -155,7 +155,7 @@ function ENT:Shoot()
 
     if IsValid(self.enemy) then
 
-        local target = self.enemy:GetPos()
+        local target = Vector(self.enemy:GetPos())
         target = target + self.enemy.velocity * -0.2
         target.z = target.z + self.enemy.viewheight
 

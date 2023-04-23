@@ -1,5 +1,13 @@
 module("quake2", package.seeall)
 
+local hitsounds = {
+    "physics/flesh/flesh_impact_bullet1.wav",
+    "physics/flesh/flesh_impact_bullet2.wav",
+    "physics/flesh/flesh_impact_bullet3.wav",
+    "physics/flesh/flesh_impact_bullet4.wav",
+    "physics/flesh/flesh_impact_bullet5.wav",
+}
+
 local blend_vec = Vector()
 local power_color = Vector(0,1,0)
 local acolor = Vector(1,1,1)
@@ -50,6 +58,9 @@ function P_DamageFeedback(ply)
 
     if client.damage_blood ~= 0 then
         v:Add( bcolor * (client.damage_blood / realcount) )
+        timer.Simple(math.random() * (1/30), function()
+            ply:EmitSound(hitsounds[math.random(1,#hitsounds)], 75, 100, 0.3)
+        end)
     end
 
     client.damage_blend:Set( v )

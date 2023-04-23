@@ -55,7 +55,7 @@ function ENT:KeyUse(other, activator)
             end
 
             local not_cube_bit = bit.bnot(cube_bit)
-            for _,ply in ipairs(player.GetAll()) do
+            for _,ply in ipairs(level.players) do
                 if bit.band(ply.client.pers.power_cubes, cube_bit) ~= 0 then
                     ply.client.pers.inventory[index] = ply.client.pers.inventory[index] - 1
                     ply.client.pers.power_cubes = bit.band(ply.client.pers.power_cubes, not_cube_bit)
@@ -64,7 +64,7 @@ function ENT:KeyUse(other, activator)
 
         else
 
-            for _,ply in ipairs(player.GetAll()) do
+            for _,ply in ipairs(level.players) do
                 ply.client.pers.inventory[index] = 0
             end
 

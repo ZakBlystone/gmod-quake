@@ -6,6 +6,8 @@ DEFINE_BASECLASS( "q2_base_point" )
 
 ENT.Base = "q2_base_point"
 ENT.PrintName = "Light"
+ENT.Interpolated = false
+ENT.Dormant = true
 
 START_OFF = 1
 

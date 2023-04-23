@@ -46,7 +46,7 @@ function ENT:CornerTouch(other)
     end
 
     if IsValid(next_target) and bit.band(self.spawnflags, 1) ~= 0 then
-        local v = next_target:GetPos()
+        local v = Vector(next_target:GetPos())
         local next_min = next_target:GetCollisionBounds()
         local other_min = other:GetCollisionBounds()
         v.z = v.z + next_min.z

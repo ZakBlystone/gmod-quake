@@ -237,9 +237,14 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         end
 
         local prev_health = target:Health()
+        local killing = true --(prev_health - take) <= 0
+        local dtype = DMG_GENERIC
+        if killing then dtype = DMG_BULLET end
+        dtype = DMG_DIRECT
         local d = DamageInfo()
+        print("KILL: " .. tostring(killing))
         d:SetDamage( take )
-        d:SetDamageType( DMG_GENERIC )
+        d:SetDamageType( dtype )
         d:SetAttacker( attacker )
         d:SetInflictor( inflictor )
         d:SetDamageForce( kvel )

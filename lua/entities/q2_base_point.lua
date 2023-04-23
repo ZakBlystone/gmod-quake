@@ -9,6 +9,7 @@ ENT.Type = "point"
 ENT.PrintName = "Generic Point"
 ENT.Author = "Zak"
 ENT.AutomaticFrameAdvance = false
+ENT.Interpolated = false
 
 function ENT:UpdateTransmitState()
     return TRANSMIT_NEVER

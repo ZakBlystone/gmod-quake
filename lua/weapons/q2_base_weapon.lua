@@ -35,6 +35,7 @@ SWEP.Secondary.Automatic = false
 SWEP.Spawnable = false
 SWEP.Model = "models/weapons/v_shotg/tris.md2"
 SWEP.IsQuake2 = true
+SWEP.IsWeapon = true
 
 SWEP.FireFrames = {}
 SWEP.PauseFrames = nil
@@ -62,6 +63,7 @@ function SWEP:Initialize()
 	else
 		self.weaponstate = WEAPON_ACTIVATING
 		self.nextthink = level.frametime
+		self.movetype = MOVETYPE_NONE
 
 		level_entity_added(self)
 	end

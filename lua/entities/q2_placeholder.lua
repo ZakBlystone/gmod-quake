@@ -9,6 +9,7 @@ ENT.Base = "q2_base_model"
 ENT.PrintName = "Placeholder"
 ENT.Model = "models/objects/grenade/tris.md2"
 ENT.IsPlaceholder = true
+ENT.Interpolated = false
 
 function ENT:SetupDataTables()
 

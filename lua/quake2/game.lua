@@ -86,7 +86,7 @@ local function p_trace(origin, endpos, ent, mask)
     dy = 1/dy
     dz = 1/dz
 
-    for _,v in ipairs(player.GetAll()) do
+    for _,v in ipairs(level.players or player.GetAll()) do
 
         if v == ent then continue end
         if type(ent) == "table" then

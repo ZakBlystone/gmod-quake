@@ -174,7 +174,7 @@ function CL_ParseTEnt()
             sound.Play(cl_sfx_sparks[math.random(1,#cl_sfx_sparks)], pos, 75, 100, 1)
         end
 
-    elseif type == TE_LASER_SPARKS then error("TE_LASER_SPARKS NYI")
+    elseif type == TE_LASER_SPARKS then --error("TE_LASER_SPARKS NYI")
     elseif type == TE_BLUEHYPERBLASTER then error("TE_BLUEHYPERBLASTER NYI")
     elseif type == TE_BLASTER then
 

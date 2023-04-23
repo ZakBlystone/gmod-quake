@@ -12,7 +12,7 @@ function point_contents(origin)
 end
 
 local move_trace = gi.trace
-
+local v_move_check_bottom_stop = Vector()
 function move_check_bottom(ent)
 
     local mins, maxs = ent:GetCollisionBounds()
@@ -39,15 +39,15 @@ function move_check_bottom(ent)
 
 ::realcheck::
 
-    local stop = Vector()
+    local stop = v_move_check_bottom_stop
     start.z = mins.z
     start.x = (mins.x + maxs.x) / 2
-    stop.x = start.x
-
     start.y = (mins.y + maxs.y) / 2
-    stop.y = start.y
-
-    stop.z = start.z - 2 * STEPSIZE
+    stop:SetUnpacked(
+        start.x,
+        start.y,
+        start.z - 2 * STEPSIZE
+    )
 
     local trace = move_trace(start, nil, nil, stop, ent, MASK_NPCSOLID)
     if trace.fraction == 1 then return false end
@@ -78,13 +78,16 @@ function move_check_bottom(ent)
 end
 
 -- TODO: figure out relink
+local v_move_step_new_org = Vector()
 function move_step(ent, move, relink)
 
     local stepsize = 0
     local old_org = ent:GetPos()
-    local new_org = old_org + move
+    local new_org = v_move_step_new_org
     local water_level = ent:WaterLevel()
     local mins, maxs = ent:GetCollisionBounds()
+    new_org:Set(old_org)
+    new_org:Add(move)
 
     if ent.CanFly or ent.CanSwim then
 
@@ -242,6 +245,7 @@ function move_change_yaw(ent)
 
 end
 
+local v_move_step_direction_prev = Vector()
 function move_step_direction(ent, yaw, dist)
 
     ent.ideal_yaw = yaw
@@ -250,13 +254,13 @@ function move_step_direction(ent, yaw, dist)
     yaw = math.rad(yaw)
     local vec = Vector( math.cos(yaw) * dist, math.sin(yaw) * dist, 0 )
 
-    local old_org = ent:GetPos()
+    v_move_step_direction_prev:Set( ent:GetPos() )
 
     if move_step(ent, vec, false) then
 
         local delta = ent:GetAngles().yaw - ent.ideal_yaw
         if delta > 45 and delta < 315 then
-            ent:SetPos( old_org )
+            ent:SetPos( v_move_step_direction_prev )
         end
 
         return true
@@ -273,6 +277,7 @@ function move_fix_check_bottom(ent)
 
 end
 
+local v_move_new_chase_dir_delta = Vector()
 function move_new_chase_dir(actor, enemy, dist)
 
     if not IsValid(actor) or not IsValid(enemy) then return end
@@ -287,7 +292,9 @@ function move_new_chase_dir(actor, enemy, dist)
     local turnaround = anglemod(olddir - 180)
 
     local tdir = 0
-    local delta = enemy:GetPos() - actor:GetPos()
+    local delta = v_move_new_chase_dir_delta
+    v_move_new_chase_dir_delta:Set(enemy:GetPos())
+    v_move_new_chase_dir_delta:Sub(actor:GetPos())
 
     if delta.x > 10 then
         d[1] = 0

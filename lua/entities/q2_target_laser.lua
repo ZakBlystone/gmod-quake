@@ -83,21 +83,28 @@ function ENT:LaserUse(other, activator)
 
 end
 
+local v_absmin, v_absmax, v_dir = Vector(), Vector(), Vector()
+local v_start, v_endpos, v_lastmovedir = Vector(), Vector(), Vector()
 function ENT:LaserThink()
 
     self.nextthink = level.time + level.frametime
 
     if IsValid(self.enemy) then
-        local last_movedir = Vector(self.movedir)
+        v_lastmovedir:Set(self.movedir)
         local mins, maxs = self.enemy:GetCollisionBounds()
         local pos = self.enemy:GetPos()
-        local absmin, absmax = pos + mins, pos + maxs
-        local point = (absmin + absmax) / 2
-        local dir = point - self:GetPos()
-        dir:Normalize()
-        self.movedir = dir
+        v_absmin:Set(pos)
+        v_absmin:Add(mins)
+        v_absmax:Set(pos)
+        v_absmax:Add(maxs)
+        v_dir:Set(v_absmin)
+        v_dir:Add(v_absmax)
+        v_dir:Div(2)
+        v_dir:Sub(self:GetPos())
+        v_dir:Normalize()
+        self.movedir:Set(v_dir)
 
-        if self.movedir == last_movedir then
+        if self.movedir == v_lastmovedir then
             self.spawnflags = bit.bor(self.spawnflags, 0x80000000)
         end
     end
@@ -105,8 +112,8 @@ function ENT:LaserThink()
     local count = 4
     if bit.band(self.spawnflags, 0x80000000) ~= 0 then count = 8 end
 
-    local start = self:GetPos()
-    local endpos = Vector(self.movedir)
+    local start = v_start v_start:Set(self:GetPos())
+    local endpos = v_endpos v_endpos:Set(self.movedir)
     endpos:Mul(2048)
     endpos:Add(start)
     start:Add(self.movedir)

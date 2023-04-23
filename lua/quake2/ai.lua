@@ -4,7 +4,7 @@ local enemy_vis = false
 local enemy_infront = false
 local enemy_range = 0
 local enemy_yaw = 0
-local no_target = true
+local no_target = false
 
 G_LOOP_SAFE = 0
 
@@ -25,13 +25,13 @@ function ai_set_sight_client()
         end
     end
 
-    local players = player.GetAll()
+    local players = level.players
     if #players == 1 then
         test(players[1])
         return
     end
 
-    local players = player.GetAll()
+    local players = level.players
     local ply = players[math.random(1,#players)]
 
     if not IsValid(ply) then return end
@@ -53,6 +53,7 @@ function ai_move(self, dist)
 
 end
 
+local v_ai_stand_delta = Vector()
 function ai_stand(self, dist)
 
     loop_safe()
@@ -68,8 +69,9 @@ function ai_stand(self, dist)
     if self:HasFlagAI(AI_STAND_GROUND) then
         --print("WE ARE STANDING GROUND")
         if IsValid(self.enemy) then
-            local v = self.enemy:GetPos() - self:GetPos()
-            self.ideal_yaw = util.v_to_yaw(v)
+            v_ai_stand_delta:Set(self.enemy:GetPos())
+            v_ai_stand_delta:Sub(self:GetPos())
+            self.ideal_yaw = util.v_to_yaw(v_ai_stand_delta)
 
             local angles = self:GetAngles()
             if angles.yaw ~= self.ideal_yaw and self:HasFlagAI(AI_TEMP_STAND_GROUND) then
@@ -182,17 +184,18 @@ function ai_range(self, other)
 
 end
 
+local v_spot1, v_spot2 = Vector(), Vector()
 function ai_visible(self, other)
     
     loop_safe()
 
     if not IsValid(self) or not IsValid(other) then return false end
 
-    local spot1 = self:GetPos()
+    local spot1 = v_spot1 v_spot1:Set(self:GetPos())
     spot1.z = spot1.z + (self.viewheight or 24)
 
     --TODO: doublecheck this
-    local spot2 = other:GetPos()
+    local spot2 = v_spot2 v_spot2:Set(other:GetPos())
     spot2.z = spot2.z + (other.viewheight or self.viewheight or 24)
 
     local trace = gi.trace(spot1, nil, nil, spot2, self, MASK_OPAQUE)
@@ -200,18 +203,21 @@ function ai_visible(self, other)
 
 end
 
+local v_ai_infront_delta = Vector()
 function ai_infront(self, other)
 
     if not IsValid(self) or not IsValid(other) then return false end
 
-    local forward = self:GetAngles():Forward()
-    local delta = other:GetPos() - self:GetPos()
-    delta:Normalize()
+    local forward = self:GetForward()
+    v_ai_infront_delta:Set(other:GetPos())
+    v_ai_infront_delta:Sub(self:GetPos())
+    v_ai_infront_delta:Normalize()
 
-    return delta:Dot( forward ) > 0.3
+    return v_ai_infront_delta:Dot( forward ) > 0.3
 
 end
 
+local v_ai_hunt_target_vec = Vector()
 function ai_hunt_target(self)
 
     loop_safe()
@@ -226,12 +232,13 @@ function ai_hunt_target(self)
         self.info.run(self)
     end
 
-    local vec = Vector()
+    v_ai_hunt_target_vec:SetUnpacked(0,0,0)
     if ai_visible(self, self.enemy) then
-        vec = self.enemy:GetPos() - self:GetPos()
+        v_ai_hunt_target_vec:Set(self.enemy:GetPos())
+        v_ai_hunt_target_vec:Sub(self:GetPos())
     end
 
-    self.ideal_yaw = util.v_to_yaw(vec)
+    self.ideal_yaw = util.v_to_yaw(v_ai_hunt_target_vec)
 
     if not self:HasFlagAI(AI_STAND_GROUND) then
         ai_attack_finished(self, 1)
@@ -265,7 +272,7 @@ function ai_found_target(self)
     end
 
     self.show_hostile = level.time + 1
-    self.info.last_sighting = self.enemy:GetPos()
+    self.info.last_sighting = Vector(self.enemy:GetPos())
 
     if self.combattarget == nil then
         ai_hunt_target(self)
@@ -292,6 +299,7 @@ function ai_found_target(self)
 
 end
 
+local v_ai_find_target_delta = Vector()
 function ai_find_target(self)
 
     loop_safe()
@@ -389,7 +397,9 @@ function ai_find_target(self)
             if not ai_visible(self, client) then return false end
         end
 
-        local delta = self:GetPos() - client:GetPos()
+        v_ai_find_target_delta:Set(self:GetPos())
+        v_ai_find_target_delta:Sub(client:GetPos())
+        local delta = v_ai_find_target_delta
         if delta:Length() > 1000 then return false end
 
         -- TODO: we don't have access to area info either :(
@@ -434,10 +444,10 @@ function monster_check_attack(self)
     if not IsValid(self) or not IsValid(self.enemy) then return false end
 
     if self.enemy:Health() > 0 then
-        local spot1 = self:GetPos()
+        local spot1 = v_spot1 v_spot1:Set(self:GetPos())
         spot1.z = spot1.z + (self.viewheight or 24)
     
-        local spot2 = self.enemy:GetPos()
+        local spot2 = v_spot2 v_spot2:Set(self.enemy:GetPos())
         spot2.z = spot2.z + (self.viewheight or 24)
 
         --debugoverlay.Line(spot1, spot2, 1, Color(255,255,255))
@@ -660,10 +670,10 @@ function ai_check_attack(self)
 
     if enemy_vis then
         self.info.search_time = level.time + 5
-        self.info.last_sighting = self.enemy:GetPos()
+        self.info.last_sighting = Vector(self.enemy:GetPos())
     end
 
-    if #player.GetAll() > 1 and self.info.search_time < level.time then
+    if #level.players > 1 and self.info.search_time < level.time then
         if ai_find_target(self) then return true end
     end
 
@@ -690,6 +700,7 @@ function ai_check_attack(self)
 
 end
 
+local v_ai_run_delta = Vector()
 function ai_run(self, dist)
 
     loop_safe()
@@ -706,8 +717,9 @@ function ai_run(self, dist)
         print("SOUND TARGET!!!")
         if IsValid(self.enemy) then
 
-            local d = self.enemy:GetPos() - self:GetPos()
-            if d:Length() < 64 then
+            v_ai_run_delta:Set(self.enemy:GetPos())
+            v_ai_run_delta:Sub(self:GetPos())
+            if v_ai_run_delta:Length() < 64 then
                 self:SetFlagAI( AI_STAND_GROUND )
                 self:SetFlagAI( AI_TEMP_STAND_GROUND )
                 self.info.stand(self)
@@ -741,7 +753,7 @@ function ai_run(self, dist)
     if enemy_vis then
         move_to_goal(self, dist)
         self:ClearFlagAI(AI_LOST_SIGHT)
-        self.info.last_sighting = self.enemy:GetPos()
+        self.info.last_sighting = Vector(self.enemy:GetPos())
         return
     end
 
@@ -783,7 +795,7 @@ function ai_run(self, dist)
         end
 
         if IsValid(marker) then
-            self.info.last_sighting = marker:GetPos()
+            self.info.last_sighting = Vector(marker:GetPos())
             self.info.trail_time = marker.timestamp
             local p,y,r = self:GetAngles():Unpack()
             y = marker:GetAngles().yaw
