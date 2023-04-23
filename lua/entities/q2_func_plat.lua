@@ -137,7 +137,7 @@ end
 function ENT:WaitAndChange(func)
 
     local waittime = 1.0 --TODO: coop_elevator_delay
-    if #player.GetAll() > 1 and waittime > 0 then
+    if #level.players > 1 and waittime > 0 then
         if self.nextthink == 0 then
             self.move.endfunc = func
             self.think = self.WaitAndChangeThink

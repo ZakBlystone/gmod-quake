@@ -176,13 +176,18 @@ if SERVER then
 
     end
 
+    local v_prev_origin = Vector()
     local function level_run_entity(ent)
-        
-        level.current_entity = ent
-        if ent.movetype ~= MOVETYPE_NONE then ent.origin = ent:QGetPos() end
 
-        if ent:GetEvent() ~= EV_NONE then
+        level.current_entity = ent
+        if ent.movetype ~= MOVETYPE_NONE then 
+            ent.origin = ent:QGetPos() 
+            v_prev_origin:Set(ent.origin)
+        end
+
+        if ent.posted_event ~= nil and ent.posted_event ~= EV_NONE then
             ent:SetEvent(EV_NONE) -- clear active event
+            ent.posted_event = nil
         end
 
         level_run_think(ent)
@@ -195,7 +200,9 @@ if SERVER then
         end
 
         ent:QPostFrame()
-        if ent.movetype ~= MOVETYPE_NONE then ent:QSetPos(ent.origin) end
+        if ent.movetype ~= MOVETYPE_NONE then
+            if ent.origin ~= v_prev_origin then ent:QSetPos(ent.origin) end
+        end
 
     end
 
@@ -487,11 +494,11 @@ if SERVER then
             end
             table.sort(sorted, function(a,b) return a.gckb > b.gckb end)
             for k,v in ipairs(sorted) do
-                MsgC(Color(255,180,100), ("-- %i. %s x %i : %0.1fb\n"):format(k, v.classname, v.num, v.gckb))
+                MsgC(Color(255,180,100), ("-- %i. %s x %i : %0.1fb [%0.1fb]\n"):format(k, v.classname, v.num, v.gckb, v.gckb / v.num))
             end
             table.sort(sorted, function(a,b) return a.time > b.time end)
             for k,v in ipairs(sorted) do
-                MsgC(Color(100,180,255), ("-- %i. %s x %i : %0.3fms\n"):format(k, v.classname, v.num, v.time))
+                MsgC(Color(100,180,255), ("-- %i. %s x %i : %0.3fms [%0.3fms]\n"):format(k, v.classname, v.num, v.time, v.time / v.num))
             end
         end
 

@@ -41,10 +41,13 @@ function phys_impact( e1, trace )
 
 end
 
+local v_phys_push_entity_endpos = Vector()
 function phys_push_entity( ent, push )
 
     local start = ent:GetPos()
-    local endpos = start + push
+    local endpos = v_phys_push_entity_endpos
+    endpos:Set(start)
+    endpos:Add(push)
 
 ::retry::
 
@@ -114,6 +117,7 @@ local function clip_velocity(v, normal, out, overbounce)
 
 end
 
+local v_phys_toss_move = Vector()
 function phys_toss( ent )
 
     --print("BEGIN WITH GROUND ENTITY: " .. tostring(ent.groundentity))
@@ -137,11 +141,17 @@ function phys_toss( ent )
         phys_add_gravity(ent)
     end
 
-    local p,y,r = (ent.avelocity * level.frametime):Unpack()
-    local av = Angle( p,y,r )
-    ent:SetAngles( ent:GetAngles() + av )
+    if ent.avelocity:LengthSqr() > 0 then
+        local p,y,r = (ent.avelocity * level.frametime):Unpack()
+        local av = Angle( p,y,r )
+        ent:SetAngles( ent:GetAngles() + av )
+    end
 
-    local move = ent.velocity * level.frametime
+    if ent.velocity:LengthSqr() == 0 then return end
+    local move = v_phys_toss_move
+    move:Set(ent.velocity)
+    move:Mul(level.frametime)
+
     local trace = phys_push_entity(ent, move)
 
     if not IsValid(ent) then return end

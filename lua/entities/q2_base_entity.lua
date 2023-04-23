@@ -102,6 +102,7 @@ function ENT:SetupDataTables()
 end
 
 function ENT:PostEvent( ev )
+    self.posted_event = ev
     self:SetEvent(ev)
     AddOriginToPVS(self:GetPos()) -- HACK: event must transmit for trains
 end
