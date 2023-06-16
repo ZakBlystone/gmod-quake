@@ -4,10 +4,20 @@ AddCSLuaFile()
 
 print("INIT QUAKE")
 
+DeriveGamemode("sandbox")
+DEFINE_BASECLASS("gamemode_sandbox")
+
+GM.Name 	= "Quake 2"
+GM.Author 	= "Zak Blystone"
+GM.Email 	= "zakblystone@gmail.com"
+GM.Website 	= ""
+
 local function Load(file)
     AddCSLuaFile(file)
     include(file)
 end
+
+Load("player_class/player_quake2.lua")
 
 Load("utils/struct.lua")
 Load("utils/irt.lua")

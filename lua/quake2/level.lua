@@ -41,8 +41,8 @@ if SERVER then
         players = player.GetAll(),
     }
 
-    hook.Add("PlayerSelectSpawn", "q2_level_player_spawn", function()
-    
+    function level_select_spawn( ply, transition )
+
         local spawns = ents.FindByClass("q2_info_player_start")
         local coop_spawns = ents.FindByClass("q2_info_player_coop")
         local dm_spawns = ents.FindByClass("q2_info_player_deathmatch")
@@ -54,10 +54,10 @@ if SERVER then
 
         return spawns[#spawns]
 
-    end)
+    end
 
-    hook.Add("InitPostEntity", "q2_level_init", function()
-    
+    function level_init()
+
         local tg = ents.FindByName("ai_temp_goal")
         if not IsValid(tg) then
             tg = ents.Create("q2_base_entity")
@@ -69,9 +69,10 @@ if SERVER then
         level.ai_temp_goal = tg
         level.is_quake2 = #ents.FindByClass("q2_worldspawn") > 0
 
-    end)
+    end
 
-    hook.Add("PreCleanupMap", "q2_level_preclean", function()
+    function level_precleanup()
+
         level.time = 0
         level.framenum = 0
         level.sight_entity_framenum = 0
@@ -91,12 +92,10 @@ if SERVER then
         level.helpchanged = 0
         level.noise_table = {}
         level.players = player.GetAll()
-    end)
 
-    local pending_lightstyle_transmit = false
-    local lightstyle_cache = {}
+    end
 
-    hook.Add("PostCleanupMap", "q2_level_postclean", function()
+    function level_postcleanup()
 
         print("RECREATE TEMP GOAL")
         local tg = ents.FindByName("ai_temp_goal")
@@ -109,11 +108,12 @@ if SERVER then
         end
         level.ai_temp_goal = tg
 
-    end)
+    end
 
+    local pending_lightstyle_transmit = false
+    local lightstyle_cache = {}
     local indent = 0
     local t_idx = 0
-
 
     function level_update_lightstyle(style, str)
 
@@ -530,16 +530,16 @@ if SERVER then
     end
 
     local ptime = CurTime()
-    hook.Add("Think", "q2_level_think", function()
+    function level_think()
 
         if CurTime() - ptime > 0.1 then
             ptime = CurTime()
             level_run_frame()
         end
 
-    end)
+    end
 
-    local function level_free_player( ply )
+    function level_free_player( ply )
 
         if IsValid(ply.mynoise) then 
             print("Remove player noise " .. ply:Nick()) 
@@ -556,12 +556,8 @@ if SERVER then
 
     end
 
-    hook.Add("PlayerSpawn", "q2_level_init_player", level_init_player)
-    hook.Add("PlayerInitialSpawn", "q2_level_init_player", level_init_player)
-    hook.Add("PlayerDisconnected", "q2_level_free_player", level_free_player)
+    function level_show_help( ply )
 
-    hook.Add("ShowHelp", "q2_showhelp", function(ply)
-    
         if ply.client.showhelp then
             ply.client.showhelp = false
             return true
@@ -571,7 +567,7 @@ if SERVER then
         ply.client.pers.helpchanged = 0
         return true
 
-    end)
+    end
 
 else
 
@@ -640,8 +636,7 @@ else
 
     end)
 
-    hook.Add("HUDPaint", "q2_debug_groundentity", function()
-    
+    --[[hook.Add("HUDPaint", "q2_debug_groundentity", function()
 
         if true then return end
         local ply = LocalPlayer()
@@ -655,7 +650,7 @@ else
         local v = IsValid(ent) and ent:GetVelocity() or Vector(0,0,0)
         draw.SimpleText( tostring(ent) .. " : " .. tostring(v), "DermaLarge", 0, 500 )
 
-    end)
+    end)]]
 
     hook.Add("NotifyShouldTransmit", "q2_handle_transmit", function(ent, should)
     

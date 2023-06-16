@@ -1,0 +1,8 @@
+"quake2"
+{
+	"base"			"sandbox"
+	"title"			"quake2"
+	"menusystem" 	"1"
+	"maps" 			"quake2_start"
+	"category"		"pve"
+}

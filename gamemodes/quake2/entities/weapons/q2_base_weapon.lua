@@ -12,7 +12,7 @@ SWEP.WorldModel	= "models/weapons/w_pistol.mdl"
 SWEP.ViewModelFOV = 54
 
 SWEP.UseHands = true
-SWEP.HoldType = "fist"
+SWEP.HoldType = "pistol"
 
 util.PrecacheModel( SWEP.ViewModel )
 util.PrecacheModel( SWEP.WorldModel )

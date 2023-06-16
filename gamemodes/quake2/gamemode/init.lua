@@ -1,0 +1,79 @@
+module("quake2", package.seeall)
+
+AddCSLuaFile("cl_init.lua")
+
+include("shared.lua")
+
+DEFINE_BASECLASS("gamemode_sandbox")
+BASE_GAMEMODE = baseclass.Get("gamemode_base")
+
+function GM:PlayerSpawn( ply, transition )
+
+	player_manager.SetPlayerClass( ply, "player_quake2" )
+
+    BASE_GAMEMODE.PlayerSpawn( self, ply, transition )
+
+    level_init_player( ply, transition )
+
+end
+
+function GM:PlayerInitialSpawn( ply, transition )
+
+    level_init_player( ply, transition )
+
+end
+
+function GM:PlayerSelectSpawn( ply, transition )
+
+    local q2_spawn = level_select_spawn( ply, transition )
+    if q2_spawn then return q2_spawn end
+
+    return BaseClass.PlayerSelectSpawn( self, ply, transition )
+
+end
+
+function GM:PlayerDisconnected( ply )
+
+    level_free_player( ply )
+
+    return BaseClass.PlayerDisconnected( self, ply )
+
+end
+
+function GM:Think()
+
+    level_think()
+
+    return BaseClass.Think( self )
+
+end
+
+function GM:ShowHelp( ply )
+
+    level_show_help( ply )
+
+end
+
+function GM:InitPostEntity()
+
+    level_init()
+
+    return BaseClass.InitPostEntity( self )
+
+end
+
+function GM:PreCleanupMap()
+
+    level_precleanup()
+
+    return BaseClass.PreCleanupMap( self )
+
+end
+
+function GM:PostCleanupMap()
+
+    level_postcleanup()
+
+    return BaseClass.PostCleanupMap( self )
+
+end
