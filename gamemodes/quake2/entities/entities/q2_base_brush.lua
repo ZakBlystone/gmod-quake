@@ -8,6 +8,7 @@ ENT.Base = "q2_base_entity"
 ENT.PrintName = "Generic Brush"
 ENT.Author = "Zak"
 ENT.IsBrush = true
+ENT.DebugColor = Color(255,0,0)
 
 function ENT:UpdateTransmitState()
     if self:HasFlagSV( SVF_NOCLIENT ) then return TRANSMIT_NEVER end
@@ -81,11 +82,26 @@ end
 
 if CLIENT then
 
+    local brush_dbg_color = CreateConVar("q2_cl_show_brushents", "0", FCVAR_NONE, "Show debug coloring on brush entities")
+
+    local matcolor = CreateMaterial("brushdbg_mat", "LightmappedGeneric", {
+
+    })
+
     hook.Add("PostDrawOpaqueRenderables", "q2_draw_brushes", function()
     
+        local colorize = brush_dbg_color:GetInt() ~= 0
         for _,v in ipairs(ents.GetAll()) do
             if v.IsBrush and v.transmit_state then
+                
+                if colorize then
+                    local c = v.DebugColor
+                    matcolor:SetVector("$color", Vector(c.r/255,c.g/255,c.b/255))
+                    render.BrushMaterialOverride(matcolor) 
+                end
                 v:Draw()
+                if colorize then render.BrushMaterialOverride(nil) end
+
             end
         end
 

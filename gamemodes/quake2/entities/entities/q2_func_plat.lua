@@ -13,6 +13,8 @@ ENT.ShouldNormalize = false
 ENT.Sound_Start = Sound("quake2/plats/pt1_strt.wav")
 ENT.Sound_End = Sound("quake2/plats/pt1_end.wav")
 
+ENT.DebugColor = Color(255,0,255)
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)

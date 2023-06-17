@@ -8,6 +8,7 @@ ENT.Base = "q2_base_brush"
 ENT.PrintName = "Quake 2 Button"
 ENT.Author = "Zak"
 ENT.Sound_Press = Sound("quake2/switches/butn2.wav")
+ENT.DebugColor = Color(0,255,0)
 
 function ENT:Initialize()
 

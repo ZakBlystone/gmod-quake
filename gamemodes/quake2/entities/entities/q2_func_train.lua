@@ -8,6 +8,8 @@ ENT.Base = "q2_base_brush"
 ENT.PrintName = "Quake 2 Train"
 ENT.Author = "Zak"
 
+ENT.DebugColor = Color(255,100,0)
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
