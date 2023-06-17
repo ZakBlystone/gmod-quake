@@ -8,6 +8,8 @@ ENT.Base = "q2_base_brush"
 ENT.PrintName = "Quake 2 Explosive"
 ENT.Author = "Zak"
 
+ENT.DebugColor = Color(80,255,255)
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -20,32 +22,51 @@ function ENT:Initialize()
     if bit.band(sf, 1) ~= 0 then
         -- hide this and show it later
         self:SetSolid(SOLID_NONE)
+        self:SetFlagSV(SVF_NOCLIENT)
+        self.use = self.ExplosiveSpawn
     else
         self:SetSolid(SOLID_BSP)
         if self.targetname then
-            self.use = function(self, other, activator)
-                self:Explode(self, other, self.health, vec3_origin)
-            end
+            self.use = self.ExplosiveUse
         end
     end
 
     if bit.band(sf, 2) ~= 0 then self:SetFlagFX( EF_ANIM_ALL ) end
     if bit.band(sf, 4) ~= 0 then self:SetFlagFX( EF_ANIM_ALLFAST ) end
 
-    if self.use == nil then
-        self:SetHealth(100)
+    if self.use ~= self.ExplosiveUse then
 
-        self.die = function( self, attacker, dmg )
-            self:Explode( dmg:GetInflictor(), attacker, dmg, vec3_origin )
-        end
+        self:SetHealth(self.health or 100)
 
+        self.die = self.ExplosiveDie
         self.takedamage = DAMAGE_YES
 
     else
 
-        self:SetHealth(self.health or 100)
+        --self:SetHealth(self.health or 100)
 
     end
+
+end
+
+function ENT:ExplosiveSpawn( other )
+
+    self:SetSolid(SOLID_BSP)
+    self:ClearFlagSV(SVF_NOCLIENT)
+    self.use = nil
+    -- TODO: KillBox inside self
+
+end
+
+function ENT:ExplosiveUse( other )
+
+    self:Explode(self, other, self.health, vec3_origin)
+
+end
+
+function ENT:ExplosiveDie( attacker, dmg )
+
+    self:Explode( dmg:GetInflictor(), attacker, dmg, vec3_origin )
 
 end
 
