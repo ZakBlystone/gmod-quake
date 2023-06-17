@@ -586,7 +586,7 @@ else
 
     hook.Add("PreRender", "q2_level_prerender", function()
 
-        local dt = RealTime() - level.sync_time
+        local dt = CurTime() - level.sync_time
         dt = dt / level.frametime
         dt = math.min(dt, 1)
 
@@ -604,7 +604,7 @@ else
     end)
 
     net.Receive("q2_level_sync", function(len)
-        level.sync_time = RealTime()
+        level.sync_time = CurTime()
         level.gckb_p = level.gckb
         level.gckb = net.ReadUInt(32)
         level.gckbf = net.ReadInt(32)

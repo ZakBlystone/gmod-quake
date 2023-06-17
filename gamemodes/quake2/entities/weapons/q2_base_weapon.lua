@@ -303,7 +303,7 @@ function SWEP:QPostFrame() end
 
 function SWEP:FrameInterp()
 
-    local dt = RealTime() - level.sync_time
+    local dt = CurTime() - level.sync_time
     dt = dt / self:FrameTime()
     dt = math.min(dt, 1)
     return dt

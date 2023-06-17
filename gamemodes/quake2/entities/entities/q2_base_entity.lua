@@ -249,7 +249,7 @@ function ENT:QPostFrame()
 
     if SERVER and self.Interpolated and self.movetype ~= MOVETYPE_NONE then
         self:SetOldPosition( self:GetPosition() )
-        self:SetPosition( self:QGetPos() )
+        self:SetPosition( self.origin )
         --self:SetAbsVelocity( self.velocity / level.frametime )
     end
 
@@ -257,7 +257,7 @@ end
 
 function ENT:FrameInterp()
 
-    local dt = RealTime() - level.sync_time
+    local dt = CurTime() - level.sync_time
     dt = dt / self:FrameTime()
     dt = math.min(dt, 1)
     return dt
@@ -278,7 +278,7 @@ function ENT:BeginFrame()
 end
 
 function ENT:FrameTime()
-    return 0.1
+    return level.frametime
 end
 
 function ENT:InitFields()
