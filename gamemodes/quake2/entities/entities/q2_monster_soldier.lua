@@ -45,6 +45,7 @@ function ENT:Initialize()
 		self.info.attack = self.Attack
 		self.info.sight = self.Sight
 		self.info.run = self.Run
+		self.info.scale = 1.2
 
 		self.info.stand(self)
 		self:Start_Walk()

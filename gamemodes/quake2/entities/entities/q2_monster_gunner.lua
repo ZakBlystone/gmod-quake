@@ -38,6 +38,7 @@ function ENT:Initialize()
 		self.info.sight = self.Sight
 		self.info.run = self.Run
         self.info.search = self.Search
+        self.info.scale = 1.15
 
 		self.info.stand(self)
 		self:Start_Walk()
