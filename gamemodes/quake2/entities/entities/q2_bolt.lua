@@ -37,6 +37,8 @@ function ENT:Initialize()
         self:SetCollisionBounds(Vector(0,0,0), Vector(0,0,0))
         self:DoSound( self.SoundFly )
 
+        self:QSetPos( self.origin )
+
         self:SetOldPosition( self:GetPos() - self.velocity * level.frametime )
         self:SetPosition( self:GetPos() )
 

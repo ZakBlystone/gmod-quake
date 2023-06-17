@@ -295,7 +295,7 @@ function ENT:InitFields()
 
     self.frame_interp_time = 0
     self.pos_interp_time = 0
-    self.old_pos = self:GetPosition()
+    self.old_pos = self:GetOldPosition()
     self.new_pos = self:GetPosition()
     self.old_frame = 0
     self.new_frame = 0
