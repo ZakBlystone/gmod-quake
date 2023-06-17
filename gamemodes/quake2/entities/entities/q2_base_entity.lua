@@ -185,18 +185,6 @@ local interp_vector = Vector()
 local interp_vector2 = Vector()
 function ENT:Think()
 
-    if CLIENT then
-        self.old_pos = self:GetOldPosition() --self.new_pos
-        self.new_pos = self:GetPosition()
-
-        local ev = self:GetEvent()
-
-        -- teleported
-        if ev == EV_OTHER_TELEPORT then
-            self.old_pos = self.new_pos
-        end
-    end
-
     if CLIENT and self.Interpolated then
         if self.old_pos:Length() == 0 then
             return
@@ -209,6 +197,7 @@ function ENT:Think()
         interp_vector2:Mul( dt )
         interp_vector:Add( interp_vector2 )
         self:SetPos( interp_vector )
+        self:SetAngles( LerpAngle(dt, self.old_angles, self.new_angles) )
     end
 
 end
@@ -273,6 +262,20 @@ function ENT:BeginFrame()
     if self.Interpolated then
         self.old_frame = self.new_frame
         self.new_frame = self:GetFrame()
+
+        self.old_angles:Set( self.new_angles )
+        self.new_angles:Set( self:GetAngles() )
+    end
+
+    self.old_pos = self:GetOldPosition() --self.new_pos
+    self.new_pos = self:GetPosition()
+
+    local ev = self:GetEvent()
+
+    -- teleported
+    if ev == EV_OTHER_TELEPORT then
+        self.old_pos:Set( self.new_pos )
+        self.old_angles:Set( self:GetAngles() )
     end
 
 end
@@ -368,6 +371,9 @@ function ENT:InitFields()
         decel_distance = 0,
         endfunc = nil,
     }
+
+    self.old_angles = self:GetAngles()
+    self.new_angles = self:GetAngles()
 
     self:SetEvent(EV_NONE)
 
