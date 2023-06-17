@@ -1462,3 +1462,12 @@ function ArmorIndex(ent)
 	return 0
 
 end
+
+if SERVER then
+
+	concommand.Add("q2_give_powercubes", function(p)
+		p.client.pers.inventory[ item_find_by_class("key_power_cube").index ] = 100
+		p.client.pers.power_cubes = 0xFFFFFFFF
+	end)
+
+end
