@@ -45,8 +45,8 @@ function ENT:Initialize()
         if spawn_temp.lip == 0 then spawn_temp.lip = 8 end
         print("SPAWN WITH LIP: " .. spawn_temp.lip)
 
-        self.pos1 = self:GetPos()
-        self.pos2 = self:GetPos()
+        self.pos1 = self:QGetPos()
+        self.pos2 = self:QGetPos()
 
         if spawn_temp.height ~= 0 then
             self.pos2.z = self.pos2.z - spawn_temp.height * QUAKE2_SCALE
@@ -62,7 +62,7 @@ function ENT:Initialize()
         if self.targetname ~= nil then
             self.move.state = STATE_UP
         else
-            self:SetPos( self.pos2 )
+            self:QSetPos( self.pos2 )
             self.move.state = STATE_BOTTOM
         end
 
