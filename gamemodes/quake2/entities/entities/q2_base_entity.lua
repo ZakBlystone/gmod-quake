@@ -109,9 +109,8 @@ function ENT:SetupDataTables()
 
     if cvar_ent_show_names:GetInt() ~= 0 then
         self:NetworkVar( "String", 2, "NameDebug")
+        self:NetworkVarNotify( "NameDebug", self.RecvNameDebug )
     end
-
-    self:NetworkVarNotify( "NameDebug", self.RecvNameDebug )
 
 end
 
