@@ -61,6 +61,9 @@ function ENT:Initialize()
             self.pos2, self.pos1 = self.pos1, self.pos2
             self.angles:Set(self.pos1)
             self.movedir:Mul(-1)
+            self.started_open = true
+        else
+            self.started_open = false
         end
 
         if self.health ~= 0 then
@@ -92,8 +95,17 @@ function ENT:Initialize()
         self.nextthink = level.time + level.frametime
 
 
+        self:UpdateDebugStr()
 
     end
+
+end
+
+function ENT:FillDebugKeys(t)
+
+    BaseClass.FillDebugKeys(self, t)
+
+    t[#t+1] = "started_open"
 
 end
 

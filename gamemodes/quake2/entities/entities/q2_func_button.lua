@@ -19,6 +19,7 @@ function ENT:Initialize()
     if SERVER then
 
         G_SetMoveDir(self.q2_angles, self.movedir)
+        self.angles:Mul(0)
         self.movetype = MOVETYPE_STOP
         self:SetSolid(SOLID_BSP)
 
