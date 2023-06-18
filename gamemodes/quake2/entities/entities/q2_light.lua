@@ -8,6 +8,7 @@ ENT.Base = "q2_base_point"
 ENT.PrintName = "Light"
 ENT.Interpolated = false
 ENT.Dormant = true
+ENT.NeverTransmitEventInDebug = true
 
 START_OFF = 1
 

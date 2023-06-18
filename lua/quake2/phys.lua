@@ -178,13 +178,18 @@ end
 function phys_push( ent, move, amove )
 
 
+    --ent.origin:Set( ent.origin + move )
     ent:SetPos( ent:GetPos() + move )
 
-    for _, v in ipairs(level.players) do
-        if v.groundentity == ent then
-            v:SetPos( v:GetPos() + move )
-            --v:SetVelocity( move )
+    if not ent.PhysVirtual then
+
+        for _, v in ipairs(level.players) do
+            if v.groundentity == ent then
+                v:SetPos( v:GetPos() + move )
+                --v:SetVelocity( move )
+            end
         end
+
     end
 
 end

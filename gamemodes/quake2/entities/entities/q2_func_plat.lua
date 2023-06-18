@@ -7,8 +7,10 @@ DEFINE_BASECLASS( "q2_base_brush" )
 ENT.Base = "q2_base_brush"
 ENT.PrintName = "Quake 2 Plat"
 ENT.Author = "Zak"
-ENT.Interpolated = true
+ENT.AutomaticFrameAdvance = true
+ENT.Interpolated = false
 ENT.ShouldNormalize = false
+ENT.PhysVirtual = true
 
 ENT.Sound_Start = Sound("quake2/plats/pt1_strt.wav")
 ENT.Sound_End = Sound("quake2/plats/pt1_end.wav")
@@ -65,6 +67,7 @@ function ENT:Initialize()
             self.move.state = STATE_UP
         else
             self:QSetPos( self.pos2 )
+            self:SetPos( self.pos2 )
             self.move.state = STATE_BOTTOM
         end
 
@@ -259,5 +262,32 @@ end
 function ENT:MoveDone()
 
     phys_move_done(self)
+
+end
+
+if SERVER then
+
+function ENT:Think()
+
+    self:NextThink(CurTime())
+    return true
+
+end
+
+function ENT:QPreFrame()
+
+    self:QSetPos( self.origin )
+
+end
+
+function ENT:QPostFrame()
+
+    local vel = self.velocity
+
+    self:SetLocalVelocity( vel )
+    self:SetMoveType(_G.MOVETYPE_PUSH)
+    self:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)
+
+end
 
 end

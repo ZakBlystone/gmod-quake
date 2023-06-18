@@ -9,8 +9,12 @@ ENT.PrintName = "Generic Brush"
 ENT.Author = "Zak"
 ENT.IsBrush = true
 ENT.DebugColor = Color(255,0,0)
+ENT.DebugAsTranslucent = false
 
 function ENT:UpdateTransmitState()
+    if cvar_ent_show_names and cvar_ent_show_names:GetInt() ~= 0 and not self.NeverTransmitEventInDebug then
+        return TRANSMIT_ALWAYS
+    end
     if self:HasFlagSV( SVF_NOCLIENT ) then return TRANSMIT_NEVER end
 
     return TRANSMIT_ALWAYS
@@ -82,22 +86,27 @@ end
 
 if CLIENT then
 
-    local brush_dbg_color = CreateConVar("q2_cl_show_brushents", "0", FCVAR_NONE, "Show debug coloring on brush entities")
+    cvar_brush_dbg_color = CreateConVar("q2_cl_show_brushents", "0", FCVAR_NONE, "Show debug coloring on brush entities")
 
-    local matcolor = CreateMaterial("brushdbg_mat", "LightmappedGeneric", {
+    local matcolor = CreateMaterial("brushdbg_mat", "LightmappedGeneric", {})
 
+    local matcolor_trans = CreateMaterial("brushdbg_mat2", "LightmappedGeneric", {
+        ["$translucent"] = "1",
+        ["$alpha"] = "0.5",
     })
 
     hook.Add("PostDrawOpaqueRenderables", "q2_draw_brushes", function()
     
-        local colorize = brush_dbg_color:GetInt() ~= 0
+        local colorize = cvar_brush_dbg_color:GetInt() ~= 0
+        local names = cvar_ent_show_names:GetInt() ~= 0
         for _,v in ipairs(ents.GetAll()) do
             if v.IsBrush and v.transmit_state then
                 
                 if colorize then
                     local c = v.DebugColor
-                    matcolor:SetVector("$color", Vector(c.r/255,c.g/255,c.b/255))
-                    render.BrushMaterialOverride(matcolor) 
+                    local m = v.DebugAsTranslucent and matcolor_trans or matcolor
+                    m:SetVector("$color", Vector(c.r/255,c.g/255,c.b/255))
+                    render.BrushMaterialOverride(m) 
                 end
                 v:Draw()
                 if colorize then render.BrushMaterialOverride(nil) end

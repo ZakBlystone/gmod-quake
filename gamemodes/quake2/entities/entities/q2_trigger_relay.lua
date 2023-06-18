@@ -6,8 +6,11 @@ DEFINE_BASECLASS( "q2_base_point" )
 
 ENT.Base = "q2_base_point"
 ENT.PrintName = "Trigger Relay"
+ENT.DebugColor = Color(200,180,255)
 
 function ENT:Initialize()
+
+    self.wasused = false
 
     BaseClass.Initialize(self)
 
@@ -15,8 +18,17 @@ function ENT:Initialize()
 
 end
 
+function ENT:FillDebugKeys(t)
+
+    BaseClass.FillDebugKeys(self, t)
+
+    t[#t+1] = "wasused"
+end
+
 function ENT:RelayUse(other, activator)
 
     G_UseTargets( self, activator )
+    self.wasused = true
+    self:UpdateDebugStr()
 
 end

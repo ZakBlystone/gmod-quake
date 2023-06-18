@@ -35,7 +35,7 @@ SWEP.Secondary.Automatic = false
 SWEP.Spawnable = false
 SWEP.Model = "models/weapons/v_shotg/tris.md2"
 SWEP.IsQuake2 = true
-SWEP.IsWeapon = true
+SWEP.IsWeaponEntity = true
 
 SWEP.FireFrames = {}
 SWEP.PauseFrames = nil

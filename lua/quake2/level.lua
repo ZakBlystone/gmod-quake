@@ -7,6 +7,7 @@ if SERVER then
     resource.AddFile( "models/quake2/hitbox_monster.mdl" )
 
     util.AddNetworkString("q2_level_sync")
+    util.AddNetworkString("q2_level_reset")
     util.AddNetworkString("q2_level_lightstyle")
 
     level = level or {
@@ -108,6 +109,9 @@ if SERVER then
         end
         level.ai_temp_goal = tg
 
+        net.Start("q2_level_reset")
+        net.Broadcast()
+
     end
 
     local pending_lightstyle_transmit = false
@@ -180,7 +184,10 @@ if SERVER then
     local function level_run_entity(ent)
 
         level.current_entity = ent
-        if ent.movetype ~= MOVETYPE_NONE then 
+
+        if ent.QPreFrame then ent:QPreFrame() end
+
+        if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then 
             ent.origin = ent:QGetPos() 
             v_prev_origin:Set(ent.origin)
         end
@@ -200,7 +207,7 @@ if SERVER then
         end
 
         ent:QPostFrame()
-        if ent.movetype ~= MOVETYPE_NONE then
+        if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then
             if ent.origin ~= v_prev_origin then ent:QSetPos(ent.origin) end
         end
 
@@ -582,7 +589,14 @@ else
         old_playerstate = playerstate_make(),
         playerstate = playerstate_make(),
         layout = nil,
+        targetlayout = {},
+        targetlayouthash = {},
     }
+
+    net.Receive("q2_level_reset", function()
+        level.targetlayout = {}
+        level.targetlayouthash = {}
+    end)
 
     hook.Add("PreRender", "q2_level_prerender", function()
 
@@ -621,6 +635,15 @@ else
         for _,v in ipairs(ents.GetAll()) do
             if not v.IsQuake2 then continue end
             v:BeginFrame()
+            if v.targetname and v.targetname ~= "nil" then
+                level.targetlayouthash[v.targetname] = level.targetlayouthash[v.targetname] or {}
+                local h = level.targetlayouthash[v.targetname]
+                if h[v:EntIndex()] == nil then
+                    level.targetlayout[v.targetname] = level.targetlayout[v.targetname] or {}
+                    h[v:EntIndex()] = true
+                    table.insert(level.targetlayout[v.targetname], v)
+                end
+            end
         end
 
         local ps, old_ps = playerstate_get()

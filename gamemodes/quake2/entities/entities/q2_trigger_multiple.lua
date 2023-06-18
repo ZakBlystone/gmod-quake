@@ -6,6 +6,8 @@ DEFINE_BASECLASS( "q2_base_brush" )
 
 ENT.Base = "q2_base_brush"
 ENT.PrintName = "Trigger Multiple"
+ENT.DebugColor = Color(200,160,0)
+ENT.DebugAsTranslucent = true
 
 ENT.TriggerSounds = {
     Sound("quake2/misc/secret.wav"),
@@ -115,4 +117,9 @@ function ENT:EndTouch(ent)
 
 end
 
-function ENT:Draw() return end
+function ENT:Draw()
+    if cvar_brush_dbg_color:GetInt() ~= 0 then
+        self:DrawModel()
+    end
+    return 
+end
