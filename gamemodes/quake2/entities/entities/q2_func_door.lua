@@ -63,9 +63,9 @@ function ENT:Initialize()
         self.moveinfo.wait = self.wait
 
         self.moveinfo.start_origin = self.pos1
-        self.moveinfo.start_angles = self:GetAngles()
+        self.moveinfo.start_angles:Set(self.angles)
         self.moveinfo.end_origin = self.pos2
-        self.moveinfo.end_angles = self:GetAngles()
+        self.moveinfo.end_angles:Set(self.angles)
 
         if bit.band(self.spawnflags, 16) ~= 0 then
             self:SetFlagFX(EF_ANIM_ALL)

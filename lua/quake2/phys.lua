@@ -180,6 +180,7 @@ function phys_push( ent, move, amove )
 
     --ent.origin:Set( ent.origin + move )
     ent:SetPos( ent:GetPos() + move )
+    ent.angles:Add( amove )
 
     if not ent.PhysVirtual then
 
@@ -280,10 +281,10 @@ function phys_accel_move(ent)
     move.remaining_distance = move.remaining_distance - move.current_speed
 
     if move.current_speed == 0 then
-        phys_calc_accel_move(ent)
+        phys_calc_accel_move(ent.moveinfo)
     end
 
-    phys_accelerate(ent)
+    phys_accelerate(ent.moveinfo)
 
     if move.remaining_distance <= move.current_speed then
         phys_move_final(ent)
@@ -296,9 +297,8 @@ function phys_accel_move(ent)
 
 end
 
-function phys_calc_accel_move(ent)
+function phys_calc_accel_move(move)
 
-    local move = ent.moveinfo
     local function AccelerationDistance(target, rate)
         return target * ((target / rate) + 1) / 2
     end
@@ -325,9 +325,8 @@ function phys_calc_accel_move(ent)
 
 end
 
-function phys_accelerate(ent)
+function phys_accelerate(move)
 
-    local move = ent.moveinfo
 	if move.remaining_distance <= move.decel_distance then
 
 		if move.remaining_distance < move.decel_distance then
@@ -389,4 +388,172 @@ function phys_accelerate(ent)
 		return
 	end
 
+end
+
+local function phys_anglemove_done(ent)
+
+    ent.avelocity:Mul(0)
+    if ent.moveinfo.endfunc then ent.moveinfo.endfunc(ent) end
+
+end
+
+local function phys_anglemove_final(ent)
+
+    local move = nil
+    if ent.moveinfo.state == STATE_UP then
+        move = ent.moveinfo.end_angles - ent.angles
+    else
+        move = ent.moveinfo.start_angles - ent.angles
+    end
+
+    if move:Length() == 0 then
+        phys_anglemove_done(ent)
+        return
+    end
+
+    ent.avelocity:Set(move)
+    ent.avelocity:Mul(1.0 / level.frametime)
+    ent.think = phys_anglemove_done
+    ent.nextthink = level.time + level.frametime
+
+end
+
+local function phys_anglemove_begin(ent)
+
+    local dest_delta = nil
+    if ent.moveinfo.state == STATE_UP then
+        dest_delta = ent.moveinfo.end_angles - ent.angles
+    else
+        dest_delta = ent.moveinfo.start_angles - ent.angles
+    end
+
+    local len = dest_delta:Length()
+    local traveltime = len / ent.moveinfo.speed
+
+    if traveltime < level.frametime then
+        phys_anglemove_final(ent)
+        return
+    end
+
+    local frames = math.floor(traveltime / level.frametime)
+
+    ent.avelocity:Set(dest_delta)
+    ent.avelocity:Mul(1.0 / traveltime)
+    ent.nextthink = level.time + frames * level.frametime
+    ent.think = phys_anglemove_final
+
+end
+
+function phya_anglemove_calc(ent, endfunc)
+
+    ent.avelocity:Mul(0)
+    ent.moveinfo.endfunc = endfunc
+
+    if level.current_entity == (ent:HasFlag(FL_TEAMSLAVE) and ent.teammaster or ent) then
+        phys_anglemove_begin(ent)
+    else
+        ent.nextthink = level.time + level.frametime
+        ent.think = phys_anglemove_begin
+    end
+
+end
+
+-- DOOR STUFF
+
+function door_calc_move_speed(self)
+
+    -- TODO Team stuff
+
+    local min = math.abs(self.moveinfo.distance)
+    local time = min / self.moveinfo.speed
+
+end
+
+local function door_hit_top(self)
+
+    -- TODO team stuff
+
+    self.moveinfo.state = STATE_TOP
+    if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
+        return
+    end
+
+    if self.moveinfo.wait >= 0 then
+        self.think = door_go_down
+        self.nextthink = level.time + self.moveinfo.wait
+    end
+
+end
+
+local function door_hit_bottom(self)
+
+    -- TODO team stuff
+
+    self.moveinfo.state = STATE_BOTTOM
+    -- use areaportals
+
+end
+
+function door_go_down(self)
+
+    if self.max_health ~= 0 then
+        self.takedamage = DAMAGE_YES
+        self.health = self.max_health
+    end
+
+    self.moveinfo.state = STATE_DOWN
+
+    if self:GetClass() == "q2_func_door" then
+        phys_move_calc(self, self.moveinfo.start_origin, door_hit_bottom)
+    elseif self:GetClass() == "q2_func_door_rotating" then
+        phya_anglemove_calc(self, door_hit_bottom)
+    end
+
+end
+
+function door_go_up(self, activator)
+
+    if not IsValid(activator) then return end
+
+    if self.moveinfo.state == STATE_UP then return end
+    if self.moveinfo.state == STATE_TOP then
+
+        if self.moveinfo.wait >= 0 then
+            self.nextthink = level.time + self.moveinfo.wait
+        end
+
+        return
+
+    end
+
+    -- TODO team stuff
+
+    self.moveinfo.state = STATE_UP
+
+    if self:GetClass() == "q2_func_door" then
+        phys_move_calc(self, self.moveinfo.start_origin, door_hit_top)
+    elseif self:GetClass() == "q2_func_door_rotating" then
+        phya_anglemove_calc(self, door_hit_top)
+    end
+
+    G_UseTargets(self, activator)
+
+end
+
+function door_use(self, other, activator)
+
+    if not IsValid(self) or not IsValid(activator) then return end
+
+    -- TODO team chain
+
+    if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
+        if self.moveinfo.state == STATE_UP or self.moveinfo.state == STATE_TOP then
+            -- TODO teamchain
+            door_go_down(self)
+        end
+        return
+    end
+
+    -- TODO teamchain
+    door_go_up(self, activator)
 end

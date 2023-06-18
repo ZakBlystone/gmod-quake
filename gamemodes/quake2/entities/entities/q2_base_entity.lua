@@ -306,6 +306,10 @@ function ENT:InitFields()
     self.__fields_initialized = true
 
     if SERVER then self.origin = self:QGetPos() end
+    if SERVER then
+        local ang = self:GetAngles() 
+        self.angles = Vector(ang.x, ang.y, ang.z)
+    end
     if CLIENT then 
         self.namedebugdata = ""
         self.targetname = ""
@@ -374,12 +378,13 @@ function ENT:InitFields()
     self.teammaster = nil
     self.teamchain = nil
     self.health = 0
+    self.maxhealth = 0
     self.moveinfo = {
         state = 0,
         start_origin = Vector(0,0,0),
         end_origin = Vector(0,0,0),
-        start_angles = Angle(0,0,0),
-        end_angles = Angle(0,0,0),
+        start_angles = Vector(0,0,0),
+        end_angles = Vector(0,0,0),
         dir = Vector(0,0,0),
         distance = 0,
         wait = self.wait,

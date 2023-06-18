@@ -7,6 +7,9 @@ DEFINE_BASECLASS( "q2_base_brush" )
 ENT.Base = "q2_base_brush"
 ENT.PrintName = "Quake 2 Train"
 ENT.Author = "Zak"
+ENT.AutomaticFrameAdvance = true
+ENT.Interpolated = false
+ENT.PhysVirtual = true
 
 ENT.DebugColor = Color(255,100,0)
 

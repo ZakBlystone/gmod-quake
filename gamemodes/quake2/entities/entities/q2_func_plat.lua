@@ -72,9 +72,9 @@ function ENT:Initialize()
         end
 
         self.move.start_origin = self.pos1
-        self.move.start_angles = self:GetAngles()
+        self.move.start_angles:Set(self.angles)
         self.move.end_origin = self.pos2
-        self.move.end_angles = self:GetAngles()
+        self.move.end_angles:Set(self.angles)
 
         self.move.speed = self.speed
         self.move.accel = self.accel
@@ -231,13 +231,13 @@ end
 
 function ENT:CalcAccelMove()
 
-    phys_calc_accel_move(self)
+    phys_calc_accel_move(self.moveinfo)
 
 end
 
 function ENT:Accelerate()
 
-    phys_accelerate(self)
+    phys_accelerate(self.moveinfo)
 
 end
 
@@ -262,32 +262,5 @@ end
 function ENT:MoveDone()
 
     phys_move_done(self)
-
-end
-
-if SERVER then
-
-function ENT:Think()
-
-    self:NextThink(CurTime())
-    return true
-
-end
-
-function ENT:QPreFrame()
-
-    self:QSetPos( self.origin )
-
-end
-
-function ENT:QPostFrame()
-
-    local vel = self.velocity
-
-    self:SetLocalVelocity( vel )
-    self:SetMoveType(_G.MOVETYPE_PUSH)
-    self:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)
-
-end
 
 end

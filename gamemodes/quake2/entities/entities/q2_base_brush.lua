@@ -117,3 +117,60 @@ if CLIENT then
     end)
 
 end
+
+
+if SERVER then
+
+    local temp_angle = Angle()
+    function ENT:Think()
+    
+        if self.PhysVirtual then
+
+            self:NextThink(CurTime())
+            return true
+
+        else
+
+            BaseClass.Think(self)
+
+        end
+    
+    end
+    
+    function ENT:QPreFrame()
+    
+        if self.PhysVirtual then
+
+            local ax,ay,az = self.angles:Unpack()
+            temp_angle:SetUnpacked(ax,ay,az)
+            self:QSetPos( self.origin )
+            self:SetAngles( temp_angle )
+
+        else
+
+            if BaseClass.QPreFrame then BaseClass.QPreFrame(self) end
+
+        end
+    
+    end
+    
+    function ENT:QPostFrame()
+    
+        if self.PhysVirtual then
+
+            local ax,ay,az = self.avelocity:Unpack()
+            temp_angle:SetUnpacked(ax,ay,az)
+            self:SetLocalVelocity( self.velocity )
+            self:SetLocalAngularVelocity( temp_angle )
+            self:SetMoveType(_G.MOVETYPE_PUSH)
+            self:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)
+    
+        else
+
+            BaseClass.QPostFrame(self)
+
+        end
+
+    end
+    
+end

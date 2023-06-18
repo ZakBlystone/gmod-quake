@@ -98,6 +98,7 @@ local converters = {
     ["misc_strogg_ship"] = "q2_misc_strogg_ship",
     ["func_button"] = "q2_func_button",
     ["func_conveyor"] = "q2_func_water",
+    ["func_door_rotating"] = "q2_func_door_rotating",
     ["func_explosive"] = "q2_func_explosive",
     ["func_plat"] = "q2_func_plat",
     ["func_timer"] = "q2_func_timer",

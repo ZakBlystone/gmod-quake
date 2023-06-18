@@ -1,0 +1,108 @@
+module("quake2", package.seeall)
+
+AddCSLuaFile()
+
+DEFINE_BASECLASS( "q2_base_brush" )
+
+ENT.Base = "q2_base_brush"
+ENT.PrintName = "Quake 2 Door Rotating"
+ENT.Author = "Zak"
+ENT.AutomaticFrameAdvance = true
+ENT.Interpolated = false
+ENT.PhysVirtual = true
+
+ENT.DoorStartSound = Sound("quake2/doors/dr1_strt.wav")
+ENT.DoorEndSound = Sound("quake2/doors/dr1_end.wav")
+
+function ENT:Initialize()
+
+    BaseClass.Initialize(self)
+
+    if SERVER then
+
+        self.angles:SetUnpacked(0,0,0)
+        self.movedir:Mul(0)
+
+        if bit.band(self.spawnflags, DOOR_X_AXIS) ~= 0 then
+            self.movedir.z = 1.0
+        elseif bit.band(self.spawnflags, DOOR_Y_AXIS) ~= 0 then
+            self.movedir.x = 1.0
+        else
+            self.movedir.y = 1.0
+        end
+
+        if bit.band(self.spawnflags, DOOR_REVERSE) ~= 0 then
+            self.movedir:Mul(-1)
+        end
+
+        if spawn_temp.distance == 0 then
+            print("DOOR ROTATING SPAWNED WITHOUT DISTANCE")
+            spawn_temp.distance = 90
+        end
+
+        self.pos1 = Vector(0,0,0)
+        self.pos2 = self.angles + self.movedir * spawn_temp.distance
+        self.moveinfo.distance = spawn_temp.distance
+
+        self.movetype = MOVETYPE_PUSH
+        self:SetSolid(SOLID_BSP)
+        self.use = door_use
+
+        if self.speed == 0 then self.speed = 100 end
+        if self.accel == 0 then self.accel = self.speed end
+        if self.decel == 0 then self.decel = self.speed end
+        if self.wait == 0 then self.wait = 3 end
+        if self.dmg == 0 then self.dmg = 2 end
+
+
+        -- TODO setup sounds
+
+        if bit.band(self.spawnflags, DOOR_START_OPEN) ~= 0 then
+            self.pos2, self.pos1 = self.pos1, self.pos2
+            self.angles:Set(self.pos1)
+            self.movedir:Mul(-1)
+        end
+
+        if self.health ~= 0 then
+            self.takedamage = DAMAGE_YES
+            self.dir = self.DoorKilled
+            self.maxhealth = self.health
+        end
+
+        if self.targetname ~= nil and self.message ~= nil then
+            self.touch = self.DoorTouch
+        end
+
+        self.moveinfo.state = STATE_BOTTOM
+        self.moveinfo.speed = self.speed
+        self.moveinfo.accel = self.accel
+        self.moveinfo.decel = self.decel
+        self.moveinfo.wait = self.wait
+        self.moveinfo.start_origin:Set( self.origin )
+        self.moveinfo.start_angles:Set( self.pos1 )
+        self.moveinfo.end_origin:Set( self.origin )
+        self.moveinfo.end_angles:Set( self.pos2 )
+
+        if bit.band(self.spawnflags, 16) ~= 0 then
+            self:SetFlagFX(EF_ANIM_ALL)
+        end
+
+        -- TODO Teams
+
+        self.nextthink = level.time + level.frametime
+
+
+
+    end
+
+end
+
+function ENT:DoorKilled()
+
+end
+
+function ENT:DoorTouch()
+
+    print("DOOR TOUCH")
+
+end
