@@ -73,7 +73,7 @@ function ENT:Initialize()
         end
 
         if self.targetname ~= nil and self.message ~= nil then
-            self.touch = self.DoorTouch
+            self.touch = self.TriggerTouched
         end
 
         self.moveinfo.state = STATE_BOTTOM
@@ -95,6 +95,12 @@ function ENT:Initialize()
         self.nextthink = level.time + level.frametime
 
 
+        if self.health ~= 0 or self.targetname ~= nil then
+            self.think = door_calc_move_speed
+        else
+            self.think = door_spawn_trigger
+        end
+
         self:UpdateDebugStr()
 
     end
@@ -113,8 +119,16 @@ function ENT:DoorKilled()
 
 end
 
-function ENT:DoorTouch()
+function ENT:TriggerTouched(other)
 
-    print("DOOR TOUCH")
+    if not IsValid(other) then return end
+    if (other.health or 0) <= 0 then return end
+    if (other.IsQuake2 and not other:HasFlagSV(SVF_MONSTER)) or not other.client then return end
+    if bit.band(self.spawnflags, DOOR_NOMONSTER) ~= 0 and (other.IsQuake2 and other:HasFlagSV(SVF_MONSTER)) then return end
+
+    if level.time < self.touch_debounce_time then return end
+    self.touch_debounce_time = level.time + 1
+
+    door_use(self, other, other)
 
 end

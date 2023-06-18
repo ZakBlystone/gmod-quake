@@ -142,7 +142,6 @@ end
 function ENT:ButtonFire()
 
     if self.moveinfo.state == STATE_UP or self.moveinfo.state == STATE_TOP then
-        print("No fire, button is at top")
         return
     end
 

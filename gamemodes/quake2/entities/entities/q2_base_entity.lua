@@ -603,12 +603,12 @@ function ENT:RecvNameDebug(var, old, new)
     local str = ""
     local k = 1
     for s in string.gmatch(tostring(new), "[^|]+") do
-        print(s)
+        --print(s)
         str = str .. tostring(dbg_keys[k]) .. "=" .. s .. "\n"
         self[dbg_keys[k]] = s
         k = k + 1
     end
-    print("RECV NAME DEBUG : " .. tostring(str))
+    --print("RECV NAME DEBUG : " .. tostring(str))
     self.namedebugdata = str
 
 end

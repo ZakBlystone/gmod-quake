@@ -440,6 +440,7 @@ if SERVER then
             v.__old_velocity = v:GetVelocity()
             v.velocity = v:GetVelocity()
             v.viewheight = off.z
+            v.health = v:Health()
             v.takedamage = DAMAGE_YES
             v.groundentity = v:GetGroundEntity()
             v.show_hostile = v.show_hostile or 0

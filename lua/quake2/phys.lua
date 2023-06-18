@@ -460,6 +460,36 @@ end
 
 -- DOOR STUFF
 
+function door_spawn_trigger(ent)
+
+    local mins, maxs = ent:GetCollisionBounds()
+    local trigger = ents.Create("q2_func_door_trigger")
+    trigger:QSetPos( ent:QGetPos() + (mins + maxs) / 2 )
+    local lmins = mins - trigger:GetPos()
+    local lmaxs = maxs - trigger:GetPos()
+
+    lmins.x = lmins.x - 60 * QUAKE2_SCALE
+    lmins.y = lmins.y - 60 * QUAKE2_SCALE
+
+    lmaxs.x = lmaxs.x + 60 * QUAKE2_SCALE
+    lmaxs.y = lmaxs.y + 60 * QUAKE2_SCALE
+
+    trigger:SetSolid(SOLID_BBOX)
+    trigger:SetMoveType(MOVETYPE_NONE)
+    trigger:SetCollisionBounds(lmins, lmaxs)
+    trigger:SetTrigger(true)
+    trigger:Spawn()
+    trigger.door = ent
+
+    if bit.band(ent.spawnflags, DOOR_START_OPEN) ~= 0 then
+        ent:UseAreaPortals(true)
+        -- use areaportals
+    end
+
+    door_calc_move_speed(ent)
+
+end
+
 function door_calc_move_speed(self)
 
     -- TODO Team stuff
