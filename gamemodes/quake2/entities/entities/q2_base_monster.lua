@@ -359,6 +359,14 @@ function ENT:TriggerSpawn()
     self.air_finished = level.time + 12
     self.takedamage = DAMAGE_AIM
 
+    if self.CanSwim then
+        self.movetype = MOVETYPE_STEP
+    elseif self.CanFly then
+        self.movetype = MOVETYPE_FLY
+    else
+        self.movetype = MOVETYPE_STEP
+    end
+
     self:Start_Go()
 
     if IsValid(self.enemy) and bit.band(self.spawnflags,1) == 0 then
