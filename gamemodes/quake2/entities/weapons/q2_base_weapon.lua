@@ -7,7 +7,7 @@ end
 SWEP.PrintName = "Q2 Base Weapon"
 SWEP.Slot = 0
 
-SWEP.ViewModel = "models/weapons/c_pistol.mdl"
+SWEP.ViewModel = "models/quake2/hitbox_monster.mdl"
 SWEP.WorldModel	= "models/weapons/w_pistol.mdl"
 SWEP.ViewModelFOV = 54
 
@@ -323,7 +323,7 @@ function SWEP:BeginFrame()
 
 end
 
-local hide_swep_hack = 40
+local hide_swep_hack = 0
 
 function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
 
