@@ -1,6 +1,6 @@
-print("CIN")
+module("quake2", package.seeall)
 
-if true then return end
+--if true then return end
 if SERVER then return end
 
 local str_byte = string.byte
@@ -18,21 +18,37 @@ local function ReadAudioFrame(cin, out_sampledata)
     f:Seek(f:Tell() + size)
 
     -- Grab audio samples
-    local s_count = math.floor(cin.samplerate / 14)
+    local s_start = math.floor(cin.frame * cin.samplerate / 14)
+    local s_end = math.floor((cin.frame + 1) * cin.samplerate / 14)
+    local s_count = s_end - s_start
     local samples = f:Read(s_count * cin.samplewidth * cin.channels)
     cin.numsamples = cin.numsamples + s_count
     out_sampledata[#out_sampledata+1] = samples
+
+    cin.frame = cin.frame + 1
+
     return true
 
 end
 
+local function color_boost(x)
+    return math.pow(x/255, 1/GAMMA_CORRECTION) * 255
+end
 local function ReadFrame(cin)
 
     local f = cin.handle
     local command = f:ReadULong()
     print("CMD: " .. command)
 
-    if command == 1 then cin.palette = f:Read(768) end
+    if command == 1 then 
+        local pal = f:Read(768) 
+        for i=0, 255 do
+            local r,g,b = str_byte(pal, 1+(i*3), 1+(i*3) + 2)
+            cin.palette[1+(i*3)] = color_boost(r)
+            cin.palette[2+(i*3)] = color_boost(g)
+            cin.palette[3+(i*3)] = color_boost(b)
+        end
+    end
     if command == 2 then return false end
 
     local size = f:ReadULong()
@@ -44,7 +60,9 @@ local function ReadFrame(cin)
     local compressed = f:Read(size)
 
     -- Skip audio samples
-    local s_count = math.floor(cin.samplerate / 14)
+    local s_start = math.floor(cin.frame * cin.samplerate / 14)
+    local s_end = math.floor((cin.frame + 1) * cin.samplerate / 14)
+    local s_count = s_end - s_start
     f:Seek(f:Tell() + s_count * cin.samplewidth * cin.channels)
 
     -- Decode Huffman-compressed data
@@ -64,7 +82,7 @@ local function ReadFrame(cin)
 
                 -- write pixel
                 local idx = 1 + nodenum * 3
-                local r,g,b = str_byte(cin.palette, idx, idx + 2)
+                local r,g,b = cin.palette[idx], cin.palette[idx+1], cin.palette[idx+2]
                 cin.pixels[pixel] = util.PackPix(r,g,b,255)
                 pixel = pixel + 1
 
@@ -107,6 +125,7 @@ end
 local function LoadCinematic(filename)
 
     local f = file.Open(filename, "rb", "DATA")
+    if f == nil then return nil end
 
     local cin = {
         width = f:ReadULong(),
@@ -114,7 +133,7 @@ local function LoadCinematic(filename)
         samplerate = f:ReadULong(),
         samplewidth = f:ReadULong(),
         channels = f:ReadULong(),
-        palette = "",
+        palette = {},
         nodes = {},
         nodecounts = {},
         pixels = {},
@@ -160,6 +179,8 @@ local function LoadCinematic(filename)
         if not ReadAudioFrame(cin, s_sampledata) then break end
     end
 
+    cin.frame = 0
+
     print("Loaded: " .. #s_sampledata .. " audio sample chunks")
 
     local wave_filename = filename:gsub(".cin",".wav")
@@ -198,9 +219,23 @@ local function LoadCinematic(filename)
 
 end
 
-local cin = LoadCinematic("quake2/video/ntro.cin")
+local cin = nil
 local cin_finished = false
-local next_frame = CurTime()
+
+function SCR_PlayCinematic(name)
+
+    cin = LoadCinematic("quake2/video/" .. name .. ".cin")
+    cin_finished = false
+
+end
+
+concommand.Add("q2_playvid", function(p,c,a)
+
+    local name = a[1]
+    SCR_PlayCinematic(name)
+
+end)
+
 local draw_rect = surface.DrawRect
 local draw_set_color = surface.SetDrawColor
 local unpack_pix = util.UnpackPix
@@ -239,8 +274,8 @@ end
 
 hook.Add("HUDPaint", "test_cin", function()
 
-    if cin_finished then return end
-    if not IsValid(cin.channel) then return end
+    if cin == nil or not IsValid(cin.channel) then return end
+    if cin_finished then cin = nil return end
 
     if cin.channel:GetState() == GMOD_CHANNEL_STOPPED and not cin.started then
         cin.channel:Play()
@@ -248,7 +283,7 @@ hook.Add("HUDPaint", "test_cin", function()
     end
 
     local want_frame = math.ceil(cin.channel:GetTime() * 14)
-    local frame_queued = (want_frame + 1) > cin.frame --next_frame < CurTime() and not cin_finished
+    local frame_queued = (want_frame + 1) > cin.frame
 
 
     render.SetColorMaterial()
@@ -270,7 +305,6 @@ hook.Add("HUDPaint", "test_cin", function()
     if frame_queued then
         render.CopyTexture(rtx, rtx_blit)
         --render.ClearRenderTarget(rtx, Color(0,0,0))
-        next_frame = CurTime() + (1/14)
         fields_drawn = 0
 
         if not ReadFrame(cin) then
