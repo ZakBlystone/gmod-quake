@@ -4,7 +4,28 @@ if true then return end
 if SERVER then return end
 
 local str_byte = string.byte
-local lshift, rshift, band = bit.lshift, bit.rshift, bit.band
+local lshift, rshift, band, bor = bit.lshift, bit.rshift, bit.band, bit.bor
+
+local function ReadAudioFrame(cin, out_sampledata)
+
+    local f = cin.handle
+    local command = f:ReadULong()
+    if command == 1 then f:Seek(f:Tell() + 768) end
+    if command == 2 then return false end
+    if command > 2 then error("MALFORMED AUDIO FRAME") return false end
+
+    local size = f:ReadULong()
+    f:Seek(f:Tell() + size)
+
+    -- Grab audio samples
+    local s_count = math.floor(cin.samplerate / 14)
+    local samples = f:Read(s_count * cin.samplewidth * cin.channels)
+    cin.numsamples = cin.numsamples + s_count
+    out_sampledata[#out_sampledata+1] = samples
+    return true
+
+end
+
 local function ReadFrame(cin)
 
     local f = cin.handle
@@ -17,14 +38,14 @@ local function ReadFrame(cin)
     local size = f:ReadULong()
     print("SIZE: " .. size)
 
-    if command > 2 then print("MALFORMED FRAME") return false end
+    if command > 2 then error("MALFORMED FRAME") return false end
 
     -- Read compressed data
     local compressed = f:Read(size)
 
-    -- Grab audio samples
+    -- Skip audio samples
     local s_count = math.floor(cin.samplerate / 14)
-    local samples = f:Read(s_count * cin.samplewidth * cin.channels)
+    f:Seek(f:Tell() + s_count * cin.samplewidth * cin.channels)
 
     -- Decode Huffman-compressed data
     local a,b,c,d = str_byte(compressed, 1, 4)
@@ -56,6 +77,8 @@ local function ReadFrame(cin)
             byte = rshift(byte, 1)
         end
     end
+
+    cin.frame = cin.frame + 1
 
     return true
 
@@ -96,6 +119,8 @@ local function LoadCinematic(filename)
         nodecounts = {},
         pixels = {},
         handle = f,
+        numsamples = 0,
+        frame = 0,
     }
 
     local hufftable = f:Read(65536)
@@ -128,7 +153,44 @@ local function LoadCinematic(filename)
 
     end
 
+    local frame_start = cin.handle:Tell()
+
+    local s_sampledata = {}
+    for i=1, 100000 do
+        if not ReadAudioFrame(cin, s_sampledata) then break end
+    end
+
+    print("Loaded: " .. #s_sampledata .. " audio sample chunks")
+
+    local wave_filename = filename:gsub(".cin",".wav")
+    if true then
+        local wave = file.Open(wave_filename, "wb", "DATA")
+        if wave then
+            wave:WriteULong(0x46464952)
+            wave:WriteULong(36 + cin.channels * cin.numsamples * cin.samplewidth)
+            wave:WriteULong(0x45564157)
+            wave:WriteULong(0x20746d66)
+            wave:WriteULong(16)
+            wave:WriteUShort(1)
+            wave:WriteUShort(cin.channels)
+            wave:WriteULong(cin.samplerate)
+            wave:WriteULong(cin.channels * cin.samplerate * cin.samplewidth)
+            wave:WriteUShort(cin.channels * cin.samplewidth)
+            wave:WriteUShort(cin.samplewidth * 8)
+            wave:WriteULong(0x61746164)
+            wave:WriteULong(cin.channels * cin.numsamples * cin.samplewidth)
+            for _, chunk in ipairs(s_sampledata) do wave:Write(chunk) end
+            wave:Close()
+        end
+    end
+
+    cin.handle:Seek(frame_start)
+
     ReadFrame(cin)
+
+    sound.PlayFile("data/" .. wave_filename, "noplay", function( channel, errcode, errstr )
+        if IsValid(channel) then cin.channel = channel end
+    end)
 
     --f:Close()
     
@@ -136,9 +198,9 @@ local function LoadCinematic(filename)
 
 end
 
-local cin = LoadCinematic("quake2/video/idlog.cin")
+local cin = LoadCinematic("quake2/video/ntro.cin")
 local cin_finished = false
-local next_frame = CurTime() + 1
+local next_frame = CurTime()
 local draw_rect = surface.DrawRect
 local draw_set_color = surface.SetDrawColor
 local unpack_pix = util.UnpackPix
@@ -178,7 +240,16 @@ end
 hook.Add("HUDPaint", "test_cin", function()
 
     if cin_finished then return end
-    local frame_queued = next_frame < CurTime() and not cin_finished
+    if not IsValid(cin.channel) then return end
+
+    if cin.channel:GetState() == GMOD_CHANNEL_STOPPED and not cin.started then
+        cin.channel:Play()
+        cin.started = true
+    end
+
+    local want_frame = math.ceil(cin.channel:GetTime() * 14)
+    local frame_queued = (want_frame + 1) > cin.frame --next_frame < CurTime() and not cin_finished
+
 
     render.SetColorMaterial()
     surface.SetDrawColor(0,0,0,255)
@@ -201,6 +272,7 @@ hook.Add("HUDPaint", "test_cin", function()
         --render.ClearRenderTarget(rtx, Color(0,0,0))
         next_frame = CurTime() + (1/14)
         fields_drawn = 0
+
         if not ReadFrame(cin) then
             cin_finished = true
         end
