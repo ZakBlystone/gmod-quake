@@ -11,7 +11,12 @@ function ENT:Initialize()
 
     self.wait = -1
 
-    --TODO: spawn fixup on SP_trigger_once
+    if SERVER then
+        if bit.band(self.spawnflags, 1) ~= 0 then
+            self.spawnflags = bit.band(self.spawnflags, 0xFFFFFFFE)
+            self.spawnflags = bit.bor(self.spawnflags, 4)
+        end
+    end
 
     BaseClass.Initialize(self)
 
