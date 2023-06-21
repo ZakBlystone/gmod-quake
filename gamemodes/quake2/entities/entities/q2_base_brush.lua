@@ -95,7 +95,7 @@ if CLIENT then
         ["$alpha"] = "0.5",
     })
 
-    hook.Add("PostDrawOpaqueRenderables", "q2_draw_brushes", function()
+    hook.Add("PreDrawOpaqueRenderables", "q2_draw_brushes", function()
     
         local colorize = cvar_brush_dbg_color:GetInt() ~= 0
         local names = cvar_ent_show_names:GetInt() ~= 0
