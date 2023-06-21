@@ -509,7 +509,7 @@ local function door_hit_top(self)
 
     if not self:HasFlag(FL_TEAMSLAVE) then
         if self.DoorEndSound then
-            self:DoSound( self.DoorEndSound )
+            self:DoSound( self.DoorEndSound, CHAN_AUTO, 70 )
         end
     end
 
@@ -531,7 +531,7 @@ local function door_hit_bottom(self)
 
     if not self:HasFlag(FL_TEAMSLAVE) then
         if self.DoorEndSound then
-            self:DoSound( self.DoorEndSound )
+            self:DoSound( self.DoorEndSound, CHAN_AUTO, 70 )
         end
     end
 
@@ -549,7 +549,7 @@ function door_go_down(self)
 
     if not self:HasFlag(FL_TEAMSLAVE) then
         if self.DoorStartSound then
-            self:DoSound( self.DoorStartSound )
+            self:DoSound( self.DoorStartSound, CHAN_AUTO, 70 )
         end
     end
 
@@ -583,7 +583,7 @@ function door_go_up(self, activator)
 
     if not self:HasFlag(FL_TEAMSLAVE) then
         if self.DoorStartSound then
-            self:DoSound( self.DoorStartSound )
+            self:DoSound( self.DoorStartSound, CHAN_AUTO, 70 )
         end
     end
 
