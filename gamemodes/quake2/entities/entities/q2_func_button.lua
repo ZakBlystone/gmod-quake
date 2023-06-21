@@ -80,13 +80,12 @@ end
 
 function ENT:TouchButton( entity )
 
-    --if self.debounce_touch and self.debounce_touch > level.time then return end
+    if not IsValid(entity) then return end
+    if not entity.client then return end
+    if (entity.health or 0) <= 0 then return end
 
     self.activator = entity
     self:ButtonFire()
-
-    -- TODO: temporary
-    --self.debounce_touch = level.time + 1
 
 end
 

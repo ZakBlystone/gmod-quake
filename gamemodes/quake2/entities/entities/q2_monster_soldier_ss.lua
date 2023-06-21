@@ -30,7 +30,7 @@ ENT.Flashes = {
 function ENT:FireWeapon( start, aim, flashindex )
 
     if bit.band(self.info.ai_flags, AI_HOLD_FRAME) == 0 then
-        self.info.pause_time = CurTime() + (3 + math.random(8)) * self:FrameTime()
+        self.info.pause_time = CurTime() + (3 + math.random(8)) * level.frametime
     end
 
     self:FireBullet(start, aim, 2, 4, 300, 500, flashindex)

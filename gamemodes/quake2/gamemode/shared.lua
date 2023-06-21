@@ -78,5 +78,12 @@ Load("quake2/particles.lua")
 Load("quake2/view.lua")
 Load("quake2/weapon.lua")
 Load("quake2/tempentities.lua")
+Load("quake2/cin.lua")
 
 Load("gmod/test.lua")
+
+function GM:IsStartLevel()
+
+    return game.GetMap() == "quake2_start"
+
+end

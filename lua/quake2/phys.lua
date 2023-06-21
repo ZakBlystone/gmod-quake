@@ -257,7 +257,11 @@ function phys_move_calc(ent, dest, func)
 
     move.dir:Normalize()
 
-    --print("MOVE DIR: " .. move.remaining_distance)
+    --[[if ent:GetClass() == "q2_func_door" then 
+        print("MOVE DIR: " .. move.remaining_distance .. " : " .. tostring(move.dir.z) .. " : " .. tostring(dest.z) .. " : " .. tostring( ent:GetPos().z ) )
+        print(move.start_origin)
+        print(move.end_origin)
+    end]]
 
     if move.speed == move.accel and 
     move.speed == move.decel then
@@ -465,8 +469,8 @@ function door_spawn_trigger(ent)
     local mins, maxs = ent:GetCollisionBounds()
     local trigger = ents.Create("q2_func_door_trigger")
     trigger:QSetPos( ent:QGetPos() + (mins + maxs) / 2 )
-    local lmins = mins - trigger:GetPos()
-    local lmaxs = maxs - trigger:GetPos()
+    local lmins = mins - trigger:QGetPos()
+    local lmaxs = maxs - trigger:QGetPos()
 
     lmins.x = lmins.x - 60 * QUAKE2_SCALE
     lmins.y = lmins.y - 60 * QUAKE2_SCALE
@@ -476,10 +480,10 @@ function door_spawn_trigger(ent)
 
     trigger:SetSolid(SOLID_BBOX)
     trigger:SetMoveType(MOVETYPE_NONE)
-    trigger:SetCollisionBounds(lmins, lmaxs)
     trigger:SetTrigger(true)
     trigger:Spawn()
     trigger.door = ent
+    trigger:SetCollisionBounds(lmins, lmaxs)
 
     if bit.band(ent.spawnflags, DOOR_START_OPEN) ~= 0 then
         ent:UseAreaPortals(true)
@@ -503,6 +507,12 @@ local function door_hit_top(self)
 
     -- TODO team stuff
 
+    if not self:HasFlag(FL_TEAMSLAVE) then
+        if self.DoorEndSound then
+            self:DoSound( self.DoorEndSound )
+        end
+    end
+
     self.moveinfo.state = STATE_TOP
     if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
         return
@@ -519,6 +529,12 @@ local function door_hit_bottom(self)
 
     -- TODO team stuff
 
+    if not self:HasFlag(FL_TEAMSLAVE) then
+        if self.DoorEndSound then
+            self:DoSound( self.DoorEndSound )
+        end
+    end
+
     self.moveinfo.state = STATE_BOTTOM
     -- use areaportals
 
@@ -529,6 +545,12 @@ function door_go_down(self)
     if self.max_health ~= 0 then
         self.takedamage = DAMAGE_YES
         self.health = self.max_health
+    end
+
+    if not self:HasFlag(FL_TEAMSLAVE) then
+        if self.DoorStartSound then
+            self:DoSound( self.DoorStartSound )
+        end
     end
 
     self.moveinfo.state = STATE_DOWN
@@ -545,23 +567,30 @@ function door_go_up(self, activator)
 
     if not IsValid(activator) then return end
 
-    if self.moveinfo.state == STATE_UP then return end
+    if self.moveinfo.state == STATE_UP then print("STATE IS UP, DON'T") return end
     if self.moveinfo.state == STATE_TOP then
 
         if self.moveinfo.wait >= 0 then
             self.nextthink = level.time + self.moveinfo.wait
         end
 
+        print("STATE IS TOP, WAIT")
         return
 
     end
 
     -- TODO team stuff
 
+    if not self:HasFlag(FL_TEAMSLAVE) then
+        if self.DoorStartSound then
+            self:DoSound( self.DoorStartSound )
+        end
+    end
+
     self.moveinfo.state = STATE_UP
 
     if self:GetClass() == "q2_func_door" then
-        phys_move_calc(self, self.moveinfo.start_origin, door_hit_top)
+        phys_move_calc(self, self.moveinfo.end_origin, door_hit_top)
     elseif self:GetClass() == "q2_func_door_rotating" then
         phya_anglemove_calc(self, door_hit_top)
     end
@@ -576,12 +605,13 @@ function door_use(self, other, activator)
 
     -- TODO team chain
 
+    --print("DOOR USED: " .. tostring(self))
     if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
         if self.moveinfo.state == STATE_UP or self.moveinfo.state == STATE_TOP then
             -- TODO teamchain
             door_go_down(self)
+            return
         end
-        return
     end
 
     -- TODO teamchain

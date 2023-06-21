@@ -40,14 +40,14 @@ function CL_ParticleEffect(origin, dir, color, count)
         local particle = emitter:Add( "color", org )
         if particle then
 
-            particle:SetDieTime( 0.5 + math.random() * 0.3 )
+            particle:SetDieTime( (0.5 + math.random() * 0.3) * level.game_timescale )
             particle:SetStartSize( PARTICLE_SIZE )
             particle:SetEndSize( PARTICLE_SIZE )
             particle:SetColor( r*cs,g*cs,b*cs )
-            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY + 0.2) * QUAKE2_SCALE )
+            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY + 0.2) * (QUAKE2_SCALE / level.game_timescale) )
             particle:SetStartAlpha(255)
             particle:SetEndAlpha(0)
-            particle:SetVelocity(vel * QUAKE2_SCALE)
+            particle:SetVelocity(vel * (QUAKE2_SCALE / level.game_timescale))
 
         end
 
@@ -81,14 +81,14 @@ function CL_BlasterParticles(origin, dir)
         local particle = emitter:Add( "color", org )
         if particle then
 
-            particle:SetDieTime( 0.5 + math.random() * 0.3 )
+            particle:SetDieTime( (0.5 + math.random() * 0.3) * level.game_timescale )
             particle:SetStartSize( PARTICLE_SIZE )
             particle:SetEndSize( PARTICLE_SIZE )
             particle:SetColor( r*cs,g*cs,b*cs )
-            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY) * QUAKE2_SCALE )
+            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY) * (QUAKE2_SCALE / level.game_timescale) )
             particle:SetStartAlpha(255)
             particle:SetEndAlpha(0)
-            particle:SetVelocity(vel * QUAKE2_SCALE)
+            particle:SetVelocity(vel * (QUAKE2_SCALE / level.game_timescale))
 
         end
 
@@ -128,14 +128,14 @@ function CL_BlasterTrail(start, endpos)
         local particle = emitter:Add( "color", org )
         if particle then
 
-            particle:SetDieTime( 0.3 + math.random() * 0.3 )
+            particle:SetDieTime( (0.3 + math.random() * 0.3) * level.game_timescale )
             particle:SetStartSize( PARTICLE_SIZE )
             particle:SetEndSize( PARTICLE_SIZE )
             particle:SetColor( r*cs,g*cs,b*cs )
             particle:SetGravity( Vector(0,0,0) )
             particle:SetStartAlpha(255)
             particle:SetEndAlpha(0)
-            particle:SetVelocity(vel * QUAKE2_SCALE)
+            particle:SetVelocity(vel * (QUAKE2_SCALE / level.game_timescale))
 
         end
 

@@ -13,13 +13,17 @@ function ENT:Initialize()
 
     self.use = self.DoChangeLevel
 
+    if level.mapname == "fact1" and self.map == "fact3" then
+        self.map = "fact3$secret1"
+    end
+
 end
 
 function ENT:DoChangeLevel(other, activator)
 
     if level.intermissiontime ~= 0 then return end
 
-    print("CHANGELEVEL REACHED")
+    print("CHANGELEVEL REACHED: " .. tostring(self.map))
     --TODO: intermission then changelevel
 
 end

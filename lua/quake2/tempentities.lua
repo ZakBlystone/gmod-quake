@@ -41,7 +41,7 @@ function CL_SmokeAndFlash(pos)
     ex.type = ex_misc
     ex.frames = 4
     ex.translucent = true
-    ex.start = level.servertime - 100
+    ex.start = level.servertime
     ex.model = cl_mod_smoke
     ex.alpha = 0.8
     ex.r = 0.7
@@ -53,7 +53,7 @@ function CL_SmokeAndFlash(pos)
     ex.type = ex_misc
     ex.frames = 2
     ex.fullbright = true
-    ex.start = level.servertime - 100
+    ex.start = level.servertime
     ex.model = cl_mod_flash
 
 end
@@ -189,7 +189,7 @@ function CL_ParseTEnt()
         ex.origin:Set( pos )
         ex.angles:Set( ang )
         ex.type = ex_misc
-        ex.start = level.servertime - 100
+        ex.start = level.servertime
         ex.light = 150
         ex.lightcolor:SetUnpacked(1, 1, 0)
         ex.model = cl_mod_explode
@@ -205,7 +205,7 @@ function CL_ParseTEnt()
         ex.origin:Set(pos)
         ex.type = ex_poly
         ex.fullbright = true
-        ex.start = level.servertime - 100
+        ex.start = level.servertime
         ex.light = 350
         ex.lightcolor:SetUnpacked(1,0.5,0.2)
         ex.model = cl_mod_explo4
@@ -224,7 +224,7 @@ function CL_ParseTEnt()
         ex.origin:Set(pos)
         ex.type = ex_poly
         ex.fullbright = true
-        ex.start = level.servertime - 100
+        ex.start = level.servertime
         ex.light = 350
         ex.lightcolor:SetUnpacked(1,0.5,0.2)
         ex.model = cl_mod_explo4
@@ -341,7 +341,7 @@ local function CL_RenderExplosions()
     for _,ex in ipairs(cl_explosions) do
         if ex.type == ex_free then continue end
 
-        local frac = (level.time - ex.start) / 100
+        local frac = (level.time - ex.start) / level.client_frametime_ms
         local f = math.floor(frac)
 
         if ex.type == ex_mflash then
@@ -399,7 +399,7 @@ local function CL_RenderExplosions()
 
         local frame = ex.baseframe + f + 1
         local oldframe = ex.baseframe + f
-        local backlerp = frac - f --1 - level.lerpfrac
+        local backlerp = frac - f
 
         if ex.model then
 

@@ -15,6 +15,6 @@ function ENT:Initialize()
         self.delay = 0.2
     end
 
-    G_UseTargets( self, self )
+    if SERVER then G_UseTargets( self, self ) end
 
 end

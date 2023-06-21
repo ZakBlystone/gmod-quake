@@ -139,7 +139,7 @@ if SERVER then
     
     function ENT:QPreFrame()
     
-        if self.PhysVirtual then
+        if self.PhysVirtual and self.PhysVirtualSync then
 
             local ax,ay,az = self.angles:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
@@ -160,10 +160,14 @@ if SERVER then
 
             local ax,ay,az = self.avelocity:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
-            self:SetLocalVelocity( self.velocity )
+            self:SetLocalVelocity( self.velocity * level.relative_time_correction )
             self:SetLocalAngularVelocity( temp_angle )
             self:SetMoveType(_G.MOVETYPE_PUSH)
             self:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)
+
+            --[[if self:EntIndex() == 594 then
+                print(self:QGetPos() - self.origin)
+            end]]
     
         else
 

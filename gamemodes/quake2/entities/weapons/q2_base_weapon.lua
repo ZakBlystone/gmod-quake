@@ -304,14 +304,10 @@ function SWEP:QPostFrame() end
 function SWEP:FrameInterp()
 
     local dt = CurTime() - level.sync_time
-    dt = dt / self:FrameTime()
+    dt = dt / level.client_frametime
     dt = math.min(dt, 1)
     return dt
 
-end
-
-function SWEP:FrameTime()
-    return 0.1
 end
 
 function SWEP:BeginFrame()

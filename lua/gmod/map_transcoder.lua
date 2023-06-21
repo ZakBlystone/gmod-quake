@@ -101,6 +101,7 @@ local converters = {
     ["func_door_rotating"] = "q2_func_door_rotating",
     ["func_explosive"] = "q2_func_explosive",
     ["func_plat"] = "q2_func_plat",
+    ["func_rotating"] = "q2_func_rotating",
     ["func_timer"] = "q2_func_timer",
     ["func_train"] = "q2_func_train",
     ["func_wall"] = "q2_func_wall",
@@ -171,7 +172,7 @@ end
 
 end]]
 
-converters["func_door"] = function( ent )
+--[[converters["func_door"] = function( ent )
 
     local sf = tonumber(ent.spawnflags or "0")
     local START_OPEN = bit.band(sf, 1) ~= 0
@@ -205,9 +206,9 @@ converters["func_door"] = function( ent )
     if CRUSHER then ret.dmg = 9999 end
 
     return ret
-end
+end]]
 
---converters["func_door"] = "q2_func_door"
+converters["func_door"] = "q2_func_door"
 
 local function ConvertEntity( ent )
 

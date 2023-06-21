@@ -1,6 +1,110 @@
 module("quake2", package.seeall)
 
-local FRAMETIME = 0.1
+local FRAMETIME = 1/10
+
+local function compute_tick_rate(n)
+
+    if math.abs(n - math.Round(n)) > 0.1 then
+        return math.Truncate(n, 0)
+    else
+        return math.Round(n)
+    end
+
+end
+
+local function calculate_best_tickrate()
+
+    local b = math.huge
+    for i=1, level.n_tick_rate do
+        local c = math.floor(level.n_tick_rate / i)
+        local s = math.abs(level.virtual_tickrate - c)
+        if s < b then  b = s  level.tick_every = i  end
+    end
+
+end
+
+function level_init_time()
+
+
+    -- 'quake2' runs a 10hz 'virtual' simulation
+    -- this creates an interesting problem because source's default tickrate is 66
+    -- if we try to cram 10 ticks into 66, they don't line up evenly.
+    -- the first virtual tick won't happen exactly on the 6th engine tick,
+    -- it happens on the 6.6th engine tick, or rather, between ticks.
+
+    -- this approach breaks moving brush entities, 
+    -- the source engine is not perfectly in sync with the 10hz virtual simulation.
+
+    -- to solve this, we determine a divisible virtual tickrate that fits nicely into
+    -- whatever -tick_rate is set to, then we adjust the engine timescale to compensate.
+
+    -- for example: if the engine tickrate is set to 66 ticks,
+    -- we can fit 11 virtual ticks comfortably (1 virtual tick every 6 ticks)
+    -- each virtual tick occurs on a real engine tick.
+
+    -- then we adjust the server timescale to compensate for the added tick
+    -- 10 virtual ticks / 11 compensated ticks, giving us a timescale of 0.909~
+
+    -- finally we compute level.relative_time_correction 
+    -- this value represents how much virtual time passes in a second of real-time
+    -- we use this to feed correct brush-entity velocity values into the source engine
+
+
+    -- Actual 'tick_rate' config for the server
+    level.n_tick_rate = compute_tick_rate(1 / engine.TickInterval())
+
+    -- Virtual tickrate for quake2 simulation
+    level.virtual_tickrate = 10
+
+    -- Virtual tick happens every N engine ticks
+    level.tick_every = 10
+
+    -- Determine the best tick-interval which most closely matches 10hz
+    calculate_best_tickrate()
+
+    -- Compensated tickrate to sync up with engine tickrate
+    -- Or rather, how many virtual ticks happen in a second
+    level.comp_tickrate = math.floor(level.n_tick_rate / level.tick_every)
+
+    -- How long a virtual frame is in seconds (server)
+    level.frametime = 1 / level.virtual_tickrate
+
+    -- Ratio between synced tickrate and virtual tickrate for velocity correction
+    local tickrate = 1 / (engine.TickInterval() * level.tick_every * level.virtual_tickrate)
+    level.relative_time_correction = (tickrate)
+    
+    -- How long a virtual frame is in seconds (client)
+    level.client_frametime = 1/level.comp_tickrate
+
+    -- How long a virtual frame is in milliseconds (client)
+    level.client_frametime_ms = level.client_frametime * 1000
+
+    -- Timescale compensation from game
+    level.game_timescale = (level.virtual_tickrate/level.comp_tickrate)
+
+    -- Timescale from convar
+    level.host_timescale = GetConVar( "host_timescale" ):GetFloat()
+
+    if SERVER then
+        game.SetTimeScale( level.game_timescale )
+
+        local color = Color(30,255,180)
+        MsgC(color, "************ Q2 Tick Info: ************\n")
+        MsgC(color, " - tick_rate: " .. level.n_tick_rate .. "\n")
+        MsgC(color, " - tick_every: " .. level.tick_every .. "\n")
+        MsgC(color, " - comp_tickrate: " .. level.comp_tickrate .. "\n")
+        MsgC(color, " - virtual_tickrate: " .. level.virtual_tickrate .. "\n")
+        MsgC(color, " - frametime: " .. level.frametime .. "\n")
+        MsgC(color, " - client_frametime: " .. level.client_frametime .. "\n")
+        MsgC(color, " - client_frametime_ms: " .. level.client_frametime_ms .. "\n")
+        MsgC(color, " - relative_correction: " .. level.relative_time_correction .. "\n")
+        MsgC(color, " - game_timescale: " .. level.game_timescale .. "\n")
+        MsgC(color, " - host_timescale: " .. level.host_timescale .. "\n")
+        MsgC(color, "***************************************\n")
+
+    end
+
+end
 
 if SERVER then
 
@@ -21,7 +125,6 @@ if SERVER then
         sound2_entity = nil,
         time = 0,
         loop_safe = 0,
-        frametime = FRAMETIME,
         total_secrets = 0,
         found_secrets = 0,
         total_goals = 0,
@@ -41,6 +144,8 @@ if SERVER then
         entities = {},
         players = player.GetAll(),
     }
+
+    level_init_time()
 
     function level_select_spawn( ply, transition )
 
@@ -431,7 +536,7 @@ if SERVER then
         level.loop_safe = 0
 
         level.framenum = level.framenum + 1
-        level.time = level.framenum * FRAMETIME
+        level.time = level.framenum * level.frametime
 
     
         for _,v in ipairs(players) do
@@ -537,13 +642,18 @@ if SERVER then
 
     end
 
-    local ptime = CurTime()
+    local tick_count = 0
+    local ptime = RealTime()
     function level_think()
 
-        if CurTime() - ptime > 0.1 then
-            ptime = CurTime()
+        --if t - ptime > 0.1 then
+        if tick_count % level.tick_every == 0 then
+            --print(tick_count, RealTime()-ptime)
+            ptime = RealTime()
             level_run_frame()
         end
+
+        tick_count = tick_count + 1
 
     end
 
@@ -586,13 +696,14 @@ else
         gckb = 0,
         lerpfrac = 0,
         time = 0,
-        frametime = FRAMETIME,
         old_playerstate = playerstate_make(),
         playerstate = playerstate_make(),
         layout = nil,
         targetlayout = {},
         targetlayouthash = {},
     }
+
+    level_init_time()
 
     net.Receive("q2_level_reset", function()
         level.targetlayout = {}
@@ -602,19 +713,11 @@ else
     hook.Add("PreRender", "q2_level_prerender", function()
 
         local dt = CurTime() - level.sync_time
-        dt = dt / level.frametime
+        dt = dt / level.client_frametime
         dt = math.min(dt, 1)
 
         level.lerpfrac = dt
-        level.time = math.floor(level.time + FrameTime() * 1000)
-
-        --[[if level.time > level.servertime then
-            level.lerpfrac = 1
-        elseif level.time < level.servertime - 100 then
-            level.lerpfrac = 0
-        else
-            level.lerpfrac = 1 - (level.servertime - level.time) * 0.01
-        end]]
+        level.time = level.servertime + dt * level.client_frametime_ms
         
     end)
 
@@ -625,24 +728,24 @@ else
         level.gckbf = net.ReadInt(32)
         level.frame = level.frame + 1
         level.serverframe = net.ReadUInt(32)
-        level.servertime = level.serverframe * 100
+        level.servertime = level.serverframe * level.client_frametime_ms
 
         if level.time > level.servertime then
             level.time = level.servertime
-        elseif level.time < level.servertime - 100 then
-            level.time = level.servertime - 100
+        elseif level.time < level.servertime - level.client_frametime_ms then
+            level.time = level.servertime - level.client_frametime_ms
         end
 
         for _,v in ipairs(ents.GetAll()) do
             if not v.IsQuake2 then continue end
             v:BeginFrame()
-            if v.targetname and v.targetname ~= "nil" then
-                level.targetlayouthash[v.targetname] = level.targetlayouthash[v.targetname] or {}
-                local h = level.targetlayouthash[v.targetname]
+            if v._targetname and v._targetname ~= "nil" then
+                level.targetlayouthash[v._targetname] = level.targetlayouthash[v._targetname] or {}
+                local h = level.targetlayouthash[v._targetname]
                 if h[v:EntIndex()] == nil then
-                    level.targetlayout[v.targetname] = level.targetlayout[v.targetname] or {}
+                    level.targetlayout[v._targetname] = level.targetlayout[v._targetname] or {}
                     h[v:EntIndex()] = true
-                    table.insert(level.targetlayout[v.targetname], v)
+                    table.insert(level.targetlayout[v._targetname], v)
                 end
             end
         end

@@ -30,19 +30,19 @@ function ENT:Initialize()
         if self.speed == 0 then
             self.speed = 20
         else
-            self.speed = self.speed * 0.1 -- TODO: probably frametime
+            self.speed = self.speed * level.frametime -- TODO: probably frametime
         end
 
         if self.accel == 0 then
             self.accel = 5
         else
-            self.accel = self.accel * 0.1 -- TODO: probably frametime
+            self.accel = self.accel * level.frametime -- TODO: probably frametime
         end
 
         if self.decel == 0 then
             self.decel = 5
         else
-            self.decel = self.decel * 0.1 -- TODO: probably frametime
+            self.decel = self.decel * level.frametime -- TODO: probably frametime
         end
 
         if self.dmg == 0 then self.dmg = 2 end

@@ -20,6 +20,7 @@ ENT.GibHealth = -10
 ENT.OnlyPVS = true
 ENT.IsWeaponEntity = false
 ENT.PhysVirtual = false
+ENT.PhysVirtualSync = true
 
 local _bor = bit.bor
 local _band = bit.band
@@ -260,7 +261,7 @@ end
 function ENT:FrameInterp()
 
     local dt = CurTime() - level.sync_time
-    dt = dt / self:FrameTime()
+    dt = dt / level.client_frametime
     dt = math.min(dt, 1)
     return dt
 
@@ -604,7 +605,7 @@ function ENT:RecvNameDebug(var, old, new)
     for s in string.gmatch(tostring(new), "[^|]+") do
         --print(s)
         str = str .. tostring(dbg_keys[k]) .. "=" .. s .. "\n"
-        self[dbg_keys[k]] = s
+        self["_" .. dbg_keys[k]] = s
         k = k + 1
     end
     --print("RECV NAME DEBUG : " .. tostring(str))
@@ -661,8 +662,8 @@ end
 local __empty_table = {}
 local function LinesToTargets(ent)
 
-    if ent.target == nil or ent.target == "nil" then return end
-    local tab = level.targetlayout[ent.target]
+    if ent._target == nil or ent._target == "nil" then return end
+    local tab = level.targetlayout[ent._target]
     local pos = nil
     if ent.IsBrush then 
         pos = ent:GetBrushPos() + ent:GetPos()

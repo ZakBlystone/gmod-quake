@@ -109,7 +109,7 @@ if SERVER then
 
         else
 
-            print( "No target for: " .. tostring(ent))
+            --print( "No target for: " .. tostring(ent))
 
         end
 

@@ -8,6 +8,7 @@ ENT.Base = "q2_base_model"
 ENT.Skin_Num = 0
 ENT.Animated = true
 ENT.ShouldGib = true
+ENT.IsMonster = true
 
 -- FRAME_ regex: #define FRAME_(\w+) (\d+)
 
@@ -15,6 +16,9 @@ ENT.ShouldGib = true
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
+
+    self:AddFlags(FL_OBJECT)
+    self:AddFlags(FL_AIMTARGET)
 
     if SERVER then
 
@@ -294,7 +298,7 @@ function ENT:MoveFrame()
     local move = self.info.currentmove
     if move == nil then return end
 
-    self.nextthink = level.time + self:FrameTime()
+    self.nextthink = level.time + level.frametime
 
     local info = self.info
     if info.next_frame ~= 0 and 
@@ -412,7 +416,7 @@ end
 function ENT:Start_Go()
 
     self.think = self.MonsterThink
-    self.nextthink = level.time + self:FrameTime()
+    self.nextthink = level.time + level.frametime
 
     if self.target ~= nil then
 
@@ -505,7 +509,7 @@ function ENT:Start()
 
     -- look at g_monster.c : 758
 
-    self.nextthink = level.time + self:FrameTime()
+    self.nextthink = level.time + level.frametime
     self.takedamage = DAMAGE_AIM
     self.air_finished = level.time + 12
     --TODO: renderfx |= RF_FRAMELERP -- (don't interpolate origin, animations)

@@ -7,9 +7,17 @@ include("shared.lua")
 DEFINE_BASECLASS("gamemode_sandbox")
 BASE_GAMEMODE = baseclass.Get("gamemode_base")
 
+function GM:Initialize()
+
+    BaseClass.Initialize( self )
+
+end
+
 function GM:PlayerSpawn( ply, transition )
 
-	player_manager.SetPlayerClass( ply, "player_quake2" )
+    if not self:IsStartLevel() then
+	    player_manager.SetPlayerClass( ply, "player_quake2" )
+    end
 
     BASE_GAMEMODE.PlayerSpawn( self, ply, transition )
 
@@ -48,6 +56,14 @@ function GM:Think()
 
 end
 
+function GM:Tick()
+
+    --level_think()
+
+    return BaseClass.Tick( self )
+
+end
+
 function GM:ShowHelp( ply )
 
     level_show_help( ply )
@@ -57,6 +73,7 @@ end
 function GM:InitPostEntity()
 
     level_init()
+    level_init_time()
 
     return BaseClass.InitPostEntity( self )
 
@@ -66,7 +83,7 @@ function GM:PreCleanupMap()
 
     level_precleanup()
 
-    return BaseClass.PreCleanupMap( self )
+    --return BaseClass.PreCleanupMap( self )
 
 end
 
@@ -74,6 +91,6 @@ function GM:PostCleanupMap()
 
     level_postcleanup()
 
-    return BaseClass.PostCleanupMap( self )
+    --return BaseClass.PostCleanupMap( self )
 
 end

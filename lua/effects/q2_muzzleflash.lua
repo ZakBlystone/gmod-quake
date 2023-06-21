@@ -30,13 +30,13 @@ function EFFECT:Init( data )
         dlight.brightness = 2
         dlight.Decay = 1000
         dlight.Size = 256
-        dlight.DieTime = CurTime() + 0.02
+        dlight.DieTime = CurTime() + 0.02 / quake2.level.game_timescale
     end
 
 end
 
 function EFFECT:Think( )
-    self.Elapsed = self.Elapsed + FrameTime()
+    self.Elapsed = self.Elapsed + FrameTime() / (quake2.level.game_timescale)
 	return self.Time - self.Elapsed > 0
 end
 

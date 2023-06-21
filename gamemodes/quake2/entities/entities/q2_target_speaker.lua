@@ -130,6 +130,7 @@ function ENT:Draw()
 
     --BaseClass.Draw(self)
 
+    if true then return end
     local eye = EyeAngles()
     local ang = Angle(0,eye.yaw-90,0)
     ang:RotateAroundAxis(ang:Forward(), -eye.pitch + 90)

@@ -166,7 +166,7 @@ end
 function ENT:Cock()
 
 	self:DoSound( self.Sound_Cock, CHAN_WEAPON )
-    self.info.pause_time = level.time + (math.random(15) + 3 + 7) * self:FrameTime()
+    self.info.pause_time = level.time + (math.random(15) + 3 + 7) * level.frametime
 
 end
 
