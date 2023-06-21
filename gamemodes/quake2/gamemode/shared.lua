@@ -87,3 +87,16 @@ function GM:IsStartLevel()
     return game.GetMap() == "quake2_start"
 
 end
+
+local hit_sound_debounce = {}
+function GM:EntityEmitSound(t)
+
+    if not IsValid(t.Entity) then return end
+    if string.find(t.SoundName, "physics/flesh/flesh_impact") ~= nil then
+        if (hit_sound_debounce[t.Entity] or 0) > CurTime() then
+            return false
+        end
+        hit_sound_debounce[t.Entity] = CurTime() + 0.1
+    end
+
+end
