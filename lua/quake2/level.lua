@@ -26,7 +26,7 @@ end
 function level_init_time()
 
 
-    -- 'quake2' runs a 10hz 'virtual' simulation
+    -- the 'quake2' addon runs a 10hz 'virtual' simulation
     -- this creates an interesting problem because source's default tickrate is 66
     -- if we try to cram 10 ticks into 66, they don't line up evenly.
     -- the first virtual tick won't happen exactly on the 6th engine tick,
@@ -80,7 +80,7 @@ function level_init_time()
     level.client_frametime_ms = level.client_frametime * 1000
 
     -- Timescale compensation from game
-    level.game_timescale = (level.virtual_tickrate/level.comp_tickrate)
+    level.game_timescale = (level.virtual_tickrate/(level.n_tick_rate / level.tick_every))
 
     -- Timescale from convar
     level.host_timescale = GetConVar( "host_timescale" ):GetFloat()
