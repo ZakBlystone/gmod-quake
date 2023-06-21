@@ -600,7 +600,7 @@ function ENT:RecvNameDebug(var, old, new)
     local dbg_keys = {}
     self:FillDebugKeys(dbg_keys)
 
-    local str = ""
+    local str = "#" .. self:EntIndex() .. "\n"
     local k = 1
     for s in string.gmatch(tostring(new), "[^|]+") do
         --print(s)
