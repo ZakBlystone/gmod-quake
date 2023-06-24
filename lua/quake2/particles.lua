@@ -147,6 +147,126 @@ function CL_BlasterTrail(start, endpos)
 
 end
 
+local function MakeNormalVectors(forward, right, up)
+
+    right.y = -forward.x
+    right.z = forward.y
+    right.x = forward.z
+
+    local d = right:Dot(forward)
+    right = right - d * forward
+    right:Normalize()
+    up:Set( right:Cross(forward) )
+
+end
+
+function CL_RailTrail(start, endpos)
+
+    local move = Vector()
+    local vec = Vector()
+    local vel = Vector()
+    local org = Vector()
+    local dec = 0
+    local right, up = Vector(), Vector()
+    local dir, dir2 = Vector(), Vector()
+    local clr = 0x74
+    local rv = Vector()
+
+    local pal = quake2.PCX_GetPalette()
+    local cs = PARTICLE_COLORSCALE
+
+    local time = level.time
+
+    move:Set(start)
+    vec:Set(endpos)
+    vec:Sub(start)
+
+    local len = math.floor(vec:Length())
+    vec:Normalize()
+
+    MakeNormalVectors(vec, right, up)
+
+    local emitter = ParticleEmitter( start )
+    if emitter == nil then return end
+
+    for i=0, len do
+        local d = i * 0.1
+        local c = math.cos(d)
+        local s = math.sin(d)
+
+        dir:Set( right )
+        dir:Mul(c)
+        dir2:Set(up)
+        dir2:Mul(s)
+        dir:Add(dir2)
+
+        org:Set(dir)
+        org:Mul(3)
+        org:Add(move)
+
+        vel:Set(dir)
+        vel:Mul(6)
+
+        local col = pal[1 + clr + math.random(0, 7)]
+        local r,g,b,a = CorrectPix(col)
+
+        local particle = emitter:Add( "color", org )
+        if particle then
+
+            particle:SetDieTime( 1.0 / (1 + math.random() * 0.2) * level.game_timescale )
+            particle:SetStartSize( PARTICLE_SIZE )
+            particle:SetEndSize( PARTICLE_SIZE )
+            particle:SetColor( r*cs,g*cs,b*cs )
+            particle:SetGravity( vec3_origin )
+            particle:SetStartAlpha(255)
+            particle:SetEndAlpha(0)
+            particle:SetVelocity(vel * (QUAKE2_SCALE / level.game_timescale))
+
+        end
+
+        move:Add(vec)
+
+    end
+
+    dec = 0.75
+    vec:Mul(dec)
+    move:Set(start)
+
+    while len > 0 do
+        len = len - dec
+
+        org:Set(move)
+        rv:SetUnpacked(util.crandom() * 3, util.crandom() * 3, util.crandom() * 3)
+        org:Add(rv)
+
+        rv:SetUnpacked(util.crandom() * 3, util.crandom() * 3, util.crandom() * 3)
+        vel:Set(rv)
+
+        local col = pal[1 + math.random(0, 15)]
+        local r,g,b,a = CorrectPix(col)
+
+        local particle = emitter:Add( "color", org )
+        if particle then
+
+            particle:SetDieTime( 1.0 / (0.6 + math.random() * 0.2) * level.game_timescale )
+            particle:SetStartSize( PARTICLE_SIZE )
+            particle:SetEndSize( PARTICLE_SIZE )
+            particle:SetColor( r*cs,g*cs,b*cs )
+            particle:SetGravity( vec3_origin )
+            particle:SetStartAlpha(255)
+            particle:SetEndAlpha(0)
+            particle:SetVelocity(vel * (QUAKE2_SCALE / level.game_timescale))
+
+        end
+
+        move:Add(vec)
+
+    end
+
+    emitter:Finish()
+
+end
+
 function CL_ExplosionParticles(pos)
 
 end

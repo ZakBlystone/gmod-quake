@@ -26,6 +26,7 @@ local cl_sfx_lashit = Sound("quake2/weapons/lashit.wav")
 local cl_sfx_rockexp = Sound("quake2/weapons/rocklx1a.wav")
 local cl_sfx_watrexp = Sound("quake2/weapons/xpld_wat.wav")
 local cl_sfx_grenexp = Sound("quake2/weapons/grenlx1a.wav")
+local cl_sfx_railg = Sound("quake2/weapons/railgf1a.wav")
 
 local splash_color = {0x00, 0xe0, 0xb0, 0x50, 0xd0, 0xe0, 0xe8};
 
@@ -108,6 +109,7 @@ function CL_ParseBeam2( model )
 end
 
 local pos = Vector()
+local pos2 = Vector()
 local dir = Vector()
 function CL_ParseTEnt()
 
@@ -198,7 +200,15 @@ function CL_ParseTEnt()
 
         sound.Play(cl_sfx_lashit, pos, 75, 100, 1)
 
-    elseif type == TE_RAILTRAIL then error("TE_RAILTRAIL NYI")
+    elseif type == TE_RAILTRAIL then
+        
+        MSG_ReadPos(pos)
+        MSG_ReadPos(pos2)
+        CL_RailTrail(pos, pos2)
+
+        sound.Play(cl_sfx_railg, pos2, 75, 100, 1)
+
+
     elseif type == TE_EXPLOSION2 or type == TE_GRENADE_EXPLOSION or type == TE_GRENADE_EXPLOSION_WATER then
 
         MSG_ReadPos(pos)

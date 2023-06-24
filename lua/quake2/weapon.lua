@@ -195,3 +195,59 @@ function weapon_fire_lead(self, start, aimdir, damage, kick, te_impact, hspread,
 	--TODO: Bubble trail : g_weapon.c : 306
 
 end
+
+function weapon_fire_rail(self, start, aimdir, damage, kick)
+
+	local endpos = start + aimdir * 8192
+	local from = start
+	local ignore = self
+	local water = false
+	local mask = bit.bor(MASK_SHOT, CONTENTS_SLIME)
+	local tr = nil
+
+	for i=1, 1000 do
+		if not IsValid(ignore) then break end
+
+		tr = gi.trace(from, nil, nil, endpos, ignore, mask)
+
+		if bit.band(tr.contents, CONTENTS_SLIME) ~= 0 then
+			mask = bit.band(mask, bit.bnot(CONTENTS_SLIME))
+			water = true
+		else
+			if IsValid(tr.ent) then
+				if HasFlagSV(tr.ent, SVF_MONSTER) or tr.ent.client or tr.ent:GetSolid() == SOLID_BBOX then
+					ignore = tr.ent
+				else
+					ignore = nil
+				end
+
+				if tr.ent ~= self and tr.ent.takedamage ~= 0 then
+					T_Damage(tr.ent, self, self, aimdir, tr.endpos, tr.plane.normal, damage, kick, 0, MOD_RAILGUN)
+				else
+					ignore = nil
+				end
+			end
+		end
+
+		from = tr.endpos
+	end
+
+	gi.WriteByte(svc_temp_entity)
+	gi.WriteByte(TE_RAILTRAIL)
+	gi.WritePosition(start)
+	gi.WritePosition(tr.endpos)
+	gi.multicast(self.origin, MULTICAST_PHS)
+
+	if water then
+		gi.WriteByte(svc_temp_entity)
+		gi.WriteByte(TE_RAILTRAIL)
+		gi.WritePosition(start)
+		gi.WritePosition(tr.endpos)
+		gi.multicast(self.origin, MULTICAST_PHS)
+	end
+
+	if self.client then
+		PlayerNoise(self, tr.endpos, PNOISE_IMPACT)
+	end
+
+end

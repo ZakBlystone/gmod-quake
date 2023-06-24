@@ -185,6 +185,13 @@ end
 
 function ENT:FireRailgun( start, dir, damage, kick, flashtype )
 
+    weapon_fire_rail(self, start, dir, damage, kick)
+
+    gi.WriteByte(svc_muzzleflash2)
+    gi.WriteShort(self:EntIndex())
+    gi.WriteByte(flashtype)
+    gi.multicast(start, MULTICAST_PVS)
+
 end
 
 function ENT:FireBFG( start, dir, damage, speed, kick, damage_radius, flashtype )
