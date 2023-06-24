@@ -164,7 +164,6 @@ function ENT:GladiatorDead()
 
     self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_TOSS )
     self:SetFlagSV( SVF_DEADMONSTER )
-    self.movetype = MOVETYPE_TOSS
     self.nextthink = 0
 
 end
