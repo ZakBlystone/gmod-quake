@@ -124,7 +124,7 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
 
     --debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
 
-    --weapon_fire_bullet(self, start, dir, damage, kick, hspread, vspread, MOD_UNKNOWN)
+    weapon_fire_bullet(self, start, dir, damage, kick, hspread, vspread, MOD_UNKNOWN)
 
     gi.WriteByte(svc_muzzleflash2)
     gi.WriteShort(self:EntIndex())
@@ -137,7 +137,7 @@ function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, fla
 
     --if true then return end
 
-    --weapon_fire_shotgun(self, start, dir, damage, kick, hspread, vspread, count, MOD_UNKNOWN)
+    weapon_fire_shotgun(self, start, dir, damage, kick, hspread, vspread, count, MOD_UNKNOWN)
 
     gi.WriteByte(svc_muzzleflash2)
     gi.WriteShort(self:EntIndex())
