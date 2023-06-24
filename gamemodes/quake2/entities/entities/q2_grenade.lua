@@ -18,22 +18,8 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
-        local delay = 2.5
-        local aimdir = self.aimdir or Vector(0,0,1)
-        local speed = self.speed or 100
 
-        local ang = aimdir:Angle()
-        local forward = ang:Forward()
-        local right = ang:Right()
-        local up = ang:Up()
-
-        self.velocity = aimdir * speed + up * (200 + util.crandom() * 10) + right * (util.crandom() * 10)
-        self.avelocity = Vector(300,300,300)
-        self.movetype = MOVETYPE_BOUNCE
-        self.clipmask = MASK_SHOT
-        self:SetFlagFX(EF_GRENADE)
-
-        self.nextthink = level.time + (self.delay or delay)
+        self.nextthink = level.time + (self.delay or 0)
         self.think = self.Explode
         self.touch = self.GrenadeTouch
 
@@ -74,13 +60,75 @@ end
 
 function ENT:Explode()
 
+    local mod = 0
+    if IsValid(self.owner) and self.owner.client then
+        PlayerNoise(self.owner, self.origin, PNOISE_IMPACT)
+    end
+
+    if IsValid(self.enemy) then
+
+        local v = Vector()
+        local dir = Vector()
+        local mins, maxs = self.enemy:GetCollisionBounds()
+        v:Set(mins)
+        v:Add(maxs)
+        v:Mul(0.5)
+        v:Add( self.enemy:GetPos() )
+        v:Sub( self.origin )
+        local points = self.dmg - 0.5 * v:Length()
+        local dir = self.enemy:GetPos() - self.origin
+
+        if bit.band(self.spawnflags, 1) ~= 0 then
+            mod = MOD_HANDGRENADE
+        else
+            mod = MOD_GRENADE
+        end
+
+        T_Damage(self.enemy, self, self.owner, dir, self.origin, vec3_origin, 
+        math.floor(points), math.floor(points), DAMAGE_RADIUS, mod)
+
+    end
+
+    if bit.band(self.spawnflags, 2) ~= 0 then
+        mod = MOD_HELD_GRENADE
+    elseif bit.band(self.spawnflags, 1) ~= 0 then
+        mod = MOD_HG_SPLASH
+    else
+        mod = MOD_G_SPLASH
+    end
+
+    T_RadiusDamage(self, self.owner, self.dmg, self.enemy, self.dmg_radius, mod)
+
+    self.origin = self.origin - self.velocity * 0.02
+
+    gi.WriteByte(svc_temp_entity)
+    
+    if self.waterlevel ~= 0 then
+        if IsValid(self.groundentity) or self.groundentity == Entity(0) then
+            gi.WriteByte(TE_GRENADE_EXPLOSION_WATER)
+        else
+            gi.WriteByte(TE_ROCKET_EXPLOSION_WATER)
+        end
+    else
+        if IsValid(self.groundentity) or self.groundentity == Entity(0) then
+            gi.WriteByte(TE_GRENADE_EXPLOSION)
+        else
+            gi.WriteByte(TE_ROCKET_EXPLOSION)
+        end
+    end
+
+    gi.WritePosition(self.origin)
+    gi.multicast(self.origin, MULTICAST_PHS)
+
+    self:Remove()
+
     --TODO: proper damage values
-    local explode = ents.Create("env_explosion")
+    --[[local explode = ents.Create("env_explosion")
     explode:SetOwner(self:GetOwner())
     explode:SetPos(self:GetPos())
     explode:Spawn()
     explode:SetKeyValue("iMagnitude", 50)
     explode:Fire("Explode")
-    self:Remove()
+    self:Remove()]]
 
 end

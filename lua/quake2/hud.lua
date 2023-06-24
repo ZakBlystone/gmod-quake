@@ -688,13 +688,13 @@ hook.Add("PreRender", "q2_hud_render", function()
         end)
         if not b then print(e) end
 
-        local x = 100 * (math.fmod(level.servertime, 1000) / 1000)
+        --[[local x = 100 * (math.fmod(level.servertime, 1000) / 1000)
         local y = 100 * (math.fmod(level.time, 1000) / 1000)
 
         surface.SetDrawColor(255,255,255,255)
         surface.DrawRect( x, 390, 5, 10 )
         surface.DrawRect( y, 400, 5, 10 )
-        surface.DrawRect( 0, 410, 110, 10 )
+        surface.DrawRect( 0, 410, 110, 10 )]]
 
         --computer(state)
 

@@ -95,6 +95,7 @@ end
 
 function ENT:Attack()
 
+    -- For debug, always shoot grenade
     --[[if true then
         self.info.currentmove = self.Gunner_Move_Attack_Grenade
         return
@@ -164,14 +165,11 @@ function ENT:Shoot()
 
     end
 
-    self:DoSound( self.Sound_Attack )
     self:FireBullet(start, forward, 3, 4, 300, 500, flash_number)
 
 end
 
 function ENT:ShootGrenade()
-
-    self:DoSound( self.Sound_Attack2 )
 
     local frame = self:GetFrame()
     local flash_number = 0

@@ -97,7 +97,7 @@ function ENT:MuzzlePos( flashtype )
 
 end
 
-function ENT:SimpleFlash( flashtype )
+--[[function ENT:SimpleFlash( flashtype )
 
     local flash, forward = self:MuzzlePos(flashtype)
 
@@ -116,7 +116,7 @@ function ENT:SimpleFlash( flashtype )
     effectdata:SetMagnitude(2)
     util.Effect( "q2_muzzleflash", effectdata )
 
-end
+end]]
 
 function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
 
@@ -124,60 +124,33 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
 
     --debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
 
-    self:SimpleFlash( flashtype )
+    --weapon_fire_bullet(self, start, dir, damage, kick, hspread, vspread, MOD_UNKNOWN)
 
-    weapon_fire_bullet(self, start, dir, damage, kick, hspread, vspread, MOD_UNKNOWN)
-
-    --if true then return end
-
-    --[[self:FireBullets({
-        Src = start,
-        Attacker = self,
-        Damage = damage,
-        Force = kick / 4,
-        Dir = dir,
-        Spread = Vector(hspread / 5000, vspread / 5000),
-        IgnoreEntity = self,
-        Tracer = 0,
-    })]]
+    gi.WriteByte(svc_muzzleflash2)
+    gi.WriteShort(self:EntIndex())
+    gi.WriteByte(flashtype)
+    gi.multicast(start, MULTICAST_PVS)
 
 end
 
 function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, flashtype )
 
-    start = start + Vector(0,0,6)
-    self:SimpleFlash( flashtype )
     --if true then return end
 
-    weapon_fire_shotgun(self, start, dir, damage, kick, hspread, vspread, count, MOD_UNKNOWN)
+    --weapon_fire_shotgun(self, start, dir, damage, kick, hspread, vspread, count, MOD_UNKNOWN)
 
-    --[[self:FireBullets({
-        Src = start,
-        Attacker = self,
-        Damage = damage,
-        Force = kick / 4,
-        Num = count,
-        Dir = dir,
-        Spread = Vector(hspread / 5000, vspread / 5000),
-        IgnoreEntity = self,
-    })]]
+    gi.WriteByte(svc_muzzleflash2)
+    gi.WriteShort(self:EntIndex())
+    gi.WriteByte(flashtype)
+    gi.multicast(start, MULTICAST_PVS)
 
 end
 
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
-    self:SimpleFlash( flashtype )
     --if true then return end
 
-    --[[self:FireBullets({
-        Src = start,
-        Attacker = self,
-        Damage = damage * 4,
-        Force = 10,
-        Dir = dir,
-        Spread = Vector(0,0,0),
-        IgnoreEntity = self,
-    })]]
+    --self:SimpleFlash( flashtype )
 
     local ent = ents.Create("q2_bolt")
     ent:SetOwner(self)
@@ -188,17 +161,21 @@ function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
     ent:SetPos(start)
     ent:Spawn()
 
+    gi.WriteByte(svc_muzzleflash2)
+    gi.WriteShort(self:EntIndex())
+    gi.WriteByte(flashtype)
+    gi.multicast(start, MULTICAST_PVS)
+
 end
 
 function ENT:FireGrenade( start, dir, damage, speed, flashtype )
 
-    local ent = ents.Create("q2_grenade")
-    ent:SetOwner(self)
-    ent.delay = 2.5
-    ent.speed = speed
-    ent.aimdir = dir
-    ent:SetPos(start)
-    ent:Spawn()
+    weapon_fire_grenade(self, start, dir, damage, speed, 2.5, damage + 40)
+
+    gi.WriteByte(svc_muzzleflash2)
+    gi.WriteShort(self:EntIndex())
+    gi.WriteByte(flashtype)
+    gi.multicast(start, MULTICAST_PVS)
 
 end
 

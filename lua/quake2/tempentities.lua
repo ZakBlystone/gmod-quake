@@ -25,6 +25,7 @@ local cl_sfx_sparks = {
 local cl_sfx_lashit = Sound("quake2/weapons/lashit.wav")
 local cl_sfx_rockexp = Sound("quake2/weapons/rocklx1a.wav")
 local cl_sfx_watrexp = Sound("quake2/weapons/xpld_wat.wav")
+local cl_sfx_grenexp = Sound("quake2/weapons/grenlx1a.wav")
 
 local splash_color = {0x00, 0xe0, 0xb0, 0x50, 0xd0, 0xe0, 0xe8};
 
@@ -214,6 +215,12 @@ function CL_ParseTEnt()
         ex.angles:SetUnpacked(0, math.random() * 360, 0)
 
         CL_ExplosionParticles( pos )
+
+        if type == TE_GRENADE_EXPLOSION_WATER then
+            sound.Play(cl_sfx_watrexp, pos, 75, 100, 1)
+        else
+            sound.Play(cl_sfx_grenexp, pos, 75, 100, 1)
+        end
 
     elseif type == TE_PLASMA_EXPLOSION then error("TE_PLASMA_EXPLOSION NYI")
 

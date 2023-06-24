@@ -166,7 +166,7 @@ function phys_toss( ent )
 
         if trace.plane.normal.z > 0.7 then
             if ent.velocity.z < 60 or ent.movetype ~= MOVETYPE_BOUNCE then
-                ent.groundentity = trace.ent
+                ent.groundentity = trace.ent or Entity(0)
                 ent.velocity:SetUnpacked(0,0,0)
                 ent.avelocity:SetUnpacked(0,0,0)
             end

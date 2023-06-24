@@ -46,6 +46,33 @@ function PlayerNoise(who, where, type)
 
 end
 
+function weapon_fire_grenade(self, start, aimdir, damage, speed, timer, damage_radius)
+
+	local ent = ents.Create("q2_grenade")
+
+	local ang = aimdir:Angle()
+	local forward = ang:Forward()
+	local right = ang:Right()
+	local up = ang:Up()
+
+	ent.velocity = aimdir * speed + up * (200 + util.crandom() * 10) + right * (util.crandom() * 10)
+	ent.avelocity = Vector(300,300,300)
+	ent.movetype = MOVETYPE_BOUNCE
+	ent.clipmask = MASK_SHOT
+	ent:SetFlagFX(EF_GRENADE)
+
+	ent:SetOwner(self)
+	ent.delay = timer
+	ent.speed = speed
+	ent.aimdir = aimdir
+	ent.dmg = damage
+	ent.dmg_radius = damage_radius
+
+	ent:SetPos(start)
+	ent:Spawn()
+
+end
+
 function weapon_fire_shotgun(self, start, aimdir, damage, kick, hspread, vspread, count, mod)
 
 	for i=1, count do

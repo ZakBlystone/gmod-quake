@@ -4,7 +4,7 @@ local enemy_vis = false
 local enemy_infront = false
 local enemy_range = 0
 local enemy_yaw = 0
-local no_target = true
+local no_target = false
 
 G_LOOP_SAFE = 0
 

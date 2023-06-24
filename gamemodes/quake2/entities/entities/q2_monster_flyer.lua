@@ -165,8 +165,6 @@ function ENT:Shoot( barrel, r )
     a:RotateAroundAxis( self:GetAngles():Right(), -r*0.5 )
     dir = a:Forward()
 
-    self:DoSound( self.Sound_Attack )
-
     self:FireBlaster(start, dir, 1, 1000, flash_number, effect)
 
 end

@@ -17,7 +17,6 @@ ENT.Sound_Death1 = Sound("quake2/infantry/infdeth1.wav")
 ENT.Sound_Death2 = Sound("quake2/infantry/infdeth2.wav")
 ENT.Sound_Pain1 = Sound("quake2/infantry/infpain1.wav")
 ENT.Sound_Pain2 = Sound("quake2/infantry/infpain2.wav")
-ENT.Sound_Attack = Sound("quake2/infantry/infatck1.wav")
 ENT.Sound_Search = Sound("quake2/infantry/infsrch1.wav")
 ENT.Sound_Sight = Sound("quake2/infantry/infsght1.wav")
 ENT.Sound_Cock = Sound("quake2/infantry/infatck3.wav")
@@ -232,7 +231,6 @@ function ENT:InfantryMachineGun()
         forward = ang:Forward()
     end
 
-    self:DoSound( self.Sound_Attack )
     self:FireBullet(start, forward, 3, 4, 300, 500, flash_number)
 
 end

@@ -290,8 +290,6 @@ function ENT:Shoot( flash_number )
 
 	if not IsValid(self.enemy) then return end
 
-	self:DoSound(self.Sound_Attack)
-
 	local ang = self:GetAngles()
 	local forward = ang:Forward()
 	local flashindex = self.Flashes[flash_number+1]
