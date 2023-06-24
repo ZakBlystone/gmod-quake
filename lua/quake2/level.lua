@@ -708,6 +708,7 @@ else
     net.Receive("q2_level_reset", function()
         level.targetlayout = {}
         level.targetlayouthash = {}
+        CL_InitTempEntities()
     end)
 
     hook.Add("PreRender", "q2_level_prerender", function()

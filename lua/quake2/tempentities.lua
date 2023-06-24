@@ -269,31 +269,6 @@ function CL_ParseTEnt()
 
 end
 
-cl_beams = {}
-cl_playerbeams = {}
-cl_explosions = {}
-for i=1, 64 do
-    cl_explosions[i] = {
-        type = ex_free,
-        frames = 0,
-        light = 0,
-        lightcolor = Vector(),
-        start = 0,
-        baseframe = 0,
-        alpha = 1,
-        r = 1,
-        g = 1,
-        b = 1,
-        skinnum = 0,
-        translucent = false,
-        fullbright = false,
-        model = nil,
-        origin = Vector(0,0,0),
-        angles = Angle(0,0,0),
-        index = i,
-    }
-end
-
 local function make_beam()
     return {
         entity = nil,
@@ -306,10 +281,41 @@ local function make_beam()
     }
 end
 
-for i=1, 64 do
-    cl_beams[i] = make_beam()
-    cl_playerbeams[i] = make_beam()
+function CL_InitTempEntities()
+
+    cl_beams = {}
+    cl_playerbeams = {}
+    cl_explosions = {}
+    for i=1, 64 do
+        cl_explosions[i] = {
+            type = ex_free,
+            frames = 0,
+            light = 0,
+            lightcolor = Vector(),
+            start = 0,
+            baseframe = 0,
+            alpha = 1,
+            r = 1,
+            g = 1,
+            b = 1,
+            skinnum = 0,
+            translucent = false,
+            fullbright = false,
+            model = nil,
+            origin = Vector(0,0,0),
+            angles = Angle(0,0,0),
+            index = i,
+        }
+    end
+
+    for i=1, 64 do
+        cl_beams[i] = make_beam()
+        cl_playerbeams[i] = make_beam()
+    end
+
 end
+
+CL_InitTempEntities()
 
 local function CL_InitExplosion(e)
 
