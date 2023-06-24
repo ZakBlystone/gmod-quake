@@ -1440,6 +1440,9 @@ body_armor_index = item_find("Body Armor").index
 power_shield_index = item_find("Power Shield").index
 power_screen_index = item_find("Power Screen").index
 
+item_ammo_shells = item_find_by_class("ammo_shells")
+item_ammo_bullets = item_find_by_class("ammo_bullets")
+
 function PowerArmorType(ent)
 
     if not IsValid(ent) then return POWER_ARMOR_NONE end
@@ -1468,6 +1471,11 @@ if SERVER then
 	concommand.Add("q2_give_powercubes", function(p)
 		p.client.pers.inventory[ item_find_by_class("key_power_cube").index ] = 100
 		p.client.pers.power_cubes = 0xFFFFFFFF
+	end)
+
+	concommand.Add("q2_give_ammo", function(p,c,a)
+		Add_Ammo(p, item_ammo_shells, 1000)
+		Add_Ammo(p, item_ammo_bullets, 1000)
 	end)
 
 end
