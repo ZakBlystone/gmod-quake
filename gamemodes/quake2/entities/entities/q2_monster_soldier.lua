@@ -151,6 +151,7 @@ function ENT:Dead()
 	self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_TOSS )
 	self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 	self:SetFlagSV(SVF_DEADMONSTER)
+	self.nextthink = 0
 
 end
 
