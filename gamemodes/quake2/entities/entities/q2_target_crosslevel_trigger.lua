@@ -21,7 +21,9 @@ function ENT:TriggerUse(other, activator)
 
     if not IsValid(activator) then return end
 
-    --TODO: add spawnflags to persistent session
+    local flags = session_get().serverflags
+    flags = bit.bor(flags, self.spawnflags)
+    session_get().serverflags = flags
 
     G_UseTargets(self, activator)
     self:Remove()
