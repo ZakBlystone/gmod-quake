@@ -122,6 +122,7 @@ local converters = {
     ["target_goal"] = "q2_target_goal",
     ["target_help"] = "q2_target_help",
     ["target_laser"] = "q2_target_laser",
+    ["target_lightramp"] = "q2_target_lightramp",
     ["target_secret"] = "q2_target_secret",
     ["target_speaker"] = "q2_target_speaker",
     ["target_splash"] = "q2_target_splash",

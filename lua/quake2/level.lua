@@ -228,6 +228,7 @@ if SERVER then
 
     function level_update_lightstyle(style, str)
 
+        if style == nil then pending_lightstyle_transmit = true return end
         if lightstyle_cache[style] ~= str then
 
             lightstyle_cache[style] = str
@@ -711,6 +712,7 @@ else
         level.targetlayout = {}
         level.targetlayouthash = {}
         CL_InitTempEntities()
+        render.RedownloadAllLightmaps()
     end)
 
     hook.Add("PreRender", "q2_level_prerender", function()

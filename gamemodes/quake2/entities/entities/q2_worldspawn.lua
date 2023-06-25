@@ -24,12 +24,12 @@ function ENT:Initialize()
         level_update_lightstyle(9, "aaaaaaaazzzzzzzz")
         level_update_lightstyle(10, "mmamammmmammamamaaamammma")
         level_update_lightstyle(11, "abcdefghijklmnopqrrqponmlkjihgfedcba")
-        --[[for i=1, 32 do
+        for i=1, 32 do
             level_update_lightstyle(i, "a")
         end
         for i=32, 63 do
             level_update_lightstyle(i, "m")
-        end]]
+        end
         level_update_lightstyle(63, "a")
     end
 
