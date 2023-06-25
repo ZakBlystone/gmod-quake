@@ -16,7 +16,9 @@ end
 function GM:PlayerSpawn( ply, transition )
 
     if not self:IsStartLevel() then
-	    player_manager.SetPlayerClass( ply, "player_quake2" )
+        player_manager.SetPlayerClass( ply, "player_quake2" )
+    else
+        player_manager.SetPlayerClass( ply, "player_sandbox" )
     end
 
     BASE_GAMEMODE.PlayerSpawn( self, ply, transition )
