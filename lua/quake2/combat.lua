@@ -2,6 +2,8 @@ module("quake2", package.seeall)
 
 meansOfDeath = MOD_UNKNOWN
 
+cvar_dmg_emulate_bullets = CreateConVar("q2_dmg_emulate_bullets", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 local function CanDamage(target, inflictor)
 
     --TODO: Line-of-sight check for damage
@@ -135,7 +137,8 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         return
     end
 
-    print("DAMAGE TARGET: " .. tostring(target))
+    --print("DAMAGE TARGET: " .. tostring(target))
+    --print(debug.traceback())
 
     --if not target.takedamage then return end
 
@@ -241,6 +244,9 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         local dtype = DMG_GENERIC
         if killing then dtype = DMG_BULLET end
         dtype = DMG_DIRECT
+        if cvar_dmg_emulate_bullets:GetBool() then
+            dtype = DMG_BULLET
+        end
         local d = DamageInfo()
         print("KILL: " .. tostring(killing))
         d:SetDamage( take )
@@ -262,10 +268,12 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
         if client then
 
-            util.Decal("Impact.Flesh", point - dir * 30, point + dir * 30, {attacker, inflictor})
+            if cvar_dmg_emulate_bullets:GetBool() then
+            --[[util.Decal("Impact.Flesh", point - dir * 30, point + dir * 30, {attacker, inflictor})
 
             if math.random(1,2) == 1 then
                 util.Decal("Blood", point - dir * 100, (point + dir * 1000) - Vector(0,0,300), {attacker, inflictor, target})
+            end]]
             end
 
             if target:Health() <= 0 and prev_health > 0 then 

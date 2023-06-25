@@ -4,7 +4,8 @@ local enemy_vis = false
 local enemy_infront = false
 local enemy_range = 0
 local enemy_yaw = 0
-local no_target = false
+
+cvar_ai_notarget = CreateConVar("q2_ai_notarget", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 G_LOOP_SAFE = 0
 
@@ -260,7 +261,7 @@ function ai_found_target(self)
 
     loop_safe()
 
-    if no_target then self.enemy = nil return end
+    if cvar_ai_notarget:GetBool() then self.enemy = nil return end
     if not IsValid(self) or not IsValid(self.enemy) then
         return
     end
@@ -304,7 +305,7 @@ function ai_find_target(self)
 
     loop_safe()
 
-    if no_target then return false end
+    if cvar_ai_notarget:GetBool() then return false end
     if not IsValid(self) then return false end
 
     if self:HasFlagAI(AI_GOOD_GUY) then return false end
