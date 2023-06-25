@@ -41,7 +41,7 @@ function ENT:Draw()
     --[[local mins, maxs = self:GetCollisionBounds()
     render.SetColorMaterial()
     render.DrawBox(self:GetPos(), self:GetAngles(), mins, maxs, Color(255,0,0,80))
-    render.DrawBox(self:GetPos(), self:GetAngles(), Vector(-10,-10,-10), Vector(10,10,10), Color(255,0,0,80))]]
+    render.DrawBox(self:GetPos(), self:GetAngles(), Vector(-10,-10,-10), Vector(10,10,10), Color(255,0,255,80))]]
 
     return 
 end

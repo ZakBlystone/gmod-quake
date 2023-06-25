@@ -468,9 +468,18 @@ function door_spawn_trigger(ent)
 
     local mins, maxs = ent:GetCollisionBounds()
     local trigger = ents.Create("q2_func_door_trigger")
+
     trigger:QSetPos( ent:QGetPos() + (mins + maxs) / 2 )
-    local lmins = mins - trigger:QGetPos()
-    local lmaxs = maxs - trigger:QGetPos()
+    
+    local lmins, lmaxs
+
+    if ent:GetClass() == "q2_func_door_rotating" then
+        lmins = mins
+        lmaxs = maxs
+    else
+        lmins = mins - trigger:QGetPos()
+        lmaxs = maxs - trigger:QGetPos()
+    end
 
     lmins.x = lmins.x - 60 * QUAKE2_SCALE
     lmins.y = lmins.y - 60 * QUAKE2_SCALE
