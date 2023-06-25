@@ -425,6 +425,14 @@ function ENT:Initialize()
             end
         end
 
+        local clear = _bor(SPAWNFLAG_NOT_EASY,
+            SPAWNFLAG_NOT_MEDIUM,
+            SPAWNFLAG_NOT_HARD,
+            SPAWNFLAG_NOT_DEATHMATCH,
+            SPAWNFLAG_NOT_COOP)
+
+        self.spawnflags = bit.band(self.spawnflags, bit.bnot(clear))
+
         level_entity_added(self)
 
         self:UpdateDebugStr()
