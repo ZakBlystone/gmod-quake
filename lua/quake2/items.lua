@@ -644,7 +644,7 @@ item_table = {
 		3,
 		5,
 		"grenades",
-		bit.bor(IT_WEAPON, IT_STAY_COOP),
+		bit.bor(IT_WEAPON, IT_AMMO),
 		WEAP_GRENADES,
 		nil,
 		AMMO_GRENADES,
