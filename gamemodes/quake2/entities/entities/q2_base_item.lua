@@ -28,7 +28,7 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    self:InitBox(Vector(-15,-15,-15), Vector(15,15,15))
+    self:InitBox(Vector(-16,-16,-16), Vector(16,16,16))
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then
@@ -40,6 +40,15 @@ function ENT:Initialize()
         self:SetTrigger(true)
         --self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
         self:SetFlagFX( item.world_model_flags )
+
+        if item.classname == "key_power_cube" then
+            self.spawnflags = 0
+            if session_get().coop ~= 0 then
+                self.spawnflags = bit.lshift(1, 8 + level.power_cubes)
+                level.power_cubes = level.power_cubes + 1
+            end
+        end
+
         self.item = item
         self.think = self.DropItemToFloor
         self.nextthink = level.time + 2 * level.frametime

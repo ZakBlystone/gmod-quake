@@ -11,6 +11,8 @@ ENT.ShouldGib = true
 ENT.IsMonster = true
 
 -- FRAME_ regex: #define FRAME_(\w+) (\d+)
+-- mframe_t (\w+).*
+-- ENT.$1 = mframes{
 
 
 function ENT:Initialize()

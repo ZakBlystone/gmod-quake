@@ -143,6 +143,7 @@ if SERVER then
         noise_table = {},
         entities = {},
         players = player.GetAll(),
+        power_cubes = 0,
     }
 
     level_init_time()
@@ -198,6 +199,7 @@ if SERVER then
         level.helpchanged = 0
         level.noise_table = {}
         level.players = player.GetAll()
+        level.power_cubes = 0
 
     end
 

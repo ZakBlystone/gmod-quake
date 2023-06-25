@@ -105,9 +105,7 @@ local function Pickup_Key( ent, other )
 
 			local cubes = client.pers.power_cubes
 			local sf = bit.rshift(bit.band(ent.spawnflags, 0x0000FF00), 8)
-			if bit.band(cubes, sf) ~= 0 then
-				return false
-			end
+			if bit.band(cubes, sf) ~= 0 then return false end
 
 			client.pers.inventory[ent.item.index] = client.pers.inventory[ent.item.index] + 1
 			client.pers.power_cubes = bit.bor(client.pers.power_cubes, sf)
