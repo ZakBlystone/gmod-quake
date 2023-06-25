@@ -16,6 +16,61 @@ function EntDebugMarker( ENT, text, color )
 
 end
 
+local normals = 
+{
+    Vector(-1,0,0),
+    Vector(1,0,0),
+    Vector(0,-1,0),
+    Vector(0,1,0),
+    Vector(0,0,-1),
+    Vector(0,0,1),
+    Vector(0,0,0),
+}
+
+local fmax = math.max
+local fmin = math.min
+function IntersectRayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1)
+
+	local t0 = (x0 - ox) * dx
+	local t1 = (x1 - ox) * dx
+	local t2 = (y0 - oy) * dy
+	local t3 = (y1 - oy) * dy
+	local t4 = (z0 - oz) * dz
+	local t5 = (z1 - oz) * dz
+
+	local tmax = 
+	fmin(
+		fmin(
+			fmax(t0,t1),
+			fmax(t2,t3)
+		),
+		fmax(t4,t5)
+	)
+
+	if tmax < 0 then return false end
+
+	local tmin = 
+	fmax(
+		fmax(
+			fmin(t0,t1),
+			fmin(t2,t3)
+		),
+		fmin(t4,t5)
+	)
+
+    local nrm = normals[7]
+    if tmin == t0 then nrm = normals[1] end
+    if tmin == t1 then nrm = normals[2] end
+    if tmin == t2 then nrm = normals[3] end
+    if tmin == t3 then nrm = normals[4] end
+    if tmin == t4 then nrm = normals[5] end
+    if tmin == t5 then nrm = normals[6] end
+
+	if tmin > tmax then return false end
+	return true, tmin, nrm
+
+end
+
 if SERVER then
 
     function G_SetMoveDir(angles, movedir)
