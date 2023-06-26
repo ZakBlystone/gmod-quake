@@ -10,6 +10,7 @@ ENT.Model = "models/objects/barrels/tris.md2"
 ENT.StartHealth = 0
 ENT.GibHealth = -80
 ENT.ShouldGib = false
+ENT.Interpolated = false
 
 function ENT:Initialize()
 
