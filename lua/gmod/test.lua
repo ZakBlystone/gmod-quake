@@ -385,6 +385,100 @@ if not SOUNDS_CONVERTED then
 
 end
 
+local function GetEntityClasses(entities)
+
+    local classes = {}
+    local hclasses = {}
+    local current = nil
+    local lines = string.Explode("\n", entities)
+    local entities = {}
+    for _,v in ipairs(lines) do
+        if v[1] == "{" then current = {}
+        elseif v[1] == "}" then 
+            entities[#entities+1] = current
+            if not hclasses[current.classname] then
+                hclasses[current.classname] = true
+                classes[#classes+1] = current.classname
+            end
+            current = nil
+        else
+            local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
+            if k and v then current[k] = v end
+        end
+    end
+    return classes
+
+end
+
+local function GatherEntityFirsts()
+
+    local chrono = {
+        "maps/base1.bsp",
+        "maps/base2.bsp",
+        "maps/base3.bsp",
+        "maps/train.bsp",
+        "maps/bunk1.bsp",
+        "maps/ware1.bsp",
+        "maps/ware2.bsp",
+        "maps/jail1.bsp",
+        "maps/jail2.bsp",
+        "maps/jail3.bsp",
+        "maps/jail4.bsp",
+        "maps/jail5.bsp",
+        "maps/security.bsp",
+        "maps/mintro.bsp",
+        "maps/mine1.bsp",
+        "maps/mine2.bsp",
+        "maps/mine3.bsp",
+        "maps/mine4.bsp",
+        "maps/fact1.bsp",
+        "maps/fact2.bsp",
+        "maps/fact3.bsp",
+        "maps/power1.bsp",
+        "maps/power2.bsp",
+        "maps/cool1.bsp",
+        "maps/waste1.bsp",
+        "maps/waste2.bsp",
+        "maps/waste3.bsp",
+        "maps/biggun.bsp",
+        "maps/hangar1.bsp",
+        "maps/space.bsp",
+        "maps/lab.bsp",
+        "maps/hangar2.bsp",
+        "maps/command.bsp",
+        "maps/strike.bsp",
+        "maps/city1.bsp",
+        "maps/city2.bsp",
+        "maps/city3.bsp",
+        "maps/boss1.bsp",
+        "maps/boss2.bsp",
+    }
+
+    local BSPLump = Struct({ UINT32.offset, UINT32.length })
+    local BSPHeader = Struct({ UINT32.magic, UINT32.version, BSPLump.lump[19] })
+    local hash = {}
+    for _, path in ipairs(chrono) do
+        local stream, base, size = quake2.PAK_Open(path)
+        local bsp = BSPHeader.read(stream)
+        local lseek = function(x, size)
+            stream:Seek(base + bsp.lump[x+1].offset)
+            return bsp.lump[x+1].length / (size or 1)
+        end
+        local _entities = stream:Read( lseek(LUMP_ENTITIES) )
+        local classes = GetEntityClasses(_entities)
+        MsgC(Color(180,200,255), path .. ":\n")
+        for _, cl in ipairs(classes) do
+            if string.find(cl, "monster_") and not hash[cl] then
+                MsgC(Color(180,200,255), " -" .. cl .. "\n")
+                hash[cl] = true
+            end
+        end
+    end
+
+end
+
+GatherEntityFirsts()
+
 --ConvertPCX("env/*.pcx", {resample = false})
 --ConvertWAL("textures/e1u1/dr02_1.wal")
 ConvertWAL("textures/e1u1/wswall1_2.wal")
