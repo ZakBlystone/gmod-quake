@@ -451,6 +451,10 @@ if SERVER then
             playerstate_copyinto(prev_state, ply.client.old_ps) 
         end
 
+        if not table.HasValue(level.players, ply) then
+            level.players[#level.players+1] = ply
+        end
+
     end
 
     local function level_run_player(ply)
@@ -463,7 +467,7 @@ if SERVER then
         if ply:Alive() and ply:Health() > 0 then
             if ply.next_burn == nil or ply.next_burn < level.time then
                 ply.next_burn = level.time + 0.1
-                local pc = util.PointContents(ply:GetPos())
+                local pc = util.PointContents(ply.origin)
                 if bit.band(pc, CONTENTS_SLIME) ~= 0 then
                     local d = DamageInfo()
                     d:SetAttacker(ply)
@@ -501,9 +505,9 @@ if SERVER then
 
         level.frame_gc = collectgarbage("count")
 
-        local players = player.GetAll()
+        --local players = player.GetAll()
 
-        level.players = players
+        --level.players = players
 
         if level.pause then 
             net.Start("q2_level_sync")
@@ -542,10 +546,11 @@ if SERVER then
         level.time = level.framenum * level.frametime
 
     
-        for _,v in ipairs(players) do
+        for _,v in ipairs(level.players) do
             local off = v:GetViewOffset()
             if v:Crouching() then off = v:GetViewOffsetDucked() end
             v.__old_velocity = v:GetVelocity()
+            v.origin = v:GetPos()
             v.velocity = v:GetVelocity()
             v.viewheight = off.z
             v.health = v:Health()
@@ -618,7 +623,7 @@ if SERVER then
             end
         end
 
-        for _,v in ipairs(players) do
+        for _,v in ipairs(level.players) do
             if v.velocity ~= v.__old_velocity then
                 v:SetVelocity(v.velocity)
                 print("Player Pushed: ", tostring(v.velocity))
@@ -633,11 +638,11 @@ if SERVER then
         net.WriteUInt( level.framenum, 32 )
         net.Broadcast()
 
-        local k = #players
+        local k = #level.players
         for i=1, k do
             net.Start("q2_message")
             net.WriteUInt(svc_playerinfo, 8)
-            local ply = players[i]
+            local ply = level.players[i]
             playerstate_write(ply.client.old_ps, ply.client.ps)
             playerstate_copyinto(ply.client.ps, ply.client.old_ps)
             net.Send(ply)
@@ -674,6 +679,7 @@ if SERVER then
 
         table.RemoveByValue(level.noise_table, ply.mynoise)
         table.RemoveByValue(level.noise_table, ply.mynoise2)
+        table.RemoveByValue(level.players, ply)
 
     end
 
