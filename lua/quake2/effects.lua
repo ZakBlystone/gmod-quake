@@ -168,6 +168,17 @@ local functors = {
     },
     {
         frames = {
+            MZ2_TANK_BLASTER_1,
+            MZ2_TANK_BLASTER_2,
+            MZ2_TANK_BLASTER_3,
+        },
+        func = function(ent, dl, origin)
+            -- 1, 1, 0
+            ent:DoSound( Sound("quake2/tank/tnkatck3.wav") )
+        end
+    },
+    {
+        frames = {
             MZ2_TANK_MACHINEGUN_1,
             MZ2_TANK_MACHINEGUN_2,
             MZ2_TANK_MACHINEGUN_3,
