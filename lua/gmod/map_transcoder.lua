@@ -113,6 +113,7 @@ local converters = {
     ["info_notnull"] = "q2_info_notnull",
     ["info_player_start"] = "q2_info_player_start",
     ["info_player_coop"] = "q2_info_player_coop",
+    ["info_player_intermission"] = "q2_info_player_intermission",
     ["info_player_deathmatch"] = "q2_info_player_deathmatch",
     ["path_corner"] = "q2_path_corner",
     ["point_combat"] = "q2_point_combat",

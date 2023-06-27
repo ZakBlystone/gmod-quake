@@ -134,6 +134,9 @@ if SERVER then
         current_entity = nil,
         mapname = game.GetMap(),
         intermissiontime = 0,
+        exitintermission = false,
+        intermission_origin = Vector(),
+        intermission_angle = Vector(),
         timers = {},
         pause = false, --pause all level logic
         helpmessage1 = "",
@@ -150,6 +153,15 @@ if SERVER then
     level_init_time()
 
     function level_select_spawn( ply, transition )
+
+        local session_spawn = session_get().spawnpoint
+        if session_spawn then
+            print("session spawnpoint is: " .. session_spawn)
+            local ent = G_Find(nil, "targetname", session_spawn)
+            if ent then return ent end
+        else
+            print("no session spawnpoint")
+        end
 
         local spawns = ents.FindByClass("q2_info_player_start")
         local coop_spawns = ents.FindByClass("q2_info_player_coop")
@@ -201,6 +213,13 @@ if SERVER then
         level.noise_table = {}
         level.players = player.GetAll()
         level.power_cubes = 0
+        level.intermissiontime = 0
+        level.exitintermission = false
+
+        for _, ply in ipairs(level.players) do
+            ply:SetViewOffset(Vector(0,0,64))
+            ply:SetViewOffsetDucked(Vector(0,0,28))
+        end
 
     end
 
@@ -352,8 +371,8 @@ if SERVER then
             netname = ply:Nick(),
             hand = 0,
             connected = true,
-            health = ply:Health(),
-            max_health = ply:GetMaxHealth(),
+            health = 100,
+            max_health = 100,
             savedFlags = 0,
 
             selected_item = 0,
@@ -475,6 +494,50 @@ if SERVER then
 
         if not table.HasValue(level.players, ply) then
             level.players[#level.players+1] = ply
+        end
+
+        local session = session_get()
+        if session.pers then
+            local steam = util.SteamIDFrom64( ply:SteamID64() )
+            ply.client.pers = session.pers[steam] or ply.client.pers
+            ply.client.resp.coop_respawn = table.Copy(ply.client.pers)
+        end
+
+    end
+
+    function level_spawn_player(ply, transition)
+
+        if not ply.client then
+            level_init_player(ply, transition)
+        end
+
+        if session_get().deathmatch == 1 then
+            ply.client.pers = level_make_persist(ply)
+        elseif session_get().coop == 1 then
+            ply.client.pers = table.Copy(ply.client.resp.coop_respawn)
+        end
+
+        ply:SetHealth(ply.client.pers.health)
+        ply:SetMaxHealth(ply.client.pers.max_health)
+
+        for _, swep in ipairs(weapons.GetList()) do
+            if swep.Base == "q2_base_weapon" then
+                print("check q2 weapon: " .. swep.ClassName .. " : " .. tostring(swep.ItemIndex))
+                if (ply.client.pers.inventory[swep.ItemIndex] or 0) >= 1 then
+                    print("player has it, give it")
+                    ply:Give(swep.ClassName)
+                else
+                    print("player does not have it")
+                end
+                if ply.client.pers.weapon then
+                    print("active weapon is : " .. ply.client.pers.weapon.index)
+                    if ply.client.pers.weapon.index == swep.ItemIndex then
+                        ply:SelectWeapon(swep.ClassName)
+                    end
+                end
+            else
+                print("non-q2 weapon: " .. swep.ClassName)
+            end
         end
 
     end
@@ -687,6 +750,19 @@ if SERVER then
 
         tick_count = tick_count + 1
 
+        if level.intermissiontime ~= 0 then
+            if level.time > level.intermissiontime + 5 then
+
+                for _, ply in ipairs(level.players) do
+                    if ply:KeyDown(IN_ATTACK) then
+                        level.exitintermission = true
+                        level_change_map(level.changemap)
+                    end
+                end
+
+            end
+        end
+
     end
 
     function level_free_player( ply )
@@ -717,6 +793,187 @@ if SERVER then
         ply.client.showhelp = true
         ply.client.pers.helpchanged = 0
         return true
+
+    end
+
+    function level_begin_intermission(target)
+        print("MOVING TO INTERMISSION")
+        if not IsValid(target) then return end
+
+        if level.intermissiontime ~= 0 then return end
+        -- TODO autosaved
+
+        for _, ply in ipairs(level.players) do
+            if not ply:Alive() then ply:Spawn() end
+        end
+
+        level.intermissiontime = level.time
+        level.changemap = target.map
+
+        assert(level.changemap)
+
+        if string.find(level.changemap, "*") then
+            for _, ply in ipairs(level.players) do
+                for i=0, MAX_ITEMS-1 do
+                    if bit.band(item_get_by_index(i).flags, IT_KEY) ~= 0 then
+                        ply.client.pers.inventory[i] = 0
+                    end
+                end
+            end
+        else
+            if session_get().deathmatch == 0 then
+                level.exitintermission = true
+            end
+        end
+
+        local ent = G_Find(nil, "classname", "q2_info_player_intermission")
+        if ent == nil then 
+            ent = G_Find(nil, "classname", "q2_info_player_start")
+            if ent == nil then ent = G_Find(nil, "classname", "q2_info_player_deathmatch") end
+        else
+            --[[local i = math.random(0,3)
+            for k=0, i do
+                ent = G_Find(ent, "classname", "info_player_intermission")
+                if ent == nil then
+                    ent = G_Find(ent, "classname", "info_player_intermission")
+                end
+            end]]
+        end
+
+        assert(ent ~= nil)
+    
+        level.intermission_origin:Set(ent.origin)
+        level.intermission_angle:Set(ent.angles)
+
+        if level.mapname == "fact1" then
+            level.intermission_origin:SetUnpacked(1037, 1100, 222)
+        end
+
+        -- TODO handle this properly
+        for _, ply in ipairs(level.players) do
+            local ang = level.intermission_angle
+            ply:SetMoveType(MOVETYPE_NONE)
+            ply:SetPos(level.intermission_origin)
+            ply:SetViewOffset(Vector(0,0,0))
+            ply:SetViewOffsetDucked(Vector(0,0,0))
+            ply:SetEyeAngles( Angle(ang.x, ang.y, ang.z) )
+            ply:StripWeapons()
+            ply:StripAmmo()
+        end
+
+        -- TODO send intermission message for scoreboard
+    end
+
+    local test_strings = {
+        "base2$base1",
+        "base3$base2b",
+        "base3$base2a",
+        "base1$base2",
+        "eou1_.cin+*bunk1$start",
+        "base2$base3b",
+        "train$base3c",
+        "base3$train",
+        "ware1",
+        "ware2",
+        "bunk1$ware1",
+        "eou2_.cin+*jail1",
+        "bunk1$ware2",
+        "jail2$jail1",
+        "jail3$jail2b",
+        "jail1$jail2",
+        "jail4$jail3b",
+        "jail4$jail3",
+        "security$jail3",
+        "jail5$jail3",
+        "jail2$jail3b",
+        "jail3$jail4a",
+        "jail3$jail4b",
+        "jail3$jail5",
+        "eou3_.cin+*mintro$start",
+        "jail3$security",
+        "mine1$mintro",
+        "mine2$mine1",
+        "mintro$end",
+        "mine3$mine2c",
+        "mine3$mine2a",
+        "mine3$mine2b",
+        "mine1$mine2",
+        "eou4_.cin+*fact1$start",
+        "mine4$mine3d",
+        "mine2$mine3c",
+        "mine4$mine3",
+        "mine2$mine3b",
+        "mine2$mine3a",
+        "mine3$mine4",
+        "fact3",
+        "fact2",
+        "eou5_.cin+*power1$pstart",
+        "fact1$fact1_2",
+        "fact1$fact_sec",
+        "power2$power1",
+        "cool1$power2a",
+        "eou6_.cin+*biggun$bstart",
+        "cool1$cool1b",
+        "waste1$power2a",
+        "waste1$power2",
+        "power1$power1a",
+        "power2$cool1a",
+        "power2$cool1",
+        "waste3$waste1",
+        "power2$waste1",
+        "waste2$waste1",
+        "waste3$waste2",
+        "waste1$waste2",
+        "waste1$waste3",
+        "waste2$waste3",
+        "eou7_.cin+*hangar1$unitstart",
+        "space$hangar1",
+        "lab$lstart",
+        "hangar2$hangar1",
+        "hangar1$space",
+        "hangar1$space",
+        "hangar1$lab",
+        "hangar1$hangar2",
+        "command$entrance",
+        "hangar2$command",
+        "strike$enter",
+        "eou8_.cin+*city1$unitstart",
+        "command$exit",
+        "city2$city2NL",
+        "city2$city2NH",
+        "city3$city3NH",
+        "city3$city3NL",
+        "city1$city1XL",
+        "city1$city1XH",
+        "city2$city2XH",
+        "city2$city2XL",
+        "*boss1$bosstart",
+        "boss2$start",
+        "base1",
+        "end.cin+victory.pcx",
+    }
+
+    local did_changelevel = false
+    function level_change_map(mapname)
+
+        if did_changelevel then return end
+        did_changelevel = true
+
+        local cin, map, spawn, t
+        cin, map = string.match(mapname, "([%w%._]*)%+([%w%._]*)")
+        if not cin then map = mapname end
+        t, spawn = string.match(map, "([%w%._]*)%$([%w%._]*)")
+        if t then map = t end
+
+        print("*** write session spawnpoint: " .. tostring(spawn))
+        session_get().spawnpoint = spawn
+        session_write()
+
+        if not file.Exists("maps/" .. map .. ".bsp", "GAME") then
+            player.GetAll()[1]:ConCommand("transcode " .. map)
+        else
+            RunConsoleCommand("changelevel", map)
+        end
 
     end
 

@@ -251,7 +251,7 @@ local function Pickup_Weapon( ent, other )
 	end
 
 	if client.pers.weapon ~= ent.item and client.pers.inventory[index] == 1 and 
-	(session.deathmatch == 0 or client.pers.weapon == item_find("blaster")) then
+	(session.deathmatch == 0 or client.pers.weapon == item_find("Blaster")) then
 		client.newweapon = ent.item
 	end
 

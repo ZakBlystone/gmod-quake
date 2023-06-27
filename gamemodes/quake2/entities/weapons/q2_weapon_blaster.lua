@@ -15,7 +15,7 @@ SWEP.FireLast = 8
 SWEP.IdleLast = 52
 SWEP.DeactivateLast = 55
 SWEP.PrintName = "Blaster"
-
+SWEP.ItemIndex = item_find("Blaster").index
 -- activate, fire, idle, deactivate
 
 function SWEP:FireWeapon()

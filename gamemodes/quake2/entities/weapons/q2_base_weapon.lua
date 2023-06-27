@@ -82,6 +82,7 @@ function SWEP:Equip( newowner )
 
 	if SERVER then
 		if IsValid(newowner) then
+			newowner.client.pers.inventory[self.ItemIndex] = 1
 			if newowner.client.pers.inventory[self.AmmoIndex] == 0 then
 				newowner.client.pers.inventory[self.AmmoIndex] = 10
 			end
@@ -96,6 +97,8 @@ function SWEP:Deploy()
 		local owner = self:GetOwner()
 		if IsValid(owner) then
 			owner.client.ammo_index = self.AmmoIndex
+			owner.client.pers.lastweapon = owner.client.pers.weapon
+			owner.client.pers.weapon = item_get_by_index(self.ItemIndex)
 		end
 		self.weaponstate = WEAPON_ACTIVATING
 		self:SetFrame( 0 )

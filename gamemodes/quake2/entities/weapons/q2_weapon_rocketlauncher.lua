@@ -15,6 +15,7 @@ SWEP.FireLast = 12
 SWEP.IdleLast = 50
 SWEP.DeactivateLast = 54
 SWEP.PrintName = "Rocket Launcher"
+SWEP.ItemIndex = item_find("Rocket Launcher").index
 SWEP.AmmoIndex = item_find("Rockets").index
 
 -- activate, fire, idle, deactivate

@@ -24,6 +24,14 @@ function ENT:DoChangeLevel(other, activator)
     if level.intermissiontime ~= 0 then return end
 
     print("CHANGELEVEL REACHED: " .. tostring(self.map))
-    --TODO: intermission then changelevel
+
+    -- TODO  deathmatch handling
+
+    if string.find(self.map, "*") then
+        local session = session_get()
+        session.serverflags = bit.band(session.serverflags, bit.bnot(SFL_CROSS_TRIGGER_MASK))
+    end
+
+    level_begin_intermission(self)
 
 end

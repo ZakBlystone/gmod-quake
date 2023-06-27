@@ -1,6 +1,6 @@
 module("quake2", package.seeall)
 
-current_session = {
+local default_session = {
     skill = SKILL_HARD,--SKILL_HARDPLUS,
     deathmatch = 0,
     coop = 1,
@@ -8,11 +8,101 @@ current_session = {
     dmflags = 0,
     coop_pickup_weapons = 1,
     disable_computer = true,
-    serverflags = 0xFF,
+    serverflags = 0x0,
+    spawnpoint = nil,
 }
+
+current_session = current_session or table.Copy(default_session)
 
 function session_get()
 
     return current_session
 
 end
+
+function session_reset()
+
+    file.Delete("quake2/session.txt", "DATA")
+
+    current_session = table.Copy(default_session)
+
+end
+
+local function convert_pers_for_save(t, k)
+    if k == "weapon" or k == "lastweapon" then
+        t[k] = t[k] and t[k].index or -1
+    end
+end
+
+local function convert_pers_from_save(t, k)
+    if k == "weapon" or k == "lastweapon" then
+        if t[k] ~= -1 then
+            t[k] = item_get_by_index(t[k])
+        end
+    end
+end
+
+function session_write()
+
+    if CLIENT then return end
+
+    local session = session_get()
+    session.pers = {}
+
+    for _, ply in ipairs(level.players) do
+        local steam = util.SteamIDFrom64( ply:SteamID64() )
+        ply.client.pers.health = ply:Health()
+        ply.client.pers.max_health = ply:GetMaxHealth()
+        local t = table.Copy(ply.client.pers)
+        for k,v in pairs(t) do convert_pers_for_save(t, k) end
+        session.pers[steam] = t
+    end
+
+    local f = file.Open("quake2/session.txt", "w", "DATA")
+    assert(f)
+
+    local str = util.TableToJSON(current_session, true)
+    f:Write(str)
+    f:Close()
+
+    session.pers = nil
+
+end
+
+function session_read()
+
+    if CLIENT then return end
+
+    local session = session_get()
+
+    local f = file.Open("quake2/session.txt", "r", "DATA")
+    if f == nil then print("no session to load") return end
+
+    local loaded = util.JSONToTable( f:Read(f:Size()) )
+
+    f:Close()
+
+    print("***loaded session data")
+
+    for k,v in pairs(loaded) do
+        session[k] = loaded[k]
+    end
+    session.pers = loaded.pers
+
+    for _,v in pairs(session.pers) do
+        for k in pairs(v) do convert_pers_from_save(v, k) end
+    end
+
+end
+
+concommand.Add("q2_session_write", function()
+    session_write()
+end)
+
+concommand.Add("q2_session_read", function()
+    session_read()
+end)
+
+concommand.Add("q2_session_reset", function()
+    session_reset()
+end)

@@ -385,10 +385,8 @@ if not SOUNDS_CONVERTED then
 
 end
 
-local function GetEntityClasses(entities)
+local function GetEntityTable(entities)
 
-    local classes = {}
-    local hclasses = {}
     local current = nil
     local lines = string.Explode("\n", entities)
     local entities = {}
@@ -396,16 +394,27 @@ local function GetEntityClasses(entities)
         if v[1] == "{" then current = {}
         elseif v[1] == "}" then 
             entities[#entities+1] = current
-            if not hclasses[current.classname] then
-                hclasses[current.classname] = true
-                classes[#classes+1] = current.classname
-            end
             current = nil
         else
             local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
             if k and v then current[k] = v end
         end
     end
+    return entities
+
+end
+
+local function GetEntityClasses(entities)
+
+    local classes = {}
+    local hclasses = {}
+    for _,v in ipairs(entities) do
+        if not hclasses[v.classname] then
+            hclasses[v.classname] = true
+            classes[#classes+1] = v.classname
+        end
+    end
+
     return classes
 
 end
@@ -465,7 +474,8 @@ local function GatherEntityFirsts()
             return bsp.lump[x+1].length / (size or 1)
         end
         local _entities = stream:Read( lseek(LUMP_ENTITIES) )
-        local classes = GetEntityClasses(_entities)
+        local entities = GetEntityTable(_entities)
+        local classes = GetEntityClasses(entities)
         MsgC(Color(180,200,255), path .. ":\n")
         for _, cl in ipairs(classes) do
             if string.find(cl, "monster_") and not hash[cl] then

@@ -15,6 +15,7 @@ SWEP.FireLast = 18
 SWEP.IdleLast = 36
 SWEP.DeactivateLast = 39
 SWEP.PrintName = "Shotgun"
+SWEP.ItemIndex = item_find("Shotgun").index
 SWEP.AmmoIndex = item_find("Shells").index
 
 -- activate, fire, idle, deactivate

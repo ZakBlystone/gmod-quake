@@ -11,6 +11,12 @@ function GM:Initialize()
 
     BaseClass.Initialize( self )
 
+    if self:IsStartLevel() then
+        session_reset()
+    else
+        session_read()
+    end
+
 end
 
 function GM:PlayerSpawn( ply, transition )
@@ -23,7 +29,7 @@ function GM:PlayerSpawn( ply, transition )
 
     BASE_GAMEMODE.PlayerSpawn( self, ply, transition )
 
-    level_init_player( ply, transition )
+    level_spawn_player( ply, transition )
 
 end
 

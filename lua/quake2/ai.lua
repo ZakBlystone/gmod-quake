@@ -19,6 +19,8 @@ function ai_set_sight_client()
     loop_safe()
     level.sight_client = nil
 
+    if level.intermissiontime ~= 0 then return end
+
     local function test(client)
         if client:Health() > 0 and not HasFlag(client, FL_NOTARGET) then
             level.sight_client = client
@@ -643,6 +645,11 @@ function ai_check_attack(self)
                 dead = true
             end
         end
+    end
+
+    -- don't target players during intermission
+    if self.enemy.client ~= nil and level.intermissiontime ~= 0 then
+        dead = true
     end
 
     if dead then

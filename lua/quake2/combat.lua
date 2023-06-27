@@ -124,6 +124,8 @@ end
 
 function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knockback, dflags, mod)
 
+    if level.intermissiontime ~= 0 then return end
+
     local take, save, client
     local session = session_get()
     local te_sparks = nil
