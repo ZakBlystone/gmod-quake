@@ -316,6 +316,7 @@ function ENT:InitFields()
         self.target = ""
     end
 
+    self.classname = self:GetClass()
     self.frame_interp_time = 0
     self.pos_interp_time = 0
     self.old_pos = self:GetOldPosition()

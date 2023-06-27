@@ -414,7 +414,8 @@ function ENT:Start_Go()
     if self.target ~= nil then
 
         local notcombat, fixup, target = false, false, nil
-        for _,v in ipairs(ents.FindByName(self.target)) do
+        print("LOOK FOR: " .. tostring(self.target))
+        for v in G_Find("targetname", self.target) do
             if v:GetClass() == "q2_point_combat" then
                 self.combattarget = self.target
                 fixup = true
@@ -434,7 +435,7 @@ function ENT:Start_Go()
 
     if self.target then
 
-        self.goalentity = ents.FindByName(self.target)[1]
+        self.goalentity = G_Find(nil, "targetname", self.target)
         self.movetarget = self.goalentity
 
         if not IsValid(self.movetarget) then

@@ -73,6 +73,24 @@ end
 
 if SERVER then
 
+    local find_functor
+    function G_Find(ent, key, value)
+
+        local idx = 1
+        if type(ent) == "string" then return find_functor, {ent, key} end
+        if ent ~= nil then idx = level.entity_index[ent] + 1 end
+        for i = idx, #level.entities do
+            local test = level.entities[i]
+            if IsValid(test) and test[key] == value then return test end
+        end
+
+    end
+    find_functor = function(a,b,c) return G_Find(b,a[1],a[2]) end
+
+    for ent in G_Find("targetname", "t19") do
+        print(ent)
+    end
+
     function G_SetMoveDir(angles, movedir)
 
         angles = angles or Angle(0,0,0)
@@ -112,13 +130,13 @@ if SERVER then
 
         if ent.killtarget ~= nil then
 
-            for _,v in ipairs(ents.FindByName(ent.killtarget)) do
+            for v in G_Find("targetname", ent.killtarget) do
 
-                if v:GetClass() == "q2_target_secret" then
+                if v.classname == "q2_target_secret" then
 
                     level.total_secrets = level.total_secrets - 1
 
-                elseif v:GetClass() == "q2_target_goal" then
+                elseif v.classname == "q2_target_goal" then
 
                     level.total_goals = level.total_goals - 1
 
@@ -135,7 +153,7 @@ if SERVER then
             --print("USE TARGET: " .. tostring(ent.target))
 
             local found = false
-            for _,v in ipairs(ents.FindByName(ent.target)) do
+            for v in G_Find("targetname", ent.target) do
 
                 if v == ent then
                     print("!!!WARNING: Entity used itself")
@@ -179,7 +197,7 @@ if SERVER then
 
         local choices = {}
 
-        for _,v in ipairs(ents.FindByName(targetname)) do
+        for v in G_Find("targetname", targetname) do
 
             choices[#choices+1] = v
 

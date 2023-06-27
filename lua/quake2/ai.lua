@@ -280,7 +280,7 @@ function ai_found_target(self)
         return
     end
 
-    self.movetarget = ents.FindByName(self.combattarget)
+    self.movetarget = G_Find(nil, "targetname", self.combattarget)
     self.goalentity = self.movetarget
 
     if not IsValid(self.movetarget) then

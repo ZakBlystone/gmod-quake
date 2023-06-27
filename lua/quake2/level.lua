@@ -142,6 +142,7 @@ if SERVER then
         level_name = game.GetMap(),
         noise_table = {},
         entities = {},
+        entity_index = {},
         players = player.GetAll(),
         power_cubes = 0,
     }
@@ -278,13 +279,34 @@ if SERVER then
 
     function level_entity_added(ent)
 
+        assert(ent ~= nil, "Null entity added to level")
+        assert(level.entity_index[ent] == nil, "Tried to re-add existing entity to level: " .. tostring(ent))
+
         level.entities[#level.entities+1] = ent
+        level.entity_index[ent] = #level.entities
+
+        --PrintTable(level.entity_index)
 
     end
 
     function level_entity_removed(ent)
 
-        table.RemoveByValue(level.entities, ent)
+        assert(ent ~= nil, "Null entity removed from level")
+
+        local idx = level.entity_index[ent]
+        if idx == nil then return end
+
+        table.remove(level.entities, idx)
+        level.entity_index[ent] = nil
+
+        for i=idx, #level.entities do
+            level.entity_index[level.entities[i]] = i
+        end
+
+        for i=1, #level.entities do
+            assert(level.entity_index[level.entities[i]] == i, "Entity id messup")
+        end
+        --table.RemoveByValue(level.entities, ent)
 
     end
 

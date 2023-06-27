@@ -477,7 +477,7 @@ local function GatherEntityFirsts()
 
 end
 
-GatherEntityFirsts()
+--GatherEntityFirsts()
 
 --ConvertPCX("env/*.pcx", {resample = false})
 --ConvertWAL("textures/e1u1/dr02_1.wal")

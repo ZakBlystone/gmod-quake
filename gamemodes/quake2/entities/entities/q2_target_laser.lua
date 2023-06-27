@@ -48,7 +48,7 @@ function ENT:LaserStart()
 
     if not IsValid(self.enemy) then
         if self.target ~= nil then
-            local ent = ents.FindByName(self.target)[1]
+            local ent = G_Find(nil, "targetname", self.target)
             self.enemy = ent
         else
             G_SetMoveDir(self:GetAngles(), self.movedir)
