@@ -92,7 +92,9 @@ function ENT:InitBox(mins, maxs, movetype)
         else
             self:SetMoveType(_G.MOVETYPE_NONE)
         end
-        self:SetCollisionBounds(mins * QUAKE2_SCALE, maxs * QUAKE2_SCALE)
+        self.mins = mins * QUAKE2_SCALE
+        self.maxs = maxs * QUAKE2_SCALE
+        self:SetCollisionBounds(self.mins, self.maxs)
 
     end
 
@@ -399,6 +401,8 @@ function ENT:InitFields()
 
     self.old_angles = self:GetAngles()
     self.new_angles = self:GetAngles()
+    self.mins = Vector()
+    self.maxs = Vector()
 
     self:SetEvent(EV_NONE)
 

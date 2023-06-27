@@ -31,13 +31,13 @@ local function p_trace(origin, endpos, ent, mask)
     dy = 1/dy
     dz = 1/dz
 
-    for _,v in ipairs(level.players or player.GetAll()) do
+    for _,v in ipairs(level.players) do
 
         if v == ent then continue end
         if type(ent) == "table" then
             if table.HasValue(ent, v) then continue end
         end
-        local mins, maxs = v:WorldSpaceAABB()
+        local mins, maxs = v.absmins, v.absmaxs
         local x0,y0,z0 = mins:Unpack()
         local x1,y1,z1 = maxs:Unpack()
 

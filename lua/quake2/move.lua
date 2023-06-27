@@ -13,13 +13,18 @@ end
 
 local move_trace = gi.trace
 local v_move_check_bottom_stop = Vector()
+local v_move_check_bottom_start = Vector()
+local v_mcb_mins = Vector()
+local v_mcb_maxs = Vector()
 function move_check_bottom(ent)
 
-    local mins, maxs = ent:GetCollisionBounds()
-    local origin = ent:GetPos()
-    local start = Vector()
+    local mins, maxs = v_mcb_mins, v_mcb_maxs
+    local origin = ent.origin
+    local start = v_move_check_bottom_start
 
+    mins:Set(ent.mins)
     mins:Add(origin)
+    maxs:Set(ent.maxs)
     maxs:Add(origin)
 
 
@@ -79,13 +84,14 @@ end
 
 -- TODO: figure out relink
 local v_move_step_new_org = Vector()
+local v_move_step_endp = Vector()
 function move_step(ent, move, relink)
 
     local stepsize = 0
     local old_org = ent:GetPos()
     local new_org = v_move_step_new_org
     local water_level = ent:WaterLevel()
-    local mins, maxs = ent:GetCollisionBounds()
+    local mins, maxs = ent.mins, ent.maxs
     new_org:Set(old_org)
     new_org:Add(move)
 
@@ -101,7 +107,7 @@ function move_step(ent, move, relink)
 
                 if not IsValid(ent.goalentity) then continue end
 
-                local dz = ent:GetPos().z - ent.goalentity:GetPos().z
+                local dz = ent.origin.z - ent.goalentity:GetPos().z
                 if ent.goalentity.client then
                     if dz > 40 then new_org.z = new_org.z - 8 end
                     if not (ent.CanSwim and water_level < 2) then
@@ -123,7 +129,7 @@ function move_step(ent, move, relink)
 
             end
 
-            local trace = move_trace(ent:GetPos(), mins, maxs, new_org, ent, MASK_NPCSOLID)
+            local trace = move_trace(ent.origin, mins, maxs, new_org, ent, MASK_NPCSOLID)
 
             -- fly monsters don't enter water voluntarily
             if ent.CanFly then
@@ -146,7 +152,7 @@ function move_step(ent, move, relink)
             end
 
             if trace.fraction == 1 then
-                ent:SetPos( trace.endpos )
+                ent.origin:Set( trace.endpos )
                 return true
             end
 
@@ -165,7 +171,8 @@ function move_step(ent, move, relink)
     end
 
     new_org.z = new_org.z + stepsize
-    local endp = Vector(new_org)
+    local endp = v_move_step_endp
+    endp:Set(new_org)
     endp.z = endp.z - stepsize * 2
 
     local trace = move_trace(new_org, mins, maxs, endp, ent, MASK_NPCSOLID)
@@ -186,7 +193,7 @@ function move_step(ent, move, relink)
 
     if trace.fraction == 1 then
         if HasFlag(ent, FL_PARTIALGROUND) then -- might need to set this
-            ent:SetPos( ent:GetPos() + move )
+            ent.origin:Add(move)
             ent.groundentity = nil
             return true
         else
@@ -194,7 +201,7 @@ function move_step(ent, move, relink)
         end
     end
 
-    ent:SetPos( trace.endpos )
+    ent.origin:Set(trace.endpos)
 
     if not move_check_bottom(ent) then
         if HasFlag(ent, FL_PARTIALGROUND) then
@@ -417,6 +424,7 @@ function move_to_goal(ent, dist)
 
 end
 
+local walk_vec = Vector()
 function move_walk(ent, yaw, dist)
 
     local ground = ent.groundentity
@@ -426,8 +434,8 @@ function move_walk(ent, yaw, dist)
     end
 
     yaw = math.rad(yaw)
-    local vec = Vector( math.cos(yaw) * dist, math.sin(yaw) * dist, 0 )
+    walk_vec:SetUnpacked(math.cos(yaw) * dist, math.sin(yaw) * dist, 0)
 
-    move_step(ent, vec, true)
+    move_step(ent, walk_vec, true)
 
 end

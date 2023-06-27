@@ -187,7 +187,7 @@ end
 
 local v_spot1, v_spot2 = Vector(), Vector()
 function ai_visible(self, other)
-    
+
     loop_safe()
 
     if not IsValid(self) or not IsValid(other) then return false end
@@ -273,7 +273,7 @@ function ai_found_target(self)
     end
 
     self.show_hostile = level.time + 1
-    self.info.last_sighting = Vector(self.enemy:GetPos())
+    self.info.last_sighting:Set(self.enemy:GetPos())
 
     if self.combattarget == nil then
         ai_hunt_target(self)
