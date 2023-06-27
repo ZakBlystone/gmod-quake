@@ -814,8 +814,10 @@ if SERVER then
 
         if string.find(level.changemap, "*") then
             for _, ply in ipairs(level.players) do
-                for i=0, MAX_ITEMS-1 do
-                    if bit.band(item_get_by_index(i).flags, IT_KEY) ~= 0 then
+                for i=1, MAX_ITEMS do
+                    local it = item_get_by_index(i)
+                    if not it then continue end
+                    if bit.band(it.flags, IT_KEY) ~= 0 then
                         ply.client.pers.inventory[i] = 0
                     end
                 end
@@ -960,8 +962,9 @@ if SERVER then
         did_changelevel = true
 
         local cin, map, spawn, t
-        cin, map = string.match(mapname, "([%w%._]*)%+([%w%._]*)")
+        cin, map = string.match(mapname, "([%w%._]*)%+([%*%w%._]*)")
         if not cin then map = mapname end
+        map = string.gsub(map, "%*", "")
         t, spawn = string.match(map, "([%w%._]*)%$([%w%._]*)")
         if t then map = t end
 
@@ -969,6 +972,8 @@ if SERVER then
         session_get().spawnpoint = spawn
         session_write()
 
+        print("mapname is : " .. tostring(mapname))
+        print("change map to: " .. tostring(map) .. " : " .. tostring(spawn))
         if not file.Exists("maps/" .. map .. ".bsp", "GAME") then
             player.GetAll()[1]:ConCommand("transcode " .. map)
         else
