@@ -648,7 +648,7 @@ function ai_check_attack(self)
     end
 
     -- don't target players during intermission
-    if self.enemy.client ~= nil and level.intermissiontime ~= 0 then
+    if not dead and self.enemy.client ~= nil and level.intermissiontime ~= 0 then
         dead = true
     end
 
