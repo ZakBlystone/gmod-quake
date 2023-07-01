@@ -13,6 +13,7 @@ ENT.StartHealth = 50
 ENT.GibHealth = -50
 ENT.ShouldGib = false
 ENT.CanFly = true
+ENT.SpawnHeightOffset = 30
 
 ENT.Sound_Idle = Sound("quake2/flyer/flyidle1.wav")
 ENT.Sound_Death = Sound("quake2/flyer/flydeth1.wav")
