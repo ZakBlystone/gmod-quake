@@ -91,6 +91,7 @@ local converters = {
     ["monster_flyer"] = "q2_monster_flyer",
     ["monster_gladiator"] = "q2_monster_gladiator",
     ["monster_gunner"] = "q2_monster_gunner",
+    ["monster_hover"] = "q2_monster_hover",
     ["monster_medic"] = "q2_monster_medic",
     ["monster_tank"] = "q2_monster_tank",
     ["monster_tank_commander"] = "q2_monster_tank_commander",
