@@ -506,7 +506,7 @@ function ENT:KeyValue( key, value )
     local qkey = string.match(key, "^q2_(.*)")
     if qkey then
         field_parse(qkey, value, self)
-        print( self:GetClass() .. ": " .. key .. " : " .. value)
+        --print( self:GetClass() .. ": " .. key .. " : " .. value)
     end
 
 end
