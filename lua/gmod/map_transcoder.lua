@@ -1301,6 +1301,20 @@ end
         water_surfaces[#water_surfaces+1] = { water_surf:Compile(), ledge.surface_plane, ledge.contents }
     end
 
+    local model_surfaces = {}
+    for i=2, #src_map.models do
+        coroutine.yield("Build VPhysics Surface : " .. i)
+        print("BUILD MODEL: " .. i .. " / " .. #src_map.models)
+        local model_brushes = GrabBrushes(src_map.models[i])
+        local model_ledges = BrushesToLedges( model_brushes, 0xFFFFFFFF )
+
+        local model_surf = ivp.SurfaceBuilder_Ledge_Soup()
+        for _, ledge in ipairs(model_ledges) do model_surf:AddLedge(ledge) end
+        local compiled_surface = model_surf:Compile()
+        model_surfaces[#model_surfaces+1] = compiled_surface
+    end
+
+
     -- write
     coroutine.yield("Writing VPhysics")
     local _physics = OpenLump(LUMP_PHYSCOLLIDE, true)
@@ -1381,13 +1395,39 @@ materialtable {
 
     _physics:Write(_keydata)
 
+    for i=1, #model_surfaces do
+
+        local kd = [[
+solid {
+    "index" "0"
+    "mass" "1"
+    "material" "default"
+}
+        ]]
+        _physics:WriteLong(i)
+        _physics:WriteLong(model_surfaces[i].size + 32)
+        _physics:WriteLong(#kd)
+        _physics:WriteLong(1)
+
+        _physics:WriteLong( model_surfaces[i].size + 28 ) --4
+        _physics:Write("VPHY") --4
+        _physics:WriteShort(0x100) --2
+        _physics:WriteShort(0) --2 (8)
+        _physics:WriteULong( model_surfaces[i].size ) -- 4 (12)
+        _physics:WriteFloat(0) _physics:WriteFloat(0) _physics:WriteFloat(0) --12 (24)
+        _physics:WriteULong(0) -- 4 (28)
+        model_surfaces[i]:Write(_physics)
+
+        _physics:Write(kd)
+
+    end
+
     _physics:WriteLong(0)
     _physics:WriteLong(0)
     _physics:WriteLong(0)
     _physics:WriteLong(0)
 
     _physics:Close()
-
 
 
     template:Close()
