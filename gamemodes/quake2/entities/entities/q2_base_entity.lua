@@ -21,6 +21,7 @@ ENT.OnlyPVS = true
 ENT.IsWeaponEntity = false
 ENT.PhysVirtual = false
 ENT.PhysVirtualSync = true
+ENT.SpawnHeightOffset = 0
 
 local _bor = bit.bor
 local _band = bit.band
@@ -77,6 +78,30 @@ end
 function ENT:Skill()
 
     return session_get().skill
+
+end
+
+function ENT:SpawnFunction( ply, tr, ClassName )
+
+	if ( !tr.Hit ) then return end
+
+	local SpawnPos = tr.HitPos + tr.HitNormal * 10
+	local SpawnAng = ply:EyeAngles()
+	SpawnAng.p = 0
+	SpawnAng.y = SpawnAng.y + 180
+
+    SpawnPos.z = SpawnPos.z + (self.SpawnHeightOffset or 0)
+
+	local ent = ents.Create( ClassName )
+	ent:SetCreator( ply )
+	ent:SetPos( SpawnPos )
+	ent:SetAngles( SpawnAng )
+	ent:Spawn()
+	ent:Activate()
+
+	ent:DropToFloor()
+
+	return ent
 
 end
 
@@ -478,10 +503,10 @@ end
 
 function ENT:KeyValue( key, value )
 
-    --print( self:GetClass() .. ": " .. key .. " : " .. value)
     local qkey = string.match(key, "^q2_(.*)")
     if qkey then
         field_parse(qkey, value, self)
+        print( self:GetClass() .. ": " .. key .. " : " .. value)
     end
 
 end
