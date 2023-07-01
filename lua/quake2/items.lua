@@ -1478,4 +1478,14 @@ if SERVER then
 		Add_Ammo(p, item_ammo_rockets, 1000)
 	end)
 
+	concommand.Add("q2_give_keys", function(p,c,a)
+
+		for _,v in ipairs(item_table) do
+			if bit.band(v.flags, IT_KEY) ~= 0 then
+				p.client.pers.inventory[v.index] = 1
+			end
+		end
+
+	end)
+
 end
