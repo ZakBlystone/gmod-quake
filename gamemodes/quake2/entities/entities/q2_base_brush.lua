@@ -160,8 +160,9 @@ if SERVER then
 
             local ax,ay,az = self.avelocity:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
+            temp_angle:Mul(level.relative_time_correction)
             self:SetLocalVelocity( self.velocity * level.relative_time_correction )
-            self:SetLocalAngularVelocity( temp_angle )
+            self:SetLocalAngularVelocity( temp_angle)
             self:SetMoveType(_G.MOVETYPE_PUSH)
             self:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)
 
