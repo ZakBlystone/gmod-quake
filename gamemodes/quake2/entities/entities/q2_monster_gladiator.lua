@@ -12,7 +12,7 @@ ENT.Model = "models/monsters/gladiatr/tris.md2"
 ENT.StartHealth = 400
 ENT.GibHealth = -175
 
-ENT.Sound_Idle = Sound("quake2/gladiator/idle.wav")
+ENT.Sound_Idle = Sound("quake2/gladiator/gldidle1.wav")
 ENT.Sound_Pain1 = Sound("quake2/gladiator/pain.wav")
 ENT.Sound_Pain2 = Sound("quake2/gladiator/gldpain2.wav")
 ENT.Sound_Death = Sound("quake2/gladiator/glddeth2.wav")
