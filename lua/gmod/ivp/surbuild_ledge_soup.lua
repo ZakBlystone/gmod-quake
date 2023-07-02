@@ -462,7 +462,7 @@ function meta:LayoutCompactSurface()
         self.surface.tmp_ledges[#self.surface.tmp_ledges+1] = source
     end
 
-    print("  Build point-list took: " .. (SysTime() - s) * 1000 .. "ms " .. old_num_points .. " -> " .. num_points )
+    --print("  Build point-list took: " .. (SysTime() - s) * 1000 .. "ms " .. old_num_points .. " -> " .. num_points )
 
     local cs_point_addr = cs_header_size +
         num_triangles * IVPCompactTriangle_t.sizeof +
@@ -567,7 +567,7 @@ function meta:LayoutCompactSurface()
     local s = SysTime()
     local root = self.spheres_cluster[ self.spheres_cluster[1].next ].sphere
     build_tree(root)
-    print("  Build node-tree took: " .. (SysTime() - s) * 1000 .. "ms")
+    --print("  Build node-tree took: " .. (SysTime() - s) * 1000 .. "ms")
 
     --print("EMIT NODES: " .. (i_node-1))
 
@@ -626,15 +626,15 @@ function meta:Compile()
 
     local s = SysTime()
     self:LedgesToBoxesAndSpheres()
-    print(" Ledges to box spheres took: " .. (SysTime() - s) * 1000 .. "ms")
+    --print(" Ledges to box spheres took: " .. (SysTime() - s) * 1000 .. "ms")
 
     local s = SysTime()
     self:ClusterSpheresTopDown()
-    print(" Cluster spheres top-down took: " .. (SysTime() - s) * 1000 .. "ms")
+    --print(" Cluster spheres top-down took: " .. (SysTime() - s) * 1000 .. "ms")
 
     local s = SysTime()
     self:LayoutCompactSurface()
-    print(" Layout compact surface took: " .. (SysTime() - s) * 1000 .. "ms")
+    --print(" Layout compact surface took: " .. (SysTime() - s) * 1000 .. "ms")
 
     self:InsertRadius()
     self:Validate()

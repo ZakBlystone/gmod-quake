@@ -35,8 +35,14 @@ local structs = {
 	[LUMP_MAP_FLAGS] = UINT32,
 }
 
-local written = {}
-local versions = {}
+local versions = {
+    [LUMP_FACES] = 1,
+    [LUMP_LIGHTING] = 1,
+    [LUMP_OCCLUSION] = 2,
+    [LUMP_LEAFS] = 1,
+    [LUMP_LEAF_AMBIENT_LIGHTING_HDR] = 1,
+    [LUMP_LEAF_AMBIENT_LIGHTING] = 1,
+}
 local can_convert = {
 	[LUMP_PLANES] = true,
 	[LUMP_TEXDATA] = true,
@@ -223,7 +229,7 @@ converters["func_door"] = "q2_func_door"
 
 local function ConvertEntity( ent )
 
-    MsgC(Color(80,255,100), ent.classname .. "\n")
+    --MsgC(Color(80,255,100), ent.classname .. "\n")
 
     local item = quake2.item_find_by_class( ent.classname )
     if item ~= nil then
@@ -242,18 +248,11 @@ local function ConvertEntity( ent )
     return { classname = "q2_placeholder", q2_debugstr = ent.classname }
 end
 
-local written = {}
-local versions = {}
-local template = nil
-local header = nil
-
 local function OpenLump( lump, write )
 
 	if lump > 60 then return nil end
 	local name = BSP.LumpNames[lump+1]
 	if not name then error("Not a valid lump: " .. lump) end
-
-	written[lump] = true
 
 	local filename = "compile_temp/lump_" .. name:lower() .. ".dat"
 	if write then file.Delete(filename) end
@@ -262,19 +261,6 @@ local function OpenLump( lump, write )
         error("Failed to open: " .. filename .. " for writing") 
     end
 	return f
-
-end
-
-local function LoadLump( lumpid, loader )
-	return BSP.Readers[lumpid]( template, header )
-end
-
-local function CopyFromTemplate( lump, dst )
-
-	local lump = header.lumps[lump+1]
-	template:Seek(lump.offset)
-	local data = template:Read(lump.length)
-	dst:Write( data )
 
 end
 
@@ -354,33 +340,6 @@ function Transcode_Quake2( src_map, out_file )
         end
 
         return contents
-
-    end
-
-    -- TODO phase out the template
-    template = file.Open( "maps/smol2_lit.bsp", "rb", "GAME" )
-    header = BSP.Header_t.read(template)
-
-    -- taking stock of what we can and cannot do yet
-    for i=0, #header.lumps-1 do
-
-        local lump = header.lumps[i+1]
-        local name = BSP.LumpNames[i+1]
-        versions[i] = lump.version
-        if not name or lump.length == 0 then continue end
-        local struct = structs[i]
-        local desc = " " .. lump.version ..  " - " .. BSP.LumpNames[i+1] .. "[" .. lump.offset ..  "]: "
-        local cc = can_convert[i]
-        if struct == KNOWN then
-            desc = desc .. lump.length .. " bytes"
-            MsgC(cc and Color(180,255,255) or Color(200,200,100), desc .. "\n")
-        elseif struct then
-            desc = desc .. (lump.length / struct.sizeof)
-            MsgC(cc and Color(180,255,255) or Color(100,200,100), desc .. "\n")
-        else
-            desc = desc .. lump.length .. " bytes"
-            MsgC(cc and Color(180,255,255) or Color(200,100,100), desc .. "\n")
-        end
 
     end
 
@@ -761,11 +720,6 @@ function Transcode_Quake2( src_map, out_file )
     _physdisp:WriteUShort(0)
     _physdisp:Close()
 
-    -- write physcollide
-    --local _physcollide = OpenLump( LUMP_PHYSCOLLIDE, true )
-    --CopyFromTemplate( LUMP_PHYSCOLLIDE, _physcollide )
-    --_physcollide:Close()
-
     -- write texinfo
     -- these are the only surface flags in common between quake2 and source
     coroutine.yield("Writing Texture Info")
@@ -866,13 +820,22 @@ function Transcode_Quake2( src_map, out_file )
     -- write areas
     coroutine.yield("Writing Areas")
     local _areas = OpenLump( LUMP_AREAS, true )
-    CopyFromTemplate( LUMP_AREAS, _areas )
+    for _,v in ipairs( src_map.areas ) do
+        _areas:WriteULong( v.num_areaportals )
+        _areas:WriteULong( v.first_areaportal )
+    end
     _areas:Close()
 
     -- write areaportals
     coroutine.yield("Writing Areaportals")
     local _areaportals = OpenLump( LUMP_AREAPORTALS, true )
-    CopyFromTemplate( LUMP_AREAPORTALS, _areaportals )
+    for _,v in ipairs( src_map.areaportals ) do
+        _areaportals:WriteUShort( v.portalnum )
+        _areaportals:WriteUShort( v.otherarea )
+        _areaportals:WriteUShort(0)
+        _areaportals:WriteUShort(0)
+        _areaportals:WriteLong(-1)
+    end
     _areaportals:Close()
 
     coroutine.yield("Writing Lightmaps")
@@ -1190,12 +1153,6 @@ end
     _entities:Write(entity_data)
     _entities:Close()
 
-    for k,v in pairs(can_convert) do
-
-        MsgC( written[k] and Color(100,255,100) or Color(255,100,100), BSP.LumpNames[k+1] .. "\n" )
-
-    end
-
     coroutine.yield("Writing Visibility")
     local _vis = OpenLump( LUMP_VISIBILITY, true )
     _vis:Write( src_map.visdata )
@@ -1273,7 +1230,7 @@ end
 
         end
 
-        print("Generated: " .. #ledges .. "/" .. num_pass_brushes .. " ledges")
+        --print("Generated: " .. #ledges .. "/" .. num_pass_brushes .. " ledges")
         return ledges
 
     end
@@ -1305,8 +1262,7 @@ end
 
     local model_surfaces = {}
     for i=2, #src_map.models do
-        coroutine.yield("Build VPhysics Surface : " .. i)
-        print("BUILD MODEL: " .. i .. " / " .. #src_map.models)
+        coroutine.yield("Build BModel VPhysics Surface : " .. i .. " / " .. #src_map.models)
         local model_brushes = GrabBrushes(src_map.models[i])
         local model_ledges = BrushesToLedges( model_brushes, 0xFFFFFFFF )
 
@@ -1431,9 +1387,6 @@ solid {
 
     _physics:Close()
 
-
-    template:Close()
-
     coroutine.yield("Writing BSP")
     local bsp_gen = file.Open(out_file, "wb", "DATA")
     bsp_gen:Write("VBSP")
@@ -1444,14 +1397,14 @@ solid {
         if skip_convert[i] then
             bsp_gen:WriteULong(offset)
             bsp_gen:WriteULong(0)
-            bsp_gen:WriteULong(versions[i])
+            bsp_gen:WriteULong(versions[i] or 0)
             bsp_gen:WriteULong(0)
             offset = offset + length
             continue
         end
 
         local _input = OpenLump(i, false)
-        local version = versions[i]
+        local version = versions[i] or 0
         local length = _input and _input:Size() or 0
         if _input then _input:Close() end
     
