@@ -251,6 +251,30 @@ function DumpFlags(flags, list)
     end
 end
 
+local p = {{1,2,3},{4,2,3},{1,5,3},{4,5,3},{1,2,6},{4,2,6},{1,5,6},{4,5,6}}
+local txaabb_mtx = Matrix()
+local txaabb_mtx2 = Matrix()
+local txaabb_t = {0,0,0,0,0,0}
+function TransformAABB(mins, maxs, mtx)
+
+    local x0,y0,z0 = mins:Unpack()
+    local x1,y1,z1 = maxs:Unpack()
+    local t = txaabb_t
+    t[1] = x0; t[2] = y0; t[3] = z0
+    t[4] = x1; t[5] = y1; t[6] = z1
+    mins:SetUnpacked(math.huge, math.huge, math.huge)
+    maxs:SetUnpacked(-math.huge, -math.huge, -math.huge)
+    for k, v in ipairs(p) do
+        txaabb_mtx:SetUnpacked(1,0,0,t[v[1]],0,1,0,t[v[2]],0,0,1,t[v[3]],0,0,0,1)
+        txaabb_mtx2:Set(mtx)
+        txaabb_mtx2:Mul(txaabb_mtx)
+        local _,_,_,x,_,_,_,y,_,_,_,z = txaabb_mtx2:Unpack()
+        mins:SetUnpacked( math.min(mins.x, x), math.min(mins.y, y), math.min(mins.z, z) )
+        maxs:SetUnpacked( math.max(maxs.x, x), math.max(maxs.y, y), math.max(maxs.z, z) )
+    end
+
+end
+
 function ll_insert(first, elem)
 	elem.next = first
 	if first ~= nil then

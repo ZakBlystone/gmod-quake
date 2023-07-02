@@ -295,7 +295,8 @@ end]]
 
 file.CreateDir("quake2_tex")
 
-if not PICS_CONVERTED then
+-- Convert and mount pic atlas
+if not file.Exists("gamemodes/quake2/q2_mounted_pics.txt", "GAME") then
 
     ConvertPCXAtlas({"pics/*.pcx", "sprites/*.pcx"}, "quake2_tex/picatlas.vtf", {
         resample = false, 
@@ -305,6 +306,7 @@ if not PICS_CONVERTED then
     })
     ConvertPCX("pics/backtile.pcx", {resample = false, mips = false})
     gmod.GMA_Write("quake2_pics", {
+        ["gamemodes/quake2/q2_mounted_pics.txt"] = gmod.GMA_StringFile("OK"),
         ["materials/quake2/q2_pics.vtf"] = GMA_DiskFile("quake2_tex/picatlas.vtf"),
         ["materials/quake2/q2_pics.vmt"] = gmod.GMA_StringFile([[
 "UnLitGeneric"
@@ -327,12 +329,10 @@ if not PICS_CONVERTED then
     })
     gmod.GMA_Mount("quake2_pics")
 
-    quake2.PCX_LoadAtlas( "q2_pics", "q2_pics.txt" )
-    PICS_CONVERTED = true
-
 end
 
-if not MODELS_CONVERTED then
+-- Convert and mount model atlas
+if not file.Exists("gamemodes/quake2/q2_mounted_models.txt", "GAME") then
 
     ConvertPCXAtlas({"models/*.pcx"}, "quake2_tex/modelatlas.vtf", {
         resample = false, 
@@ -341,6 +341,7 @@ if not MODELS_CONVERTED then
     })
 
     gmod.GMA_Write("quake2_models", {
+        ["gamemodes/quake2/q2_mounted_models.txt"] = gmod.GMA_StringFile("OK"),
         ["materials/quake2/q2_models.vtf"] = gmod.GMA_DiskFile("quake2_tex/modelatlas.vtf"),
         ["materials/quake2/q2_models.vmt"] = gmod.GMA_StringFile([[
 "VertexLitGeneric"
@@ -360,12 +361,10 @@ if not MODELS_CONVERTED then
     })
     gmod.GMA_Mount("quake2_models")
 
-    quake2.PCX_LoadAtlas( "q2_models", "q2_models.txt" )
-    MODELS_CONVERTED = true
-
 end
 
-if not SOUNDS_CONVERTED then
+-- Convert and mount sounds
+if not file.Exists("gamemodes/quake2/q2_mounted_sounds.txt", "GAME") then
 
     print("Converting Sounds")
     local files = quake2.PAK_List("*.wav")
@@ -378,11 +377,21 @@ if not SOUNDS_CONVERTED then
         virtual[out_path] = gmod.GMA_BufferFile(data, size)
     end
 
+    virtual["gamemodes/quake2/q2_mounted_sounds.txt"] = gmod.GMA_StringFile("OK")
+
     gmod.GMA_Write("quake2_sounds", virtual)
     gmod.GMA_Mount("quake2_sounds")
 
-    SOUNDS_CONVERTED = true
+end
 
+if not Q2_LOADED_PICS then
+    quake2.PCX_LoadAtlas( "q2_pics", "q2_pics.txt" )
+    Q2_LOADED_PICS = true
+end
+
+if not Q2_LOADED_MODELS then
+    quake2.PCX_LoadAtlas( "q2_models", "q2_models.txt" )
+    Q2_LOADED_MODELS = true
 end
 
 local function GetEntityTable(entities)
@@ -487,7 +496,7 @@ local function GatherEntityFirsts()
 
 end
 
---GatherEntityFirsts()
+GatherEntityFirsts()
 
 --ConvertPCX("env/*.pcx", {resample = false})
 --ConvertWAL("textures/e1u1/dr02_1.wal")
@@ -516,6 +525,87 @@ hook.Add("HUDPaint", "gamma_test", function(arguments)
         surface.SetDrawColor( gr, gg, gb, ga )
         surface.DrawRect(160 + 10 * ((i-1) % 16), 10 * ( bit.band(i-1, 0xF0) / 16 ),10,10)
     end]]
+
+end)
+
+local render_mtx = Matrix()
+local icon_capture_rt = GetRenderTarget("icon_capture_rt", 128, 128)
+
+local function CaptureIcon(modelname)
+
+    local model = quake2.MD2_Load(modelname)
+    if model == nil then return end
+
+    local mins = Vector(model.frames[1].mins)
+    local maxs = Vector(model.frames[1].maxs)
+    local size = (maxs - mins)
+    local center = (mins + maxs) / 2
+    local width = 256
+    local height = 256
+
+    local angles = Angle(0,180,0)
+    if size.y + 10 < size.x then angles.y = angles.y - 90 end
+
+    angles:RotateAroundAxis(Vector(0,1,0), -30)
+    render_mtx:SetAngles(angles)
+    util.TransformAABB(mins, maxs, render_mtx)
+
+    size = (maxs - mins)
+    center = (mins + maxs) / 2
+    center.x = center.x - size.x / 2
+
+    local pad = 8
+    local fov = 15
+    local pos = Vector(-200,0,0)
+
+    local t = 1 / math.tan( fov * 0.5 * (math.pi / 180) )
+    pos.x = -math.max(t * size.y * 0.5, t * size.z * 0.5)
+
+    cam.Start2D()
+
+    surface.SetDrawColor(67,83,116)
+    surface.DrawRect(0,0,width,height)
+
+    cam.Start3D(pos, Angle(0,0,0), fov, pad, pad, width-pad*2, height-pad*2, 0.01, 1000)
+    render.ClearDepth()
+    render.SuppressEngineLighting(true)
+    model:Draw(center*-1, angles, 0, 0, 0, 0)
+    render.SuppressEngineLighting(false)
+    cam.End3D()
+
+    local data = render.Capture({
+        format = "png",
+        x = 0,
+        y = 0,
+        w = width,
+        h = height,
+    })
+
+    cam.End2D()
+
+    return data
+
+end
+
+
+local pending_icon_capture = not file.Exists("gamemodes/quake2/q2_mounted_entity_icons.txt", "GAME")
+hook.Add("PreRender", "icon_capture", function()
+
+    if pending_icon_capture then
+        local s = SysTime()
+        pending_icon_capture = false
+        local mount = {}
+        for _,it in ipairs(quake2.item_table) do
+            if not it.world_model then continue end
+            local data = CaptureIcon(it.world_model)
+            local filename = "materials/entities/q2_" .. it.classname .. ".png"
+            mount[filename] = gmod.GMA_StringFile(data)
+        end
+        mount["gamemodes/quake2/q2_mounted_entity_icons.txt"] = gmod.GMA_StringFile("OK")
+        gmod.GMA_Write("quake2_entity_icons", mount)
+        gmod.GMA_Mount("quake2_entity_icons")
+        print("Icon capture took: " .. (SysTime() - s) * 1000)
+    end
 
 end)
 
