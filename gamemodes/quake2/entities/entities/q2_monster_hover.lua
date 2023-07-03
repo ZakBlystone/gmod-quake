@@ -30,7 +30,7 @@ function ENT:Initialize()
 
     if SERVER then
 
-        self:InitBox( Vector(-24,-24,-24), Vector(24,24,32), MOVETYPE_STEP )
+        self:InitBox( Vector(-24,-24,-24), Vector(24,24,32), MOVETYPE_FLY )
         self.die = self.HoverDie
         self.pain = self.HoverPain
         self.mass = 150
