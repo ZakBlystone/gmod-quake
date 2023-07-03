@@ -11,6 +11,7 @@ ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/gladiatr/tris.md2"
 ENT.StartHealth = 400
 ENT.GibHealth = -175
+ENT.SpawnHeightOffset = 24
 
 ENT.Sound_Idle = Sound("quake2/gladiator/gldidle1.wav")
 ENT.Sound_Pain1 = Sound("quake2/gladiator/pain.wav")

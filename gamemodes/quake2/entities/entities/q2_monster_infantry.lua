@@ -11,6 +11,7 @@ ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/infantry/tris.md2"
 ENT.StartHealth = 100
 ENT.GibHealth = -40
+ENT.SpawnHeightOffset = 24
 
 ENT.Sound_Idle = Sound("quake2/infantry/infidle1.wav")
 ENT.Sound_Death1 = Sound("quake2/infantry/infdeth1.wav")

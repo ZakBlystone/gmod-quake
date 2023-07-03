@@ -11,6 +11,7 @@ ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/gunner/tris.md2"
 ENT.StartHealth = 175
 ENT.GibHealth = -70
+ENT.SpawnHeightOffset = 24
 
 ENT.Sound_Idle = Sound("quake2/gunner/gunidle1.wav")
 ENT.Sound_Death = Sound("quake2/gunner/death1.wav")

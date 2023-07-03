@@ -10,5 +10,6 @@ ENT.Spawnable = true
 ENT.Category = "Quake 2 Monsters"
 ENT.StartHealth = 1000
 ENT.GibHealth = -225
+ENT.SpawnHeightOffset = 16
 
 ENT.Skin_Num = 2

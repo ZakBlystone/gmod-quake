@@ -10,6 +10,7 @@ ENT.Spawnable = true
 ENT.Category = "Quake 2 Monsters"
 ENT.StartHealth = 20
 ENT.GibHealth = -30
+ENT.SpawnHeightOffset = 24
 
 ENT.Sound_Death = Sound("quake2/soldier/soldeth2.wav")
 ENT.Sound_Pain = Sound("quake2/soldier/solpain2.wav")

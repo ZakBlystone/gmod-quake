@@ -11,6 +11,7 @@ ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/parasite/tris.md2"
 ENT.StartHealth = 175
 ENT.GibHealth = -50
+ENT.SpawnHeightOffset = 24
 
 ENT.Sound_Tap = Sound("quake2/parasite/paridle1.wav")
 ENT.Sound_Death = Sound("quake2/parasite/pardeth1.wav")
