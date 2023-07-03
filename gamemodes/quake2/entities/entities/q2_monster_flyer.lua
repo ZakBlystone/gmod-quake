@@ -232,12 +232,10 @@ end
 
 function ENT:Explode()
 
-    local explode = ents.Create("env_explosion")
-    explode:SetOwner(self)
-    explode:SetPos(self:GetPos())
-    explode:Spawn()
-    explode:SetKeyValue("iMagnitude", 0)
-    explode:Fire("Explode")
+    gi.WriteByte(svc_temp_entity)
+    gi.WriteByte(TE_EXPLOSION1)
+    gi.WritePosition(self:GetPos())
+    gi.multicast(self:GetPos(), MULTICAST_PVS)
 
     self:Remove()
 
