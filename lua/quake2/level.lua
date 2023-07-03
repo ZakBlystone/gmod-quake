@@ -713,7 +713,7 @@ if SERVER then
 
         for _,v in ipairs(level.players) do
             if v.velocity ~= v.__old_velocity then
-                v:SetVelocity(v.velocity)
+                v:SetVelocity(v.velocity - v.__old_velocity)
                 print("Player Pushed: ", tostring(v.velocity))
             end
 
