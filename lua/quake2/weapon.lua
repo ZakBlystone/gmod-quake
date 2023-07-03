@@ -62,6 +62,7 @@ function weapon_fire_grenade(self, start, aimdir, damage, speed, timer, damage_r
 	ent:SetFlagFX(EF_GRENADE)
 
 	ent:SetOwner(self)
+	ent.owner = self
 	ent.delay = timer
 	ent.speed = speed
 	ent.aimdir = aimdir
