@@ -3,6 +3,7 @@ module("quake2", package.seeall)
 AddCSLuaFile()
 
 cvar_ent_show_names = CreateConVar("q2_debug_entity_names", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_ent_show_boxes = CreateConVar("q2_debug_entity_boxes", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 DEFINE_BASECLASS( "base_anim" )
 
@@ -112,7 +113,9 @@ function ENT:InitBox(mins, maxs, movetype)
     if SERVER then
 
         self:SetSolid(SOLID_BBOX)
-        if movetype ~= MOVETYPE_NONE then
+        if movetype == MOVETYPE_FLY then
+            self:SetMoveType(_G.MOVETYPE_FLY)
+        elseif movetype ~= MOVETYPE_NONE then
             self:SetMoveType(_G.MOVETYPE_STEP)
         else
             self:SetMoveType(_G.MOVETYPE_NONE)
@@ -120,6 +123,8 @@ function ENT:InitBox(mins, maxs, movetype)
         self.mins = mins * QUAKE2_SCALE
         self.maxs = maxs * QUAKE2_SCALE
         self:SetCollisionBounds(self.mins, self.maxs)
+        self:SetSurroundingBoundsType(BOUNDS_COLLISION)
+        self:SetSurroundingBounds(self.mins, self.maxs)
 
     end
 
@@ -549,6 +554,11 @@ function ENT:QDropToFloor()
 end
 
 function ENT:Draw()
+
+    if cvar_ent_show_boxes:GetBool() then
+        local mins, maxs = self:GetCollisionBounds()
+        render.DrawWireframeBox(self:GetPos(), Angle(0,0,0), mins, maxs, Color(255,100,100))
+    end
 
 end
 
