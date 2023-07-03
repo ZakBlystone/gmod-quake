@@ -219,6 +219,7 @@ if SERVER then
         for _, ply in ipairs(level.players) do
             ply:SetViewOffset(Vector(0,0,64))
             ply:SetViewOffsetDucked(Vector(0,0,28))
+            ply.next_burn = 0
         end
 
     end
