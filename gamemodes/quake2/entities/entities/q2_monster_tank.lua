@@ -63,6 +63,12 @@ end
 
 function ENT:Run()
 
+    if IsValid(self.enemy) and self.enemy.client then
+        self:SetFlagAI(AI_BRUTAL)
+    else
+        self:ClearFlagAI(AI_BRUTAL)
+    end
+
     if self:HasFlagAI( AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Tank_Move_Stand
