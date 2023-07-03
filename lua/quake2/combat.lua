@@ -126,6 +126,8 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
     if level.intermissiontime ~= 0 then return end
 
+    --if damage > 50 then damage = 50 end
+
     local take, save, client
     local session = session_get()
     local te_sparks = nil
@@ -167,6 +169,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
     if HasFlag(target, FL_NO_KNOCKBACK) then knockback = 0 end
 
+    local damage_force_mul = 1
 
     if bit.band(dflags, DAMAGE_NO_KNOCKBACK) == 0 then
 
@@ -181,20 +184,28 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
                 if target.client and attacker == target then
                     kvel:Set( dir )
                     kvel:Mul( 1600 * (knockback / mass) )
+                    print("KNOCKBACK BASED ON MASS : " .. tostring(kvel))
                 else
                     kvel:Set( dir )
                     kvel:Mul( 500 * (knockback / mass) )
+                    print("KNOCKBACK BASED ON MASS : " .. tostring(kvel))
                 end
+
+                if target.client then damage_force_mul = 800 end
 
                 if target.velocity == nil and IsValid(phys) then
                     kvel:Set( dir )
                     kvel:Mul( phys:GetMass() * knockback * 10 )
+                    print("KNOCKBACK BASED ON PHYS : " .. tostring(kvel))
                 end
 
                 if target.velocity ~= nil then
                     target.velocity:Add( kvel )
                 elseif IsValid(phys) then
+                    debugoverlay.Cross(point, 10, 5, Color(255,255,100))
+                    debugoverlay.Line(point, point + kvel, 5, Color(255,255,100))
                     phys:ApplyForceOffset( kvel, point )
+                    damage_force_mul = 0
                 end
 
             end
@@ -255,7 +266,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         d:SetDamageType( dtype )
         d:SetAttacker( attacker )
         d:SetInflictor( inflictor )
-        d:SetDamageForce( kvel )
+        d:SetDamageForce( kvel * damage_force_mul )
         d:SetReportedPosition( point )
         --target:TakeDamageInfo(d)
 
