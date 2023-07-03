@@ -122,6 +122,7 @@ function ENT:InitBox(mins, maxs, movetype)
         end
         self.mins = mins * QUAKE2_SCALE
         self.maxs = maxs * QUAKE2_SCALE
+        self.size = self.maxs - self.mins
         self:SetCollisionBounds(self.mins, self.maxs)
         self:SetSurroundingBoundsType(BOUNDS_COLLISION)
         self:SetSurroundingBounds(self.mins, self.maxs)
@@ -433,6 +434,7 @@ function ENT:InitFields()
     self.new_angles = self:GetAngles()
     self.mins = Vector()
     self.maxs = Vector()
+    self.size = Vector()
 
     self:SetEvent(EV_NONE)
 

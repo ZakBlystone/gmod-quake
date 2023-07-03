@@ -37,7 +37,7 @@ local function p_trace(origin, endpos, ent, mask)
         if type(ent) == "table" then
             if table.HasValue(ent, v) then continue end
         end
-        local mins, maxs = v.absmins, v.absmaxs
+        local mins, maxs = v.absmin, v.absmax
         local x0,y0,z0 = mins:Unpack()
         local x1,y1,z1 = maxs:Unpack()
 

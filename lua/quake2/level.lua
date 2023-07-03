@@ -637,8 +637,9 @@ if SERVER then
             if v:Crouching() then off = v:GetViewOffsetDucked() end
             v.__old_velocity = v:GetVelocity()
             v.origin = v:GetPos()
-            v.absmins, v.absmaxs = v:WorldSpaceAABB()
+            v.absmin, v.absmax = v:WorldSpaceAABB()
             v.mins, v.maxs = v:GetCollisionBounds()
+            v.size = v.maxs - v.mins
             v.velocity = v:GetVelocity()
             v.viewheight = off.z
             v.health = v:Health()
