@@ -417,7 +417,10 @@ local function GetEntityClasses(entities)
 
     local classes = {}
     local hclasses = {}
+    local mask = quake2.SPAWNFLAG_NOT_EASY + quake2.SPAWNFLAG_NOT_MEDIUM + quake2.SPAWNFLAG_NOT_HARD
     for _,v in ipairs(entities) do
+        -- skip things that don't spawn in campaign
+        if bit.band(tonumber(v.spawnflags or 0), mask) == mask then continue end
         if not hclasses[v.classname] then
             hclasses[v.classname] = true
             classes[#classes+1] = v.classname
@@ -428,8 +431,9 @@ local function GetEntityClasses(entities)
 
 end
 
-local function GatherEntityFirsts()
+local function GatherEntityFirsts(substr)
 
+    substr = substr or ""
     local chrono = {
         "maps/base1.bsp",
         "maps/base2.bsp",
@@ -487,8 +491,8 @@ local function GatherEntityFirsts()
         local classes = GetEntityClasses(entities)
         MsgC(Color(180,200,255), path .. ":\n")
         for _, cl in ipairs(classes) do
-            if string.find(cl, "monster_") and not hash[cl] then
-                MsgC(Color(180,200,255), " -" .. cl .. "\n")
+            if string.find(cl, substr) and not hash[cl] then
+                MsgC(Color(232,145,235), " -" .. cl .. "\n")
                 hash[cl] = true
             end
         end
@@ -496,7 +500,9 @@ local function GatherEntityFirsts()
 
 end
 
-GatherEntityFirsts()
+concommand.Add("q2_print_firsts", function(p,c,a)
+    GatherEntityFirsts(a[1] or "")
+end)
 
 --ConvertPCX("env/*.pcx", {resample = false})
 --ConvertWAL("textures/e1u1/dr02_1.wal")
