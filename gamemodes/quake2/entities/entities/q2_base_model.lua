@@ -14,6 +14,8 @@ ENT.AdminOnly = false
 ENT.RenderGroup = RENDERGROUP_OPAQUE
 ENT.Model = "models/deadbods/dude/tris.md2"
 
+local model_powerscreen = "models/items/armor/effect/tris.md2"
+
 function ENT:CheckGround()
 
     if self.CanSwim or self.CanFly then return end
@@ -31,6 +33,7 @@ function ENT:Initialize()
 
 	if CLIENT then
         self.md2 = quake2.MD2_Load(self.Model)
+        self.md2_powerscreen = quake2.MD2_Load(model_powerscreen)
         --self:SetModelScale(0.001)
     end
 	self:SetModel( "models/quake2/hitbox_monster.mdl" )
@@ -89,6 +92,55 @@ function ENT:Draw()
             new_frame,
             self:FrameInterp()
         )
+
+        if self:HasFlagFX(EF_COLOR_SHELL) then
+
+            if self:HasFlagRFX(RF_SHELL_RED) then
+
+                self.md2:Draw( 
+                    self:GetPos(), 
+                    ang, 
+                    self:CurrentSkin(),
+                    old_frame,
+                    new_frame,
+                    self:FrameInterp(),
+                    Color(255,0,0,100),
+                    2
+                )
+
+            end
+
+            if self:HasFlagRFX(RF_SHELL_GREEN) then
+
+                self.md2:Draw( 
+                    self:GetPos(), 
+                    ang, 
+                    self:CurrentSkin(),
+                    old_frame,
+                    new_frame,
+                    self:FrameInterp(),
+                    Color(0,255,0,100),
+                    2
+                )
+
+            end
+
+        end
+
+        if self:HasFlagFX(EF_POWERSCREEN) then
+
+            self.md2_powerscreen:Draw(
+                self:GetPos(), 
+                ang, 
+                0,
+                old_frame,
+                new_frame,
+                self:FrameInterp(),
+                Color(255,255,255,80)
+            )
+
+        end
+
     end
 
 end

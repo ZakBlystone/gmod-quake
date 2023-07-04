@@ -616,9 +616,35 @@ function ENT:Start_Swim()
 
 end
 
+function ENT:MonsterSetFX()
+
+    self:SetFX( bit.band(self:GetFX(), bit.bnot( EF_COLOR_SHELL + EF_POWERSCREEN )) )
+    self:SetRFX( bit.band(self:GetRFX(), bit.bnot( RF_SHELL_RED + RF_SHELL_GREEN + RF_SHELL_BLUE )) )
+
+    if self:HasFlagAI(AI_RESURRECTING) then
+        self:SetFlagFX(EF_COLOR_SHELL)
+        self:SetFlagRFX(RF_SHELL_RED)
+    end
+
+    if self:Health() <= 0 then return end
+
+    if self.powerarmor_time > level.time then
+        if self.info.power_armor_type == POWER_ARMOR_SCREEN then
+            self:SetFlagFX(EF_POWERSCREEN)
+            return
+        elseif self.info.power_armor_type == POWER_ARMOR_SHIELD then
+            self:SetFlagFX(EF_COLOR_SHELL)
+            self:SetFlagRFX(RF_SHELL_GREEN)
+            return
+        end
+    end
+
+end
+
 function ENT:MonsterThink()
 
     self:MoveFrame()
+    self:MonsterSetFX()
 
     G_TouchTriggers(self)
 

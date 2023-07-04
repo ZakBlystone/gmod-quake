@@ -92,13 +92,14 @@ if CLIENT then
 
     local LERP_VERTS = {}
     local LERP_NORMALS = {}
+    local shell_vec = Vector()
     
     for i=1, MAX_VERTS do
         LERP_VERTS[i] = Vector()
         LERP_NORMALS[i] = Vector()
     end
 
-    function meta:Draw( pos, angles, skin_num, old_frame, frame, frac, color )
+    function meta:Draw( pos, angles, skin_num, old_frame, frame, frac, color, shell )
 
         skin_num = skin_num or 0
         local sk = self.skins[skin_num+1]
@@ -114,7 +115,11 @@ if CLIENT then
         end
 
         if color ~= nil then
-            render.SetMaterial( models_material_unlit )
+            if shell == nil then
+                render.SetMaterial( models_material_unlit )
+            else
+                render.SetColorMaterial()
+            end
         else
             render.SetMaterial( models_material )
         end
@@ -144,6 +149,11 @@ if CLIENT then
         for i=1, self.num_verts do
             Lerp( vl0[i], vl1[i], frac, lverts[i] )
             Lerp( nl0[i], nl1[i], frac, lnormals[i] )
+            if shell then
+                vset(shell_vec, lnormals[i])
+                vmul(shell_vec, shell)
+                lverts[i]:Add(shell_vec)
+            end
         end
 
         mesh.Begin( MATERIAL_TRIANGLES, #tris )
