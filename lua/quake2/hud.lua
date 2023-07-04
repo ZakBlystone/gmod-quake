@@ -675,9 +675,9 @@ hook.Add("PreRender", "q2_hud_render", function()
             local text = debug_fmt:format(
                 math.floor(level.gckb) / 1024, math.floor(level.gckb) / 1024 / 1024,
                 math.floor(level.gckb - level.gckb_p) / 1024, 
-                math.floor(level.gckbf) / 1024,
+                math.floor(level.gckbf or 0) / 1024,
                 math.floor((gc - debug_gckb_p) * 1024) / 1024, 
-                pos.x, pos.y, pos.z, level.servertime, level.time)
+                pos.x, pos.y, pos.z, level.servertime or 0, level.time or 0)
             state:draw_hud_string_scaled(text, 10, 10, 0, 0, 1)
             debug_gckb_p = gc
 

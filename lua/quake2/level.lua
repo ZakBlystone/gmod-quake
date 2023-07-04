@@ -1011,6 +1011,8 @@ else
 
     hook.Add("PreRender", "q2_level_prerender", function()
 
+        if not level.servertime then level.time, level.lerpfrac = 0, 0 return end
+
         local dt = CurTime() - level.sync_time
         dt = dt / level.client_frametime
         dt = math.min(dt, 1)
