@@ -10,6 +10,7 @@ ENT.Author = "Zak"
 ENT.IsBrush = true
 ENT.DebugColor = Color(255,0,0)
 ENT.DebugAsTranslucent = false
+ENT.UseDoorHack = false
 
 function ENT:UpdateTransmitState()
     if cvar_ent_show_names and cvar_ent_show_names:GetInt() ~= 0 and not self.NeverTransmitEventInDebug then
@@ -26,12 +27,34 @@ function ENT:Initialize()
 
     if SERVER then
         self.q2_angles = self:GetAngles()
-        if self.model ~= nil then
-            self:SetModel( self.model )
-            self:SetAngles(Angle(0,0,0))
-            self:SetSolid(SOLID_BSP)
+        
+        if not self.UseDoorHack then
+            if self.model ~= nil then
+                self:SetModel( self.model )
+                self:SetAngles(Angle(0,0,0))
+                self:SetSolid(SOLID_BSP)
+                self:SetMoveType(MOVETYPE_NONE)
+            end
+        else
+            self:SetSolid(SOLID_NONE)
             self:SetMoveType(MOVETYPE_NONE)
+
+            -- brush SENTS don't really like being physical moving objects
+            -- the player tends to get stuck or phase through them
+
+            -- But by making a func_door and opening it VERY slowly,
+            -- we can manipulate its velocity to control it like a SENT
+            self.analog = ents.Create("func_door")
+            self.analog:SetKeyValue("model", self.model)
+            self.analog:Spawn()
+            self.analog:SetSaveValue("speed", 0.00001)
+            self.analog:SetSaveValue("m_vecPosition1", Vector(0,0,0))
+            self.analog:SetSaveValue("m_vecPosition2", Vector(0,0,1000))
+            self.analog:Fire("open")
+            self.analog:SetLocalVelocity(Vector(0,0,0))
+            self.analog:SetLocalAngularVelocity(Angle(0,0,0))
         end
+
     end
 
     local mins, maxs = self:GetCollisionBounds()
@@ -41,7 +64,7 @@ end
 
 function ENT:Draw()
 
-    self:DrawModel()
+    if not self.UseDoorHack then self:DrawModel() end
 
 end
 
@@ -100,7 +123,7 @@ if CLIENT then
         local colorize = cvar_brush_dbg_color:GetInt() ~= 0
         local names = cvar_ent_show_names:GetInt() ~= 0
         for _,v in ipairs(ents.GetAll()) do
-            if v.IsBrush and v.transmit_state then
+            if v.IsBrush and v.transmit_state and not v.UseDoorHack then
                 
                 if colorize then
                     local c = v.DebugColor
@@ -141,10 +164,17 @@ if SERVER then
     
         if self.PhysVirtual and self.PhysVirtualSync then
 
+            local target = self
+            if self.UseDoorHack then target = self.analog end
+
             local ax,ay,az = self.angles:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
-            self:QSetPos( self.origin )
-            self:SetAngles( temp_angle )
+            if self.UseDoorHack then
+                target:SetPos( self.origin )
+            else
+                target:QSetPos( self.origin )
+            end
+            target:SetAngles( temp_angle )
 
         else
 
@@ -158,13 +188,16 @@ if SERVER then
     
         if self.PhysVirtual then
 
+            local target = self
+            if self.UseDoorHack then target = self.analog end
+
             local ax,ay,az = self.avelocity:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
             temp_angle:Mul(level.relative_time_correction)
-            self:SetLocalVelocity( self.velocity * level.relative_time_correction )
-            self:SetLocalAngularVelocity( temp_angle)
-            self:SetMoveType(_G.MOVETYPE_PUSH)
-            self:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)
+            target:SetLocalVelocity( self.velocity * level.relative_time_correction )
+            target:SetLocalAngularVelocity( temp_angle)
+            target:SetMoveType(_G.MOVETYPE_PUSH)
+            target:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)
 
             --[[if self:EntIndex() == 594 then
                 print(self:QGetPos() - self.origin)
