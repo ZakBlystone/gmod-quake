@@ -73,6 +73,7 @@ function CheckPowerArmor(ent, point, normal, damage, dflags)
     save = power * damagePerCell
 
     if save == 0 then return 0 end
+    if save > damage then save = damage end
 
     SpawnDamage(pa_te_type, point, normal)
     ent.powerarmor_time = level.time + 0.2
