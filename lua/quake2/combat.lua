@@ -123,6 +123,12 @@ function CheckArmor(ent, point, normal, damage, te_sparks, dflags)
 
 end
 
+local mod_conversion = {
+    [MOD_SLIME] = bit.bor(DMG_DIRECT),
+    [MOD_LAVA] = bit.bor(DMG_DIRECT, DMG_BURN),
+    [MOD_HIT] = bit.bor(DMG_SLASH, DMG_CLUB),
+}
+
 function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knockback, dflags, mod)
 
     if level.intermissiontime ~= 0 then return end
@@ -134,7 +140,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
     local te_sparks = nil
     local kvel = Vector(0,0,0)
 
-    if not IsValid(target) or not IsValid(inflictor) or not IsValid(attacker) then
+    if not IsValid(target) or not util.IsValidOrWorld(inflictor) or not util.IsValidOrWorld(attacker) then
         print("T_Damage: invalid inputs")
         print(" T: " .. tostring(target))
         print(" I: " .. tostring(inflictor))
@@ -261,6 +267,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         if cvar_dmg_emulate_bullets:GetBool() then
             dtype = DMG_BULLET
         end
+        dtype = mod_conversion[mod] or dtype
         local d = DamageInfo()
         print("KILL: " .. tostring(killing))
         d:SetDamage( take )
@@ -272,13 +279,24 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         --target:TakeDamageInfo(d)
 
         --local tr = gi.trace(point, nil, nil, point + dir * 100, attacker, MASK_SHOT)
-        local tr = util.TraceLine({
-            start = point,
-            endpos = point + dir * 30,
-            filter = {attacker, inflictor},
-            mask = MASK_SHOT,
-        })
-        target:DispatchTraceAttack(d, tr)
+        if bit.band(dtype, DMG_BULLET) ~= 0 then
+            local tr = util.TraceLine({
+                start = point,
+                endpos = point + dir * 30,
+                filter = {attacker, inflictor},
+                mask = MASK_SHOT,
+            })
+            target:DispatchTraceAttack(d, tr)
+        else
+            target:TakeDamageInfo(d)
+        end
+
+        --[[if (prev_health - take) <= 0 and target:IsPlayer() and prev_health > 0 then
+            timer.Simple(0, function()
+                local rag = target:GetRagdollEntity()
+                if IsValid(rag) then rag:Ignite(100, 1) end
+            end)
+        end]]
 
         if client then
 

@@ -555,13 +555,20 @@ if SERVER then
                 ply.next_burn = level.time + 0.1
                 local pc = util.PointContents(ply.origin)
                 if bit.band(pc, CONTENTS_SLIME) ~= 0 then
-                    local d = DamageInfo()
+                    local wl = ply:WaterLevel()
+
+                    if bit.band(pc, CONTENTS_TRANSLUCENT) ~= 0 then
+                        T_Damage(ply, Entity(0), Entity(0), vec3_origin, ply.origin, vec3_origin, 1 * wl, 0, 0, MOD_SLIME)
+                    else
+                        T_Damage(ply, Entity(0), Entity(0), vec3_origin, ply.origin, vec3_origin, 3 * wl, 0, 0, MOD_LAVA)
+                    end
+                    --[[local d = DamageInfo()
                     d:SetAttacker(ply)
                     d:SetInflictor(ply)
                     d:SetDamageType(DMG_BURN)
                     d:SetDamageForce( Vector(0,0,0) )
                     d:SetDamage(10)
-                    ply:TakeDamageInfo(d)
+                    ply:TakeDamageInfo(d)]]
                     --ply:Ignite(1, 0.1)
                 end
             end

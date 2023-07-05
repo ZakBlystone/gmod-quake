@@ -389,11 +389,11 @@ function Transcode_Quake2( src_map, out_file )
 
         if bit.band(contents, quake2.CONTENTS_LAVA) ~= 0 then
             contents = bit.band(contents, bit.bnot(quake2.CONTENTS_LAVA))
-            contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
             contents = bit.bor(contents, CONTENTS_SLIME)
             --print("REMAPPED CONTENTS FOR LAVA: " .. contents)
             --contents = CONTENTS_SLIME
             --dumpContents(contents)
+            return contents
         end
 
         -- trying something here

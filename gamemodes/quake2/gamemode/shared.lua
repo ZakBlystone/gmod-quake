@@ -90,6 +90,7 @@ function GM:IsStartLevel()
 end
 
 local hit_sound_debounce = {}
+local burn_sound_debounce = {}
 function GM:EntityEmitSound(t)
 
     if not IsValid(t.Entity) then return end
@@ -98,6 +99,12 @@ function GM:EntityEmitSound(t)
             return false
         end
         hit_sound_debounce[t.Entity] = CurTime() + 0.1
+    end
+    if string.find(t.SoundName, "player/pl_burnpain") ~= nil then
+        if (burn_sound_debounce[t.Entity] or 0) > CurTime() then
+            return false
+        end
+        burn_sound_debounce[t.Entity] = CurTime() + 1
     end
 
 end

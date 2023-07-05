@@ -251,6 +251,15 @@ function DumpFlags(flags, list)
     end
 end
 
+local world_entity = nil
+timer.Simple(0, function() 
+    world_entity = Entity(0) 
+end)
+
+function IsValidOrWorld(ent)
+    return IsValid(ent) or ent == world_entity
+end
+
 local p = {{1,2,3},{4,2,3},{1,5,3},{4,5,3},{1,2,6},{4,2,6},{1,5,6},{4,5,6}}
 local txaabb_mtx = Matrix()
 local txaabb_mtx2 = Matrix()

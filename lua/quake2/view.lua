@@ -58,9 +58,9 @@ function P_DamageFeedback(ply)
 
     if client.damage_blood ~= 0 then
         v:Add( bcolor * (client.damage_blood / realcount) )
-        timer.Simple(math.random() * (1/30), function()
+        --[[timer.Simple(math.random() * (1/30), function()
             ply:EmitSound(hitsounds[math.random(1,#hitsounds)], 75, 100, 0.3)
-        end)
+        end)]]
     end
 
     client.damage_blend:Set( v )
@@ -122,10 +122,12 @@ function P_CalcBlend(ply)
 
 
     --TODO: handle lava
-    if bit.band(contents, CONTENTS_SLIME) ~= 0 then
-        AddBlend(1.0, 0.3, 0.0, 0.6, client.ps.blend) --this is lava
-    elseif bit.band(contents, CONTENTS_SLIME) ~= 0 then
+    if bit.band(contents, CONTENTS_SLIME) ~= 0 and bit.band(contents, CONTENTS_TRANSLUCENT) ~= 0 then
         AddBlend(0.0, 0.1, 0.05, 0.6, client.ps.blend)
+        print("SLIME")
+    elseif bit.band(contents, CONTENTS_SLIME) ~= 0 then
+        AddBlend(1.0, 0.3, 0.0, 0.6, client.ps.blend) --this is lava
+        print("LAVA")
     elseif bit.band(contents, CONTENTS_WATER) ~= 0 then
         AddBlend(0.5, 0.3, 0.2, 0.4, client.ps.blend)
     end
