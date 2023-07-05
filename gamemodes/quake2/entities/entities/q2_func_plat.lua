@@ -94,8 +94,8 @@ function ENT:SpawnTrigger()
     local mins, maxs = self:GetCollisionBounds()
     local trigger = ents.Create("q2_func_plat_trigger")
     trigger:SetPos( (mins + maxs) / 2 )
-    local lmins = mins - trigger:GetPos()
-    local lmaxs = maxs - trigger:GetPos()
+    local lmins = mins -- trigger:GetPos()
+    local lmaxs = maxs -- trigger:GetPos()
 
     lmins.x = lmins.x + 25 * QUAKE2_SCALE
     lmins.y = lmins.y + 25 * QUAKE2_SCALE
@@ -111,16 +111,20 @@ function ENT:SpawnTrigger()
     end
 
     if lmaxs.x - lmins.x <= 0 then
-        lmins.x = (mins.x - maxs.x) * 0.5
+        lmins.x = (mins.x + maxs.x) * 0.5
         lmaxs.x = lmins.x + 1 * QUAKE2_SCALE
     end
 
     if lmaxs.y - lmins.y <= 0 then
-        lmins.y = (mins.y - maxs.y) * 0.5
+        lmins.y = (mins.y + maxs.y) * 0.5
         lmaxs.y = lmins.y + 1 * QUAKE2_SCALE
     end
 
-    print(lmins, lmaxs)
+    local tpos = trigger:GetPos()
+    lmins:Sub(tpos)
+    lmaxs:Sub(tpos)
+
+    --print(lmins, lmaxs)
 
     trigger:Spawn()
     trigger:SetSolid(SOLID_BBOX)

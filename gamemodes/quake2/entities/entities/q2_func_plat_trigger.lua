@@ -2,6 +2,8 @@ module("quake2", package.seeall)
 
 AddCSLuaFile()
 
+cvar_show_plat_triggers = CreateConVar("q2_debug_plat_triggers", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 DEFINE_BASECLASS( "q2_base_brush" )
 
 ENT.Base = "q2_base_brush"
@@ -36,4 +38,16 @@ function ENT:EndTouch(ent)
 
 end
 
-function ENT:Draw() return end
+function ENT:Draw() 
+
+    if cvar_show_plat_triggers:GetBool() then
+
+        local mins, maxs = self:GetCollisionBounds()
+        render.SetColorMaterial()
+        render.DrawBox(self:GetPos(), self:GetAngles(), mins, maxs, Color(255,0,0,80))
+        render.DrawBox(self:GetPos(), self:GetAngles(), Vector(-10,-10,-10), Vector(10,10,10), Color(255,0,255,80))
+
+    end
+
+    return 
+end
