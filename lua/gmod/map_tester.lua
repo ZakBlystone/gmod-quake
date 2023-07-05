@@ -24,6 +24,79 @@ local color_mat_nocull = CreateMaterial( "color_mat_nocull", "UnLitGeneric", {
 	["$nocull"] = 1,
 })
 
+local contents_list =  {
+	{CONTENTS_SOLID, "CONTENTS_SOLID"},
+	{CONTENTS_WINDOW, "CONTENTS_WINDOW"},
+	{CONTENTS_AUX, "CONTENTS_AUX"},
+	{CONTENTS_GRATE, "CONTENTS_GRATE"},
+	{CONTENTS_SLIME, "CONTENTS_SLIME"},
+	{CONTENTS_WATER, "CONTENTS_WATER"},
+	{CONTENTS_BLOCKLOS, "CONTENTS_BLOCKLOS"},
+	{CONTENTS_OPAQUE, "CONTENTS_OPAQUE"},
+	{CONTENTS_TESTFOGVOLUME, "CONTENTS_TESTFOGVOLUME"},
+	{CONTENTS_TEAM4, "CONTENTS_TEAM4"},
+	{CONTENTS_TEAM3, "CONTENTS_TEAM3"},
+	{CONTENTS_TEAM1, "CONTENTS_TEAM1"},
+	{CONTENTS_TEAM2, "CONTENTS_TEAM2"},
+	{CONTENTS_IGNORE_NODRAW_OPAQUE, "CONTENTS_IGNORE_NODRAW_OPAQUE"},
+	{CONTENTS_MOVEABLE, "CONTENTS_MOVEABLE"},
+	{CONTENTS_AREAPORTAL, "CONTENTS_AREAPORTAL"},
+	{CONTENTS_PLAYERCLIP, "CONTENTS_PLAYERCLIP"},
+	{CONTENTS_MONSTERCLIP, "CONTENTS_MONSTERCLIP"},
+	{CONTENTS_CURRENT_0, "CONTENTS_CURRENT_0"},
+	{CONTENTS_CURRENT_180, "CONTENTS_CURRENT_180"},
+	{CONTENTS_CURRENT_270, "CONTENTS_CURRENT_270"},
+	{CONTENTS_CURRENT_90, "CONTENTS_CURRENT_90"},
+	{CONTENTS_CURRENT_DOWN, "CONTENTS_CURRENT_DOWN"},
+	{CONTENTS_CURRENT_UP, "CONTENTS_CURRENT_UP"},
+	{CONTENTS_DEBRIS, "CONTENTS_DEBRIS"},
+	{CONTENTS_DETAIL, "CONTENTS_DETAIL"},
+	{CONTENTS_HITBOX, "CONTENTS_HITBOX"},
+	{CONTENTS_LADDER, "CONTENTS_LADDER"},
+	{CONTENTS_MONSTER, "CONTENTS_MONSTER"},
+	{CONTENTS_ORIGIN, "CONTENTS_ORIGIN"},
+	{CONTENTS_TRANSLUCENT, "CONTENTS_TRANSLUCENT"},
+}
+
+local surfflag_list = {
+	{"SURF_LIGHT", 0x0001},
+	{"SURF_SKY2D", 0x0002},
+	{"SURF_SKY", 0x0004},
+	{"SURF_WARP", 0x0008},
+	{"SURF_TRANS", 0x0010},
+	{"SURF_NOPORTAL", 0x0020},
+	{"SURF_TRIGGER", 0x0040},
+	{"SURF_NODRAW", 0x0080},
+	{"SURF_HINT", 0x0100},
+	{"SURF_SKIP", 0x0200},
+	{"SURF_NOLIGHT", 0x0400},
+	{"SURF_BUMPLIGHT", 0x0800},
+	{"SURF_NOSHADOWS", 0x1000},
+	{"SURF_NODECALS", 0x2000},
+	{"SURF_NOCHOP", 0x4000},
+	{"SURF_HITBOX", 0x8000},
+}
+
+local function PrintContents(contents)
+
+	for _,v in ipairs(contents_list) do
+		if bit.band(contents, v[1]) ~= 0 then
+			print(" -" .. v[2])
+		end
+	end
+
+end
+
+local function PrintSurfflags(flags)
+
+	for _,v in ipairs(surfflag_list) do
+		if bit.band(flags, v[2]) ~= 0 then
+			print(" -" .. v[1])
+		end
+	end
+
+end
+
 local function TestBSPSurfaces( mapfile, path )
 
 	local white_mat = color_mat_nocull
@@ -46,8 +119,77 @@ local function TestBSPSurfaces( mapfile, path )
 	local nodes = loadLump( LUMP_NODES )
 	local models = loadLump( LUMP_MODELS )
     local physmodels = loadLump( LUMP_PHYSCOLLIDE )
+	local brushes = loadLump(LUMP_BRUSHES)
+	local leafbrushes = loadLump(LUMP_LEAFBRUSHES)
+	local texinfos = loadLump(LUMP_TEXINFO)
+	local texdatas = loadLump(LUMP_TEXDATA)
+	local texnames = loadLump(LUMP_TEXDATA_STRING_DATA)
 	local drawn = {}
 	local facenum = 0
+
+
+	local function GrabBrushes(model)
+
+		local leafs_visited = {}
+		local function visit_node(id)
+			if id >= 0 then -- node
+				local node = nodes[ id + 1 ]
+				local plane = planes[ node.planenum + 1]
+				visit_node( node.children[1] )
+				visit_node( node.children[2] )
+				return
+			end
+			leafs_visited[#leafs_visited+1] = leafs[ -(id+1)+1 ]
+		end
+	
+		visit_node(model.headnode)
+	
+		local out_brushes = {}
+		local out_faces = {}
+		for _, leaf in ipairs(leafs_visited) do
+			if leaf.numleafbrushes > 0 then
+				PrintTable(leaf)
+			end
+			for i=leaf.firstleafbrush, leaf.firstleafbrush + leaf.numleafbrushes-1 do
+				local idx = leafbrushes[i+1]
+				local brush = brushes[idx+1]
+				if table.HasValue(out_brushes, brush) then continue end
+				out_brushes[#out_brushes+1] = brush
+			end
+			for i=leaf.firstleafface, leaf.firstleafface + leaf.numleaffaces-1 do
+				local idx = leaffaces[i+1]
+				local face = faces[idx+1]
+				if table.HasValue(out_faces, face) then continue end
+				out_faces[#out_faces+1] = face
+			end
+		end
+		return out_brushes, out_faces
+	
+	end
+
+	print("***MODEL BRUSHES***")
+	local model_brushes, model_faces = GrabBrushes(models[23] or models[2])
+	PrintTable(model_brushes)
+	local tex_info_ids = {}
+
+	for k,v in ipairs(model_faces) do
+		if not table.HasValue(tex_info_ids, v.texinfo) then 
+			tex_info_ids[#tex_info_ids+1] = v.texinfo
+		end
+	end
+
+	for k,v in ipairs(model_brushes) do
+		print("BRUSH " .. k .. " : ")
+		PrintContents(v.contents)
+	end
+
+	for k,v in ipairs(tex_info_ids) do
+		local inf = texinfos[v+1]
+		local data = texdatas[inf.texdata+1]
+		data.name = texnames[data.nameStringTableID+1]
+		PrintTable({info = inf, data = data})
+		PrintSurfflags(inf.flags)
+	end
 
 	local function edge(i)
 
@@ -191,6 +333,7 @@ local function TestBSPSurfaces( mapfile, path )
 		math.randomseed(0)
 
 		render.SetMaterial( white_mat )
+		DrawModel( models[23] or models[2], pos )
 		DrawModel( models[1], pos )
 
         --local phys = physmodels[1]

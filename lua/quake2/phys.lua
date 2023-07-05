@@ -566,6 +566,8 @@ function door_go_down(self)
 
     if self:GetClass() == "q2_func_door" then
         phys_move_calc(self, self.moveinfo.start_origin, door_hit_bottom)
+    elseif self:GetClass() == "q2_func_water" then
+        phys_move_calc(self, self.moveinfo.start_origin, door_hit_bottom)
     elseif self:GetClass() == "q2_func_door_rotating" then
         phya_anglemove_calc(self, door_hit_bottom)
     end
@@ -600,6 +602,8 @@ function door_go_up(self, activator)
 
     if self:GetClass() == "q2_func_door" then
         phys_move_calc(self, self.moveinfo.end_origin, door_hit_top)
+    elseif self:GetClass() == "q2_func_water" then
+        phys_move_calc(self, self.moveinfo.end_origin, door_hit_top)
     elseif self:GetClass() == "q2_func_door_rotating" then
         phya_anglemove_calc(self, door_hit_top)
     end
@@ -614,7 +618,7 @@ function door_use(self, other, activator)
 
     -- TODO team chain
 
-    --print("DOOR USED: " .. tostring(self))
+    print("DOOR USED: " .. tostring(self))
     if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
         if self.moveinfo.state == STATE_UP or self.moveinfo.state == STATE_TOP then
             -- TODO teamchain

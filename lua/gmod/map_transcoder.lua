@@ -113,7 +113,8 @@ local converters = {
     ["misc_satellite_dish"] = "q2_misc_satellite_dish",
     ["misc_strogg_ship"] = "q2_misc_strogg_ship",
     ["func_button"] = "q2_func_button",
-    ["func_conveyor"] = "q2_func_water",
+    ["func_water"] = "q2_func_water",
+    --["func_water"] = "func_water_analog",
     ["func_door_rotating"] = "q2_func_door_rotating",
     ["func_explosive"] = "q2_func_explosive",
     ["func_plat"] = "q2_func_plat",
@@ -308,6 +309,58 @@ function Transcode_Quake2( src_map, out_file )
     local QUAKE2_SCALE = quake2.QUAKE2_SCALE
     local QUAKE2_TEX_SCALE = quake2.QUAKE2_TEX_SCALE
 
+    local function PathLeafs(model, index)
+        local function visit_node(id, d)
+            if id >= 0 then -- node
+                local node = src_map.nodes[ id + 1 ]
+                node.model = index
+                local k0 = visit_node( node.back, d+1 )
+                local k1 = visit_node( node.front, d+1 )
+                local area = k0 == k1 and k0 or -1
+                node.area = area
+                return area
+            end
+            local leaf = src_map.leafs[ -(id+1)+1 ]
+            leaf.model = index
+            return leaf.area
+        end
+
+        visit_node(model.head, 0)
+    end
+
+    for i=1, #src_map.models do
+        PathLeafs(src_map.models[i], i)
+    end
+
+    local function GrabBrushes(model)
+
+        local leafs = {}
+        local function visit_node(id)
+            if id >= 0 then -- node
+                local node = src_map.nodes[ id + 1 ]
+                local plane = src_map.planes[ node.plane + 1]
+                visit_node( node.back )
+                visit_node( node.front )
+                return
+            end
+            leafs[#leafs+1] = src_map.leafs[ -(id+1)+1 ]
+        end
+
+        visit_node(model.head)
+
+        local brushes = {}
+        for _, leaf in ipairs(leafs) do
+            for i=leaf.first_leaf_brush, leaf.first_leaf_brush + leaf.num_leaf_brushes-1 do
+                local idx = src_map.leafbrushes[i+1]
+                local brush = src_map.brushes[idx+1]
+                if table.HasValue(brushes, brush) then continue end
+                brushes[#brushes+1] = brush
+            end
+        end
+        return brushes
+
+    end
+
     local function dumpContents(contents)
         for i=0, 31 do
             local v = bit.lshift(1, i)
@@ -326,7 +379,7 @@ function Transcode_Quake2( src_map, out_file )
 
         if bit.band(contents, quake2.CONTENTS_LAVA) ~= 0 then
             contents = bit.band(contents, bit.bnot(quake2.CONTENTS_LAVA))
-            --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
+            contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
             contents = bit.bor(contents, CONTENTS_SLIME)
             --print("REMAPPED CONTENTS FOR LAVA: " .. contents)
             --contents = CONTENTS_SLIME
@@ -335,11 +388,15 @@ function Transcode_Quake2( src_map, out_file )
 
         -- trying something here
         if bit.band(contents, quake2.CONTENTS_WATER) ~= 0 then
+            contents = bit.bor(contents, _G.CONTENTS_TRANSLUCENT)
             --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_WATER))
-            --contents = bit.band(contents, bit.bnot(quake2.CONTENTS_TRANSLUCENT))
             --print("REMAPPED CONTENTS FOR WATER: " .. contents)
             --contents = CONTENTS_SLIME
             --dumpContents(contents)
+        end
+
+        if bit.band(contents, quake2.CONTENTS_SLIME) ~= 0 then
+            contents = bit.bor(contents, _G.CONTENTS_TRANSLUCENT)
         end
 
         return contents
@@ -347,6 +404,195 @@ function Transcode_Quake2( src_map, out_file )
     end
 
     -- conversion steps
+
+    local worldspawn_entity = nil
+    local current = nil
+    local lines = string.Explode("\n", src_map.entities)
+    local entities = {}
+    for _,v in ipairs(lines) do
+        if v[1] == "{" then current = {}
+        elseif v[1] == "}" then 
+            entities[#entities+1] = current 
+            if current.classname == "worldspawn" then
+                worldspawn_entity = current
+            end
+            current = nil
+        else
+            local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
+            if k and v then
+                if k == "angles" then
+                    current["angles"] = Angle(v)
+                elseif k == "angle" then
+                    current["angle"] = Angle(0, tonumber(v), 0)
+                elseif k == "origin" then
+                    current[k] = Vector(v)
+                    current[k]:Mul(QUAKE2_SCALE)
+                else
+                    current[k] = v
+                end
+            end
+        end
+    end
+
+    local skyname = nil
+    local map_skyname = "sky_day01_01"
+
+    if worldspawn_entity ~= nil and worldspawn_entity.sky then
+        skyname = worldspawn_entity.sky
+        skyname = skyname:gsub("_$", "")
+        map_skyname = "q2sky_" .. skyname
+    end
+
+    print("SKYNAME IS: '" .. map_skyname .. "'")
+
+    -- initial entity data
+    local entity_data = [[
+{
+"world_maxs" "8192 8192 8192"
+"world_mins" "-8192 -8192 -8192"
+"detailmaterial" "detail/detailsprites"
+"detailvbsp" "detail.vbsp"
+"maxpropscreenwidth" "-1"
+"skyname" "]] .. map_skyname .. [["
+"classname" "worldspawn"
+"mapversion" "2"
+"hammerid" "1"
+}]]
+
+    local world_lights = {}
+    local water_models = {}
+    local function find_leaf( pos, id )
+        if id >= 0 then -- node
+            local node = src_map.nodes[ id + 1 ]
+            local plane = src_map.planes[ node.plane + 1]
+            local d = plane.normal:Dot( pos ) - plane.dist
+            return find_leaf( pos, d > 0 and node.front or node.back )
+        end
+        return src_map.leafs[ -(id+1)+1 ] -- leaf
+    end
+
+    local function find_cluster( pos )
+        local leaf = find_leaf( pos, src_map.models[1].head )
+        return leaf and leaf.cluster or -1
+    end
+
+    for _,v in ipairs(entities) do
+        if v.model then print(v.classname .. " : " .. v.model) end
+        if v.classname == "func_water" then
+            local idx = string.match(tostring(v.model),"(%d+)")
+            if idx then
+                idx = tonumber(idx)+1
+                local model = src_map.models[idx]
+                local brushes = GrabBrushes(model)
+                for _, b in ipairs(brushes) do
+                    print("func_water contents: " .. b.contents)
+                end
+                water_models[idx-1] = {
+                    contents = brushes[1].contents
+                }
+            end
+        end
+        if v.classname == "info_null" then continue end
+        if v.classname == "func_group" then continue end
+        if v.classname == "light" then
+            if v.light == nil then
+                --print("INVALID LIGHT")
+                continue
+            else
+                v.light = v.light:match("%d+")
+            end
+            --print(tostring(v.light) .. " : " .. tostring(Vector(v.origin)) .. " : " .. tostring(v._color))
+            local v_intensity = v._color and Vector(v._color) or Vector(1,1,1)
+            local v_origin = v.origin
+            local _style = v.style and tonumber(v.style) or 0
+            world_lights[#world_lights+1] = {
+                intensity = (tonumber(v.light) * 0.5) * v_intensity,
+                origin = v_origin,
+                cluster = find_cluster( v_origin ),
+                style = _style,
+                normal = Vector(0,0,-1),
+                mode = gmod.EMIT_POINT,
+                --mode = gmod.EMIT_QUAKELIGHT,
+            }
+        end
+        v.angles = v.angles or v.angle
+        local x = ConvertEntity(v)
+        if x then
+            x.origin = x.origin or v.origin
+            x.angles = x.angles or v.angles
+            x.classname = x.classname or v.classname
+            x.targetname = x.targetname or v.targetname
+            x.spawnflags = x.spawnflags or v.spawnflags
+            x.q2_model = x.q2_model or v.model --hack
+            x.q2_target = x.q2_target or v.target
+            if x.classname == "func_water_analog" then 
+                x.model = v.model
+                x.angles = "0.000 0.000 0.000" 
+            end
+
+            for k,v in pairs(v) do
+                if k == "classname" then continue end
+                if not x["q2_" .. k] then x["q2_" .. k] = v end
+            end
+            
+            local t = "\n{"
+            for k, v in pairs(x) do 
+                t = t .. ("\n\"%s\" \"%s\""):format(tostring(k), tostring(v))
+            end
+            t = t .. "\n}"
+            entity_data = entity_data .. t
+
+            --print(t)
+        end
+    end
+
+    -- write entities
+    coroutine.yield("Writing Entities")
+    local _entities = OpenLump( LUMP_ENTITIES, true )
+    _entities:Write(entity_data)
+    _entities:Close()
+
+    world_lights[#world_lights+1] = {
+        origin = Vector(0,0,0),
+        intensity = Vector(1,1,1),
+        normal = Vector(0,0,-1),
+        cluster = 0,
+        mode = gmod.EMIT_SKYLIGHT,
+        style = 0,
+    }
+
+    --error("")
+
+    coroutine.yield("Writing World Lights")
+    local _worldlights = OpenLump( LUMP_WORLDLIGHTS, true )
+    for _,v in ipairs(world_lights) do
+        _worldlights:WriteFloat(v.origin.x)
+        _worldlights:WriteFloat(v.origin.y)
+        _worldlights:WriteFloat(v.origin.z)
+        _worldlights:WriteFloat(v.intensity.x)
+        _worldlights:WriteFloat(v.intensity.y)
+        _worldlights:WriteFloat(v.intensity.z)
+        _worldlights:WriteFloat(v.normal.x) --normal
+        _worldlights:WriteFloat(v.normal.y)
+        _worldlights:WriteFloat(v.normal.z)
+        _worldlights:WriteLong(v.cluster)
+        _worldlights:WriteLong(v.mode)
+        _worldlights:WriteLong(v.style)
+
+        _worldlights:WriteFloat(0) --stopdot
+        _worldlights:WriteFloat(0) --stopdot2
+        _worldlights:WriteFloat(0) --exponent
+        _worldlights:WriteFloat(500) --radius
+        _worldlights:WriteFloat(0) --constant_attn
+        _worldlights:WriteFloat(1) --linear_attn
+        _worldlights:WriteFloat(0) --quadratic_attn
+        _worldlights:WriteLong(0) --flags
+        _worldlights:WriteLong(0) --texinfo
+        _worldlights:WriteLong(0) --owner
+    end
+    _worldlights:Close()
+
+
 
     -- generate vertex normals
     coroutine.yield("Generating Normals")
@@ -472,7 +718,7 @@ function Transcode_Quake2( src_map, out_file )
         _nodes:WriteShort(math.ceil(v.bbox_max.z * QUAKE2_SCALE))
         _nodes:WriteUShort(v.first_face)
         _nodes:WriteUShort(v.num_faces)
-        _nodes:WriteShort(0) -- area
+        _nodes:WriteShort(v.area)
         _nodes:WriteShort(0) -- pad
 
     end
@@ -562,11 +808,18 @@ function Transcode_Quake2( src_map, out_file )
     local _leafs = OpenLump( LUMP_LEAFS, true )
     for k,v in ipairs( src_map.leafs ) do
 
+        if v.model ~= 1 then v.cluster = -1 end
+
         _leafs:WriteULong(remapContents(v.contents))
-        _leafs:WriteUShort(v.cluster)
+        _leafs:WriteShort(v.cluster)
 
         -- area:9 flags:7
-        _leafs:WriteUShort(k == 1 and 0 or (v.num_leaf_faces > 0 and 513 or 512))
+        local area = v.area
+        local flags = 1
+        local areaflags = bit.bor(bit.lshift(flags, 9), area)
+
+        --_leafs:WriteUShort(k == 1 and 0 or (v.num_leaf_faces > 0 and 513 or 512))
+        _leafs:WriteUShort(areaflags)
         _leafs:WriteShort(math.floor(v.bbox_min.x * QUAKE2_SCALE))
         _leafs:WriteShort(math.floor(v.bbox_min.y * QUAKE2_SCALE))
         _leafs:WriteShort(math.floor(v.bbox_min.z * QUAKE2_SCALE))
@@ -856,60 +1109,6 @@ function Transcode_Quake2( src_map, out_file )
     t:Write(src_map.entities)
     t:Close()]]
 
-    local worldspawn_entity = nil
-    local current = nil
-    local lines = string.Explode("\n", src_map.entities)
-    local entities = {}
-    for _,v in ipairs(lines) do
-        if v[1] == "{" then current = {}
-        elseif v[1] == "}" then 
-            entities[#entities+1] = current 
-            if current.classname == "worldspawn" then
-                worldspawn_entity = current
-            end
-            current = nil
-        else
-            local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
-            if k and v then
-                if k == "angles" then
-                    current["angles"] = Angle(v)
-                elseif k == "angle" then
-                    current["angle"] = Angle(0, tonumber(v), 0)
-                elseif k == "origin" then
-                    current[k] = Vector(v)
-                    current[k]:Mul(QUAKE2_SCALE)
-                else
-                    current[k] = v
-                end
-            end
-        end
-    end
-
-    local skyname = nil
-    local map_skyname = "sky_day01_01"
-
-    if worldspawn_entity ~= nil and worldspawn_entity.sky then
-        skyname = worldspawn_entity.sky
-        skyname = skyname:gsub("_$", "")
-        map_skyname = "q2sky_" .. skyname
-    end
-
-    print("SKYNAME IS: '" .. map_skyname .. "'")
-
-    -- initial entity data
-    local entity_data = [[
-{
-"world_maxs" "8192 8192 8192"
-"world_mins" "-8192 -8192 -8192"
-"detailmaterial" "detail/detailsprites"
-"detailvbsp" "detail.vbsp"
-"maxpropscreenwidth" "-1"
-"skyname" "]] .. map_skyname .. [["
-"classname" "worldspawn"
-"mapversion" "2"
-"hammerid" "1"
-}]]
-
     -- write pakfile
     coroutine.yield("Writing Materials")
     local pak = PakFile()
@@ -1012,113 +1211,6 @@ LightmappedGeneric
     pak:WriteToStream(_pakfile)
     _pakfile:Close()
 
-    local world_lights = {}
-    local function find_leaf( pos, id )
-        if id >= 0 then -- node
-            local node = src_map.nodes[ id + 1 ]
-            local plane = src_map.planes[ node.plane + 1]
-            local d = plane.normal:Dot( pos ) - plane.dist
-            return find_leaf( pos, d > 0 and node.front or node.back )
-        end
-        return src_map.leafs[ -(id+1)+1 ] -- leaf
-    end
-
-    local function find_cluster( pos )
-        local leaf = find_leaf( pos, src_map.models[1].head )
-        return leaf and leaf.cluster or -1
-    end
-
-    for _,v in ipairs(entities) do
-        if v.classname == "info_null" then continue end
-        if v.classname == "func_group" then continue end
-        if v.classname == "light" then
-            if v.light == nil then
-                --print("INVALID LIGHT")
-                continue
-            else
-                v.light = v.light:match("%d+")
-            end
-            --print(tostring(v.light) .. " : " .. tostring(Vector(v.origin)) .. " : " .. tostring(v._color))
-            local v_intensity = v._color and Vector(v._color) or Vector(1,1,1)
-            local v_origin = v.origin
-            local _style = v.style and tonumber(v.style) or 0
-            world_lights[#world_lights+1] = {
-                intensity = (tonumber(v.light) * 0.5) * v_intensity,
-                origin = v_origin,
-                cluster = find_cluster( v_origin ),
-                style = _style,
-                normal = Vector(0,0,-1),
-                mode = gmod.EMIT_POINT,
-                --mode = gmod.EMIT_QUAKELIGHT,
-            }
-        end
-        v.angles = v.angles or v.angle
-        local x = ConvertEntity(v)
-        if x then
-            x.origin = x.origin or v.origin
-            x.angles = x.angles or v.angles
-            x.classname = x.classname or v.classname
-            x.targetname = x.targetname or v.targetname
-            x.spawnflags = x.spawnflags or v.spawnflags
-            x.q2_model = x.q2_model or v.model --hack
-            x.q2_target = x.q2_target or v.target
-
-            for k,v in pairs(v) do
-                if k == "classname" then continue end
-                if not x["q2_" .. k] then x["q2_" .. k] = v end
-            end
-            
-            local t = "\n{"
-            for k, v in pairs(x) do 
-                t = t .. ("\n\"%s\" \"%s\""):format(tostring(k), tostring(v))
-            end
-            t = t .. "\n}"
-            entity_data = entity_data .. t
-
-            --print(t)
-        end
-    end
-
-    world_lights[#world_lights+1] = {
-        origin = Vector(0,0,0),
-        intensity = Vector(1,1,1),
-        normal = Vector(0,0,-1),
-        cluster = 0,
-        mode = gmod.EMIT_SKYLIGHT,
-        style = 0,
-    }
-
-    --error("")
-
-    coroutine.yield("Writing World Lights")
-    local _worldlights = OpenLump( LUMP_WORLDLIGHTS, true )
-    for _,v in ipairs(world_lights) do
-        _worldlights:WriteFloat(v.origin.x)
-        _worldlights:WriteFloat(v.origin.y)
-        _worldlights:WriteFloat(v.origin.z)
-        _worldlights:WriteFloat(v.intensity.x)
-        _worldlights:WriteFloat(v.intensity.y)
-        _worldlights:WriteFloat(v.intensity.z)
-        _worldlights:WriteFloat(v.normal.x) --normal
-        _worldlights:WriteFloat(v.normal.y)
-        _worldlights:WriteFloat(v.normal.z)
-        _worldlights:WriteLong(v.cluster)
-        _worldlights:WriteLong(v.mode)
-        _worldlights:WriteLong(v.style)
-
-        _worldlights:WriteFloat(0) --stopdot
-        _worldlights:WriteFloat(0) --stopdot2
-        _worldlights:WriteFloat(0) --exponent
-        _worldlights:WriteFloat(500) --radius
-        _worldlights:WriteFloat(0) --constant_attn
-        _worldlights:WriteFloat(1) --linear_attn
-        _worldlights:WriteFloat(0) --quadratic_attn
-        _worldlights:WriteLong(0) --flags
-        _worldlights:WriteLong(0) --texinfo
-        _worldlights:WriteLong(0) --owner
-    end
-    _worldlights:Close()
-
 --GMOD doesn't seem to use ambient lighting?
 if false then
 
@@ -1150,47 +1242,12 @@ if false then
 end
 
 
-    -- write entities
-    coroutine.yield("Writing Entities")
-    local _entities = OpenLump( LUMP_ENTITIES, true )
-    _entities:Write(entity_data)
-    _entities:Close()
-
     coroutine.yield("Writing Visibility")
     local _vis = OpenLump( LUMP_VISIBILITY, true )
     _vis:Write( src_map.visdata )
     _vis:Close()
 
     -- PHYSICS
-
-    local function GrabBrushes(model)
-
-        local leafs = {}
-        local function visit_node(id)
-            if id >= 0 then -- node
-                local node = src_map.nodes[ id + 1 ]
-                local plane = src_map.planes[ node.plane + 1]
-                visit_node( node.back )
-                visit_node( node.front )
-                return
-            end
-            leafs[#leafs+1] = src_map.leafs[ -(id+1)+1 ]
-        end
-
-        visit_node(model.head)
-
-        local brushes = {}
-        for _, leaf in ipairs(leafs) do
-            for i=leaf.first_leaf_brush, leaf.first_leaf_brush + leaf.num_leaf_brushes-1 do
-                local idx = src_map.leafbrushes[i+1]
-                local brush = src_map.brushes[idx+1]
-                if table.HasValue(brushes, brush) then continue end
-                brushes[#brushes+1] = brush
-            end
-        end
-        return brushes
-
-    end
 
     local function BrushesToLedges(brushes, contents_mask, calc_surface_plane)
 
@@ -1358,13 +1415,26 @@ materialtable {
 
     for i=1, #model_surfaces do
 
+        local water = water_models[i]
         local kd = [[
 solid {
     "index" "0"
     "mass" "1"
     "material" "default"
 }
-        ]]
+]]
+
+
+        if water ~= nil then
+            kd = [[
+solid {
+    "index" "0"
+    "mass" "1"
+    "surfaceprop" "water"
+}
+]]
+        end
+
         _physics:WriteLong(i)
         _physics:WriteLong(model_surfaces[i].size + 32)
         _physics:WriteLong(#kd)

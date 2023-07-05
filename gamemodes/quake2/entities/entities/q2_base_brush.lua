@@ -10,7 +10,8 @@ ENT.Author = "Zak"
 ENT.IsBrush = true
 ENT.DebugColor = Color(255,0,0)
 ENT.DebugAsTranslucent = false
-ENT.UseDoorHack = false
+ENT.UseSourceAnalog = false
+ENT.SourceAnalogClass = "func_door"
 
 function ENT:UpdateTransmitState()
     if cvar_ent_show_names and cvar_ent_show_names:GetInt() ~= 0 and not self.NeverTransmitEventInDebug then
@@ -28,7 +29,7 @@ function ENT:Initialize()
     if SERVER then
         self.q2_angles = self:GetAngles()
         
-        if not self.UseDoorHack then
+        if not self.UseSourceAnalog then
             if self.model ~= nil then
                 self:SetModel( self.model )
                 self:SetAngles(Angle(0,0,0))
@@ -44,15 +45,15 @@ function ENT:Initialize()
 
             -- But by making a func_door and opening it VERY slowly,
             -- we can manipulate its velocity to control it like a SENT
-            self.analog = ents.Create("func_door")
+            self.analog = ents.Create(self.SourceAnalogClass)
             self.analog:SetKeyValue("model", self.model)
+            self:PreInitAnalog(self.analog)
             self.analog:Spawn()
-            self.analog:SetSaveValue("speed", 0.00001)
-            self.analog:SetSaveValue("m_vecPosition1", Vector(0,0,0))
-            self.analog:SetSaveValue("m_vecPosition2", Vector(0,0,1000))
-            self.analog:Fire("open")
-            self.analog:SetLocalVelocity(Vector(0,0,0))
-            self.analog:SetLocalAngularVelocity(Angle(0,0,0))
+            
+            self.mins, self.maxs = self.analog:GetCollisionBounds()
+            self.size = self.maxs - self.mins
+
+            self:PostInitAnalog(self.analog)
         end
 
     end
@@ -62,9 +63,26 @@ function ENT:Initialize()
 
 end
 
+function ENT:PreInitAnalog(analog)
+
+end
+
+function ENT:PostInitAnalog(analog)
+
+    analog:SetSaveValue("speed", 0.00001)
+    analog:SetSaveValue("m_bForceClosed", true)
+    analog:SetSaveValue("m_flBlockDamage", 0)
+    analog:SetSaveValue("m_vecPosition1", Vector(0,0,0))
+    analog:SetSaveValue("m_vecPosition2", Vector(0,0,1000))
+    analog:Fire("open")
+    analog:SetLocalVelocity(Vector(0,0,0))
+    analog:SetLocalAngularVelocity(Angle(0,0,0))
+
+end
+
 function ENT:Draw()
 
-    if not self.UseDoorHack then self:DrawModel() end
+    if not self.UseSourceAnalog then self:DrawModel() end
 
 end
 
@@ -123,7 +141,7 @@ if CLIENT then
         local colorize = cvar_brush_dbg_color:GetInt() ~= 0
         local names = cvar_ent_show_names:GetInt() ~= 0
         for _,v in ipairs(ents.GetAll()) do
-            if v.IsBrush and v.transmit_state and not v.UseDoorHack then
+            if v.IsBrush and v.transmit_state and not v.UseSourceAnalog then
                 
                 if colorize then
                     local c = v.DebugColor
@@ -165,12 +183,15 @@ if SERVER then
         if self.PhysVirtual and self.PhysVirtualSync then
 
             local target = self
-            if self.UseDoorHack then target = self.analog end
+            if self.UseSourceAnalog then target = self.analog end
 
             local ax,ay,az = self.angles:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
-            if self.UseDoorHack then
+            if self.UseSourceAnalog then
                 target:SetPos( self.origin )
+                --[[if self:GetClass() == "q2_func_water" then
+                    print("WATER: [" .. self:EntIndex() ..  "] pos: " .. tostring(self.origin) .. " vel: " .. tostring(self.velocity))
+                end]]
             else
                 target:QSetPos( self.origin )
             end
@@ -189,7 +210,7 @@ if SERVER then
         if self.PhysVirtual then
 
             local target = self
-            if self.UseDoorHack then target = self.analog end
+            if self.UseSourceAnalog then target = self.analog end
 
             local ax,ay,az = self.avelocity:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)

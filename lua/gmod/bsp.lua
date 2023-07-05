@@ -165,9 +165,14 @@ BSP.Header_t = Struct({
 BSP.Vertex_t = VECTOR
 
 BSP.TexMatrix_t = StructDecl(
-	function(f) return TexMatrix( VECTOR4.read(f), VECTOR4.read(f) ) end,
-	function(f, v) VECTOR4.write(f, v.s) VECTOR4.write(f, v.t) end,
-	VECTOR4.sizeof * 2
+	function(f) return {
+		pos = VECTOR.read(f),
+		offs = FLOAT.read(f),
+		lmpos = VECTOR.read(f),
+		lmoffs = FLOAT.read(f),
+	} end,
+	function(f, v) end,
+	FLOAT.sizeof * 8
 )
 
 BSP.Plane_t = StructDecl(
