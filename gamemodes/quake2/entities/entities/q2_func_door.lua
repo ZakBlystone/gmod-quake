@@ -96,8 +96,6 @@ function ENT:Initialize()
 
 end
 
-function ENT:UseAreaPortals(open) end
-
 function ENT:TriggerTouched(other, plane)
 
     if not IsValid(other) then return end

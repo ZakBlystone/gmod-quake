@@ -112,6 +112,7 @@ local converters = {
     ["misc_gib_head"] = "q2_misc_gib_head",
     ["misc_satellite_dish"] = "q2_misc_satellite_dish",
     ["misc_strogg_ship"] = "q2_misc_strogg_ship",
+    ["func_areaportal"] = "q2_func_areaportal",
     ["func_button"] = "q2_func_button",
     ["func_water"] = "q2_func_water",
     --["func_water"] = "func_water_analog",
@@ -166,6 +167,15 @@ local function MoveDir(angles)
     end
 
     return movedir
+
+end
+
+converters["func_areaportal"] = function( ent )
+
+    return {
+        portalnumber = ent.style,
+        StartOpen = "0",
+    }
 
 end
 

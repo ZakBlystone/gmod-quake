@@ -464,6 +464,29 @@ end
 
 -- DOOR STUFF
 
+function door_use_areaportals(self, open)
+
+    if not IsValid(self) then return end
+    if self.target == nil then return end
+    print("AREAPORTAL: " .. tostring(self.target) .. " = " .. tostring(open))
+    local found = false
+    for _,v in ipairs(ents.FindByName( self.target )) do
+
+        found = true
+        if open then
+            v:Fire("Open")
+        else
+            v:Fire("Close")
+        end
+
+    end
+
+    if not found then
+        print("FAILED TO FIND AREAPORTAL: " .. tostring(self.target))
+    end
+
+end
+
 function door_spawn_trigger(ent)
 
     local mins, maxs = ent:GetCollisionBounds()
@@ -495,8 +518,7 @@ function door_spawn_trigger(ent)
     trigger:SetCollisionBounds(lmins, lmaxs)
 
     if bit.band(ent.spawnflags, DOOR_START_OPEN) ~= 0 then
-        ent:UseAreaPortals(true)
-        -- use areaportals
+        door_use_areaportals(ent, true)
     end
 
     door_calc_move_speed(ent)
@@ -545,6 +567,7 @@ local function door_hit_bottom(self)
     end
 
     self.moveinfo.state = STATE_BOTTOM
+    door_use_areaportals(self, false)
     -- use areaportals
 
 end
@@ -609,6 +632,7 @@ function door_go_up(self, activator)
     end
 
     G_UseTargets(self, activator)
+    door_use_areaportals(self, true)
 
 end
 
