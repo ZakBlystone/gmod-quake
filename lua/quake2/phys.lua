@@ -489,7 +489,7 @@ end
 
 function door_spawn_trigger(ent)
 
-    local mins, maxs = ent:GetCollisionBounds()
+    local mins, maxs = Vector(ent.mins), Vector(ent.maxs)
     local trigger = ents.Create("q2_func_door_trigger")
 
     trigger:QSetPos( ent:QGetPos() + (mins + maxs) / 2 )

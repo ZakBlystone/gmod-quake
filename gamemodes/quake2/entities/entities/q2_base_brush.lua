@@ -35,6 +35,7 @@ function ENT:Initialize()
                 self:SetAngles(Angle(0,0,0))
                 self:SetSolid(SOLID_BSP)
                 self:SetMoveType(MOVETYPE_NONE)
+                self.mins, self.maxs = self:GetCollisionBounds()
             end
         else
             self:SetSolid(SOLID_NONE)
