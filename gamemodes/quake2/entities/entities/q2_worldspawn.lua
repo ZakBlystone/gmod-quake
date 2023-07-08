@@ -6,6 +6,7 @@ DEFINE_BASECLASS( "q2_base_point" )
 
 ENT.Base = "q2_base_point"
 ENT.PrintName = "Worldspawn"
+ENT.NeverTransmitEventInDebug = true
 
 function ENT:Initialize()
 
