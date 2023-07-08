@@ -242,9 +242,9 @@ function ENT:TankMachineGun()
     end
 
     if frame <= self.Frames.attak415 then
-        shoot_angles.y = self.angles.y - 8 * (frame - self.Frames.attak411)
+        shoot_angles.y = self:GetAngles().y - 8 * (frame - self.Frames.attak411)
     else
-        shoot_angles.y = self.angles.y + 8 * (frame - self.Frames.attak419)
+        shoot_angles.y = self:GetAngles().y + 8 * (frame - self.Frames.attak419)
     end
 
     shoot_angles.r = 0
