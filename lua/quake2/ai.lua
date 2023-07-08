@@ -716,13 +716,13 @@ function ai_run(self, dist)
     if not IsValid(self) then return end
 
     if self:HasFlagAI(AI_COMBAT_POINT) then
-        print("COMBAT POINT!")
+        --print("COMBAT POINT!")
         move_to_goal(self, dist)
         return
     end
 
     if self:HasFlagAI(AI_SOUND_TARGET) then
-        print("SOUND TARGET!!!")
+        --print("SOUND TARGET!!!")
         if IsValid(self.enemy) then
 
             v_ai_run_delta:Set(self.enemy:GetPos())
@@ -738,7 +738,7 @@ function ai_run(self, dist)
         end
 
         if IsValid(self.enemy) then
-            print("I'm moving to: " .. tostring(self.enemy) .. " " .. tostring(self.enemy:GetPos()))
+            --print("I'm moving to: " .. tostring(self.enemy) .. " " .. tostring(self.enemy:GetPos()))
         else
             print("The sound is gone, I cannot find it")
         end
