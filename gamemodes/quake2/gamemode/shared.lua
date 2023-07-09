@@ -17,8 +17,6 @@ local function Load(file)
     include(file)
 end
 
-Load("player_class/player_quake2.lua")
-
 Load("utils/struct.lua")
 Load("utils/irt.lua")
 Load("utils/util.lua")
@@ -82,6 +80,8 @@ Load("quake2/tempentities.lua")
 Load("quake2/cin.lua")
 
 Load("gmod/test.lua")
+
+Load("player_class/player_quake2.lua")
 
 function GM:IsStartLevel()
 
