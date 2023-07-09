@@ -29,6 +29,8 @@ PLAYER.SlowWalkSpeed		= 100 * scaling
 PLAYER.WalkSpeed 			= 200 * scaling
 PLAYER.RunSpeed				= 300 * scaling
 PLAYER.CrouchedWalkSpeed	= (100 * scaling) / PLAYER.WalkSpeed
+PLAYER.StepSize				= 18 * scaling
+PLAYER.JumpPower			= 250 * scaling
 
 --
 -- Set up the network table accessors
@@ -82,6 +84,7 @@ function PLAYER:Spawn()
 		col = Vector( 0.001, 0.001, 0.001 )
 	end
 	self.Player:SetWeaponColor( col )
+	self.Player:SetStepSize( self.StepSize )
 
 end
 
