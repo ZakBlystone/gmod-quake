@@ -170,7 +170,7 @@ local function MoveDir(angles)
 
 end
 
-converters["func_areaportal"] = function( ent )
+--[[converters["func_areaportal"] = function( ent )
 
     return {
         portalnumber = ent.style,
@@ -178,7 +178,7 @@ converters["func_areaportal"] = function( ent )
         PortalVersion = "0",
     }
 
-end
+end]]
 
 --[[converters["func_button"] = function( ent )
 

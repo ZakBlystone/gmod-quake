@@ -166,10 +166,6 @@ if SERVER then
                     end
                     v:QUse(ent, activator)
                     found = true
-                elseif v:GetClass() == "func_door" then
-                    v:Fire("Open")
-                    --print( tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
-                    found = true
                 else
                     print( "No use func for: " .. tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
                 end

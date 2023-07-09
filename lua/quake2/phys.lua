@@ -470,19 +470,11 @@ function door_use_areaportals(self, open)
     if self.target == nil then return end
     print("AREAPORTAL: " .. tostring(self.target) .. " = " .. tostring(open))
     local found = false
-    for _,v in ipairs(ents.FindByName( self.target )) do
 
-        found = true
-        if open then
-            v:Fire("Open")
-        else
-            v:Fire("Close")
+    for v in G_Find("targetname", self.target) do
+        if v.classname == "q2_func_areaportal" then
+            if open then v:Open() else v:Close() end
         end
-
-    end
-
-    if not found then
-        print("FAILED TO FIND AREAPORTAL: " .. tostring(self.target))
     end
 
 end
