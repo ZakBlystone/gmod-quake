@@ -36,6 +36,8 @@ function ENT:Initialize()
                 self:SetSolid(SOLID_BSP)
                 self:SetMoveType(MOVETYPE_NONE)
                 self.mins, self.maxs = self:GetCollisionBounds()
+                self.size = self.maxs - self.mins
+                self.center = (self.mins + self.maxs) / 2
             end
         else
             self:SetSolid(SOLID_NONE)
@@ -49,18 +51,22 @@ function ENT:Initialize()
             self.analog = ents.Create(self.SourceAnalogClass)
             self.analog:SetKeyValue("model", self.model)
             self:PreInitAnalog(self.analog)
+            self.analog:SetPos( self.origin )
             self.analog:Spawn()
             
             self.mins, self.maxs = self.analog:GetCollisionBounds()
             self.size = self.maxs - self.mins
+            self.center = (self.mins + self.maxs) / 2
 
             self:PostInitAnalog(self.analog)
         end
 
     end
 
-    local mins, maxs = self:GetCollisionBounds()
-    self.size = (maxs - mins)
+    if CLIENT then
+        local mins, maxs = self:GetCollisionBounds()
+        self.size = (maxs - mins)
+    end
 
 end
 
@@ -84,10 +90,6 @@ end
 function ENT:Draw()
 
     if not self.UseSourceAnalog then self:DrawModel() end
-
-end
-
-function ENT:DoSound( )
 
 end
 
@@ -120,9 +122,7 @@ function ENT:DoSound( snd, chan, atten )
         snd = snd[math.random(1, #snd)]
     end
 
-    local mins, maxs = self:GetCollisionBounds()
-    EmitSound( snd, (mins + maxs) / 2, self:EntIndex(), chan or CHAN_AUTO, 1, atten or 75, 0, 100, 0 )
-    --self:EmitSound(snd, atten or 75, 100, 1, chan or CHAN_VOICE)
+    EmitSound(snd, self.center, (self.analog or self):EntIndex(), chan or CHAN_AUTO, 1, atten or 75, 0, 100, 0)
 
 end
 
@@ -190,6 +190,7 @@ if SERVER then
             temp_angle:SetUnpacked(ax,ay,az)
             if self.UseSourceAnalog then
                 target:SetPos( self.origin )
+                --self.origin = self.analog:GetPos()
                 --[[if self:GetClass() == "q2_func_water" then
                     print("WATER: [" .. self:EntIndex() ..  "] pos: " .. tostring(self.origin) .. " vel: " .. tostring(self.velocity))
                 end]]
