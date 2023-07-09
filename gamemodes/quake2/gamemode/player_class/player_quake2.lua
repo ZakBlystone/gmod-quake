@@ -24,9 +24,11 @@ PLAYER.TauntCam = TauntCamera()
 --
 -- See gamemodes/base/player_class/player_default.lua for all overridable variables
 --
-PLAYER.SlowWalkSpeed		= 100
-PLAYER.WalkSpeed 			= 200
-PLAYER.RunSpeed				= 400
+local scaling = quake2.QUAKE2_SCALE
+PLAYER.SlowWalkSpeed		= 100 * scaling
+PLAYER.WalkSpeed 			= 200 * scaling
+PLAYER.RunSpeed				= 300 * scaling
+PLAYER.CrouchedWalkSpeed	= (100 * scaling) / PLAYER.WalkSpeed
 
 --
 -- Set up the network table accessors
@@ -139,7 +141,7 @@ end
 function PLAYER:FinishMove( move )
 
 	-- If the player has jumped this frame
-	if ( JUMPING ) then
+	--[[if ( JUMPING ) then
 		-- Get their orientation
 		local forward = move:GetAngles()
 		forward.p = 0
@@ -168,7 +170,7 @@ function PLAYER:FinishMove( move )
 
 		-- Apply the speed boost
 		move:SetVelocity(forward * speedAddition + move:GetVelocity())
-	end
+	end]]
 
 	JUMPING = nil
 
