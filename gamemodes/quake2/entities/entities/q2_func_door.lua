@@ -41,7 +41,7 @@ function ENT:Initialize()
             math.abs(mz)
         )
 
-        self.moveinfo.distance = abs_dir:Dot(self.size) - spawn_temp.lip
+        self.moveinfo.distance = abs_dir:Dot(self.size) - spawn_temp.lip * QUAKE2_SCALE
         self.pos1 = Vector(self:GetPos())
         self.pos2 = self.pos1 + self.movedir * self.moveinfo.distance
 
