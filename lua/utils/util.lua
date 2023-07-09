@@ -397,6 +397,14 @@ function p_project_source(ent, distance, forward, right, res)
 
     v_project_source( ent:GetPos(), distance, forward, right, res )
 
+    local starter = util.TraceLine({
+        start = ent:GetShootPos(),
+        endpos = res,
+        filter = ent,
+        mask = MASK_SOLID,
+    })
+    res = starter.HitPos
+
     local new_forward = forward
     local tr = util.TraceLine({
         start = ent:GetShootPos(),
@@ -406,8 +414,19 @@ function p_project_source(ent, distance, forward, right, res)
     })
 
     if tr.Hit then
-        new_forward = (tr.HitPos - res):GetNormalized()
-        --print("HIT CORRECT: " .. new_forward:Dot(forward))
+        local p = tr.HitPos
+        local dir = (p - res)
+        dir:Normalize()
+
+        local deflect = dir:Dot(forward)
+        print(deflect)
+
+        -- TODO: blend this?
+        if deflect > 0.9 then
+            new_forward = dir
+        else
+            res = ent:GetShootPos()
+        end
     end
 
     return res, new_forward
