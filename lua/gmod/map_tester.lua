@@ -124,8 +124,13 @@ local function TestBSPSurfaces( mapfile, path )
 	local texinfos = loadLump(LUMP_TEXINFO)
 	local texdatas = loadLump(LUMP_TEXDATA)
 	local texnames = loadLump(LUMP_TEXDATA_STRING_DATA)
+	local areas = loadLump(LUMP_AREAS)
+	local areaportals = loadLump(LUMP_AREAPORTALS)
 	local drawn = {}
 	local facenum = 0
+
+	PrintTable(areas)
+	PrintTable(areaportals)
 
 
 	local function GrabBrushes(model)
@@ -167,7 +172,7 @@ local function TestBSPSurfaces( mapfile, path )
 	
 	end
 
-	print("***MODEL BRUSHES***")
+	--[[print("***MODEL BRUSHES***")
 	local model_brushes, model_faces = GrabBrushes(models[23] or models[2])
 	PrintTable(model_brushes)
 	local tex_info_ids = {}
@@ -189,7 +194,7 @@ local function TestBSPSurfaces( mapfile, path )
 		data.name = texnames[data.nameStringTableID+1]
 		PrintTable({info = inf, data = data})
 		PrintSurfflags(inf.flags)
-	end
+	end]]
 
 	local function edge(i)
 
@@ -333,7 +338,7 @@ local function TestBSPSurfaces( mapfile, path )
 		math.randomseed(0)
 
 		render.SetMaterial( white_mat )
-		DrawModel( models[23] or models[2], pos )
+		--DrawModel( models[23] or models[2], pos )
 		DrawModel( models[1], pos )
 
         --local phys = physmodels[1]

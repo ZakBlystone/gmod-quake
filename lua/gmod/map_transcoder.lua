@@ -175,6 +175,7 @@ converters["func_areaportal"] = function( ent )
     return {
         portalnumber = ent.style,
         StartOpen = "0",
+        PortalVersion = "0",
     }
 
 end
@@ -664,6 +665,8 @@ function Transcode_Quake2( src_map, out_file )
 
     -- write planes
     coroutine.yield("Writing Planes")
+
+    local portal_hack_plane_id = 0
     local _planes = OpenLump( LUMP_PLANES, true )
     for _,p in ipairs( src_map.planes ) do
 
@@ -672,8 +675,31 @@ function Transcode_Quake2( src_map, out_file )
         _planes:WriteFloat(p.normal.z)
         _planes:WriteFloat(p.dist * QUAKE2_SCALE)
         _planes:WriteULong(p.type)
+        portal_hack_plane_id = portal_hack_plane_id + 1
 
     end
+
+    -- Area portals in Source use a surface plane to determine if the portal
+    -- is even allowed to open, it checks the player's camera distance against
+    -- the signed plane.
+
+    -- The problem here is that Quake 2 doesn't have portal planes.
+    -- So to trick Source, we write out a dummy plane with a zero vector and
+    -- send that to the areaportal so the distance check is always 0
+
+    -- I discovered this accidentally when I was indexing out of bounds
+    -- on the areaportal plane number (-1), the areaportals would only
+    -- work sporadically, and weren't event consistent across map loads
+
+    -- (we have to write two because each odd plane is the reverse)
+    for i=1, 2 do
+        _planes:WriteFloat(0)
+        _planes:WriteFloat(0)
+        _planes:WriteFloat(0)
+        _planes:WriteFloat(0)
+        _planes:WriteULong(2)
+    end
+
     _planes:Close()
 
     -- write vertexes
@@ -1100,7 +1126,7 @@ function Transcode_Quake2( src_map, out_file )
         _areaportals:WriteUShort( v.otherarea )
         _areaportals:WriteUShort(0)
         _areaportals:WriteUShort(0)
-        _areaportals:WriteLong(-1)
+        _areaportals:WriteLong(portal_hack_plane_id)
     end
     _areaportals:Close()
 
