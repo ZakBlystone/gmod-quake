@@ -17,6 +17,8 @@ function GM:Initialize()
         session_read()
     end
 
+    RunConsoleCommand("sv_gravity", "800")
+
 end
 
 function GM:PlayerSpawn( ply, transition )
