@@ -39,6 +39,7 @@ function ENT:Initialize()
 
         self:SetTrigger(true)
         --self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
+        self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_TRIGGER))
         self:SetFlagFX( item.world_model_flags )
 
         if item.classname == "key_power_cube" then
@@ -61,6 +62,13 @@ function ENT:Initialize()
             self.md2 = quake2.MD2_Load( item.world_model )
         end
     end
+
+end
+
+function ENT:TestCollision( start, delta, isbox, extents )
+
+    if isbox then return true end
+    return false
 
 end
 
