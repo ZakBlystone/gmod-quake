@@ -138,6 +138,22 @@ hook.Add("OnEntityCreated", "q2_field_init_entity", function(ent)
 
 end)
 
+local function fix_malformed_float_str(x)
+
+    local decimal_points = 0
+    for x in string.gmatch(x, "%.") do decimal_points = decimal_points + 1 end
+    if decimal_points > 1 then
+        local first = string.find(x, "%.")
+        local second = string.find(x, "%.", first+1)
+        local str = string.sub(x, 1, second-1)
+        MsgC(Color(255,100,100), "Fixed float value (too many decimals): '" .. x .. "' -> '" .. str .. "'\n")
+        return str
+    end
+
+    return x
+
+end
+
 function field_parse(key, value, ent)
 
     if not ent.__fields_initialized then
@@ -181,6 +197,7 @@ function field_parse(key, value, ent)
     elseif ftype == F_INT then
         ent[key] = math.floor(tonumber(value))
     elseif ftype == F_FLOAT then
+        value = fix_malformed_float_str(value)
         ent[key] = tonumber(value)
     elseif ftype == F_ANGLEHACK then
         if base == nil then print("Add angles: " .. key .. " to fields") return end
