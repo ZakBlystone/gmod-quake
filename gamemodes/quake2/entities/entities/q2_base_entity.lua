@@ -157,6 +157,9 @@ end
 function HasFlag(ent, flag) return _band(ent.flags or 0, flag) ~= 0 end
 function HasFlagSV(ent, flag) return _band(ent.svflags or 0, flag) ~= 0 end
 
+local nil_info = {}
+function HasFlagAI(ent, flag) return _band((ent.info or nil_info).ai_flags or 0, flag) ~= 0 end
+
 function ENT:HasFlag( flag )
     return HasFlag(self, flag)
 end
