@@ -3,6 +3,7 @@ module("quake2", package.seeall)
 meansOfDeath = MOD_UNKNOWN
 
 cvar_dmg_emulate_bullets = CreateConVar("q2_dmg_emulate_bullets", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_dmg_allow_dead = CreateConVar("q2_dmg_allow_dead", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 local function CanDamage(target, inflictor)
 
@@ -132,6 +133,9 @@ local mod_conversion = {
 function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knockback, dflags, mod)
 
     if level.intermissiontime ~= 0 then return end
+    if target.client and (target:Alive() == false and cvar_dmg_allow_dead:GetBool() == false) then
+        return
+    end
 
     --if damage > 50 then damage = 50 end
 
