@@ -166,10 +166,10 @@ BSP.Vertex_t = VECTOR
 
 BSP.TexMatrix_t = StructDecl(
 	function(f) return {
-		pos = VECTOR.read(f),
-		offs = FLOAT.read(f),
-		lmpos = VECTOR.read(f),
-		lmoffs = FLOAT.read(f),
+		uaxis = VECTOR.read(f),
+		uoffs = FLOAT.read(f),
+		vaxis = VECTOR.read(f),
+		voffs = FLOAT.read(f),
 	} end,
 	function(f, v) end,
 	FLOAT.sizeof * 8

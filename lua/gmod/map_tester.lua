@@ -24,6 +24,15 @@ local color_mat_nocull = CreateMaterial( "color_mat_nocull", "UnLitGeneric", {
 	["$nocull"] = 1,
 })
 
+local wall_mat = CreateMaterial( "wall_mat7", "UnLitGeneric", {
+	["$basetexture"] = "wswall1_2",
+	["$model"] = 1,
+	["$translucent"] = 1,
+	["$ignorez"] = 1,
+	["$vertexcolor"] = 1,
+	["$vertexalpha"] = 1,
+})
+
 local contents_list =  {
 	{CONTENTS_SOLID, "CONTENTS_SOLID"},
 	{CONTENTS_WINDOW, "CONTENTS_WINDOW"},
@@ -234,6 +243,21 @@ local function TestBSPSurfaces( mapfile, path )
 		return true
 	end
 
+	local mat_tex = wall_mat:GetTexture("$basetexture")
+	local mat_width = mat_tex:GetMappingWidth()
+	local mat_height = mat_tex:GetMappingHeight()
+	local stretch = 1 --256/240
+
+	local function UVMap(texinfo, v)
+		local texdata = texdatas[texinfo.texdata+1]
+		local texvec = texinfo.textureVecs
+		local u0 = texvec.uaxis:Dot(v) * stretch + texvec.uoffs * stretch
+		local v0 = texvec.vaxis:Dot(v) * stretch + texvec.voffs * stretch
+		u0 = u0 / mat_width
+		v0 = v0 / mat_height
+		return u0, v0
+	end
+
 	local function DrawFace(f, pos, leaf)
 
 		if not f then return end
@@ -243,19 +267,33 @@ local function TestBSPSurfaces( mapfile, path )
 		local c = ColorRand() --Color(facenum*4, 50, 50)
 		--facenum = facenum + 1
 
+		local texinfo = texinfos[f.texinfo+1]
+
 		mesh.Begin( MATERIAL_TRIANGLES, f.numedges - 2 )
+
+		local b,e = pcall(function()
+
 		for i=f.firstedge+2, f.firstedge + f.numedges do
 
 			local v0, v1 = edge(f.firstedge+1)
 			local v2, v3 = edge(i)
 
-			mesh.Position(v0) mesh.Color(c.r,c.g,c.b,255) mesh.TexCoord( 0, 0, 0 ) mesh.AdvanceVertex()
-			mesh.Position(v2) mesh.Color(c.r,c.g,c.b,255) mesh.TexCoord( 0, 1, 0 ) mesh.AdvanceVertex()
-			mesh.Position(v3) mesh.Color(c.r,c.g,c.b,255) mesh.TexCoord( 0, 1, 1 ) mesh.AdvanceVertex()
+			local tu0, tv0 = UVMap(texinfo, v0)
+			local tu2, tv2 = UVMap(texinfo, v2)
+			local tu3, tv3 = UVMap(texinfo, v3)
+
+			mesh.Position(v0) mesh.Color(c.r,c.g,c.b,255) mesh.TexCoord( 0, tu0, tv0 ) mesh.AdvanceVertex()
+			mesh.Position(v2) mesh.Color(c.r,c.g,c.b,255) mesh.TexCoord( 0, tu2, tv2 ) mesh.AdvanceVertex()
+			mesh.Position(v3) mesh.Color(c.r,c.g,c.b,255) mesh.TexCoord( 0, tu3, tv3 ) mesh.AdvanceVertex()
 
 
 		end
+
+		end)
+
 		mesh.End()
+
+		if not b then print(e) end
 
 		--render.DrawLine(f.center, f.center + planes[f.planenum+1].normal * 20, Color(255,100,100))
         --render.DrawLine(f.center, f.center + f.winding_normal * 20, Color(100,255,100))
@@ -337,7 +375,8 @@ local function TestBSPSurfaces( mapfile, path )
 
 		math.randomseed(0)
 
-		render.SetMaterial( white_mat )
+		--render.SetMaterial( white_mat )
+		render.SetMaterial(wall_mat)
 		--DrawModel( models[23] or models[2], pos )
 		DrawModel( models[1], pos )
 
@@ -361,7 +400,11 @@ end)
 
 concommand.Add("maptest_gen", function(p,c,a)
 
-    TestBSPSurfaces("map_generation.dat", "DATA")
+	if a[1] then
+		TestBSPSurfaces("map_generation_" .. a[1] .. ".dat", "DATA")
+	else
+    	TestBSPSurfaces("map_generation.dat", "DATA")
+	end
 
 end)
 

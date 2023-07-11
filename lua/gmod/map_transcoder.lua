@@ -1024,15 +1024,24 @@ function Transcode_Quake2( src_map, out_file )
 
     for k,t in ipairs( src_map.texinfo ) do
 
+        local stretch_u = 1
+        local stretch_v = 1
+        local info = quake2.WAL_Info( "textures/" .. t.name .. ".wal" )
+
+        if info ~= nil then
+            stretch_u = util.NextPowerOfTwo(info.width) / info.width
+            stretch_v = util.NextPowerOfTwo(info.height) / info.height
+        end
+
         -- emit as lightmap vecs as well
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[1] )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[2] )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[3] )
-        _texinfo:WriteFloat( t.u_offset )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[1] )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[2] )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[3] )
-        _texinfo:WriteFloat( t.v_offset )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[1] * stretch_u )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[2] * stretch_u )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[3] * stretch_u )
+        _texinfo:WriteFloat( t.u_offset * stretch_u )
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[1] * stretch_v)
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[2] * stretch_v)
+        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[3] * stretch_v)
+        _texinfo:WriteFloat( t.v_offset * stretch_v )
 
         _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[1]) / 16 )
         _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[2]) / 16 )
