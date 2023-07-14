@@ -419,7 +419,7 @@ function p_project_source(ent, distance, forward, right, res)
         dir:Normalize()
 
         local deflect = dir:Dot(forward)
-        print(deflect)
+        -- print(deflect)
 
         -- TODO: blend this?
         if deflect > 0.9 then
