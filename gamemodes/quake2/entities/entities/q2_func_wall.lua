@@ -16,7 +16,7 @@ function ENT:Initialize()
 
     if SERVER then
         
-        self.movetype = MOVETYPE_PUSH
+        self.movetype = MOVETYPE_NONE
 
         if bit.band(self.spawnflags, 8) ~= 0 then
             self:SetFlagFX(EF_ANIM_ALL)
