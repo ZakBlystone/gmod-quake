@@ -435,7 +435,7 @@ function ENT:Start_Go()
 
     if self.target then
 
-        self.goalentity = G_Find(nil, "targetname", self.target)
+        self.goalentity = G_PickTarget(self.target)
         self.movetarget = self.goalentity
 
         if not IsValid(self.movetarget) then

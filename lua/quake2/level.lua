@@ -220,6 +220,7 @@ if SERVER then
             ply:SetViewOffset(Vector(0,0,64))
             ply:SetViewOffsetDucked(Vector(0,0,28))
             ply.next_burn = 0
+            ply.client.trail = {}
         end
 
     end
@@ -541,6 +542,26 @@ if SERVER then
             end
         end
 
+        ply.client.trail = {}
+
+    end
+
+    local function add_trail(ply)
+
+        local trail = ply.client.trail
+
+        if #trail > 8 then
+            table.remove(trail, 1)
+        end
+
+        trail[#trail+1] = {
+            angle = ply:GetAngles(),
+            pos = Vector(ply.origin) + Vector(0,0,24),
+            viewheight = ply.viewheight,
+            timestamp = level.time,
+        }
+        return trail[#trail]
+
     end
 
     local function level_run_player(ply)
@@ -575,6 +596,19 @@ if SERVER then
         end
 
         G_TouchTriggers( ply )
+
+        local trail = ply.client.trail
+        if #trail == 0 then
+            add_trail(ply)
+        else
+            if not ai_visible(ply, trail[#trail]) then
+                add_trail(ply)
+            end
+        end
+
+        for i=1, #trail-1 do
+            debugoverlay.Line(trail[i].pos, trail[i+1].pos, 0.2, Color(80,255,180))
+        end
 
     end
 
