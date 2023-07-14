@@ -2,7 +2,7 @@ module("quake2", package.seeall)
 
 if CLIENT then return end
 
-STEPSIZE = 18
+STEPSIZE = 18 * QUAKE2_SCALE
 DI_NODIR = -1
 
 function point_contents(origin)
