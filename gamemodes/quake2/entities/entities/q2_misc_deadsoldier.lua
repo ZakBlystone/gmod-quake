@@ -18,6 +18,7 @@ function ENT:Initialize()
 
     self:InitBox(Vector(-16,-16,0), Vector(16,16,16))
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
+    self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_CUSTOMBOXTEST))
 
     if SERVER then
         local flags = self.spawnflags
@@ -45,6 +46,13 @@ end
 
 function ENT:CurrentSkin() return 0 end
 function ENT:CurrentFrame() return self:GetFrame() end
+
+function ENT:TestCollision( start, delta, isbox, extents, mask )
+
+    if bit.band(mask, _G.CONTENTS_HITBOX) ~= 0 then return true end
+    return false
+
+end
 
 function ENT:Gib(damage)
 

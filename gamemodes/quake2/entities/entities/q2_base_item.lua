@@ -39,7 +39,7 @@ function ENT:Initialize()
 
         self:SetTrigger(true)
         --self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
-        self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_TRIGGER))
+        self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_CUSTOMBOXTEST, FSOLID_TRIGGER))
         self:SetFlagFX( item.world_model_flags )
 
         if item.classname == "key_power_cube" then
@@ -65,9 +65,8 @@ function ENT:Initialize()
 
 end
 
-function ENT:TestCollision( start, delta, isbox, extents )
+function ENT:TestCollision( start, delta, isbox, extents, mask )
 
-    if isbox then return true end
     return false
 
 end
