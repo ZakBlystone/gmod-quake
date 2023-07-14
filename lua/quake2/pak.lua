@@ -42,7 +42,7 @@ quake2.PAK_Load( "quake2/pak0.pak" )
 
 function PAK_Open( path )
 
-	local entry = library[path]
+	local entry = library[string.lower(path)]
 	if not entry then error("file not found in pak files: " .. path) end
 	local stream = file.Open( entry.pak, "rb", "DATA" )
 	stream:Seek( entry.offset )
