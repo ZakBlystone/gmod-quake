@@ -82,6 +82,12 @@ function ENT:Run()
 
 end
 
+function ENT:Sight()
+
+	self:DoSound(self.Sound_Sight, CHAN_VOICE)
+
+end
+
 function ENT:Attack()
 
     self.info.currentmove = self.Floater_Move_Attack1
