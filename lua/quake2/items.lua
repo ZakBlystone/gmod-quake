@@ -1405,7 +1405,7 @@ end
 function item_find( pickup_name )
 
     for _,v in ipairs(item_table) do
-        if v.pickup_name == pickup_name then return v end
+        if string.lower(v.pickup_name) == string.lower(pickup_name) then return v end
     end
     return nil
 

@@ -45,10 +45,16 @@ SWEP.IdleLast = 0
 SWEP.DeactivateLast = 0
 SWEP.AmmoIndex = 0
 
+local WEV_DEPLOY = 1
+
 function SWEP:SetupDataTables()
 
 	self:NetworkVar( "Int", 0, "Frame" )
 	self:NetworkVar( "Int", 1, "Event" )
+
+	if CLIENT then
+		self:NetworkVarNotify( "Event", self.OnClientEvent )
+	end
 
 end
 
@@ -64,6 +70,7 @@ function SWEP:Initialize()
 		self.weaponstate = WEAPON_ACTIVATING
 		self.nextthink = level.frametime
 		self.movetype = MOVETYPE_NONE
+		self.pain_debounce_time = 0
 
 		level_entity_added(self)
 	end
@@ -96,23 +103,38 @@ function SWEP:Deploy()
 	if SERVER then
 		local owner = self:GetOwner()
 		if IsValid(owner) then
-			owner.client.ammo_index = self.AmmoIndex
-			owner.client.pers.lastweapon = owner.client.pers.weapon
-			owner.client.pers.weapon = item_get_by_index(self.ItemIndex)
+			owner.client.newweapon = item_get_by_index(self.ItemIndex)
+			self:ChangeWeapon()
+			--print("DEPLOY: " .. tostring(self))
+			self.weaponstate = WEAPON_ACTIVATING
+			self:SetFrame( 0 )
+			self:SetEvent( WEV_DEPLOY )
+			timer.Simple(0, function() self:SetEvent( 0 ) end )
 		end
-		self.weaponstate = WEAPON_ACTIVATING
-		self:SetFrame( 0 )
+		--self.weaponstate = WEAPON_ACTIVATING
+		--self:SetFrame( 0 )
 	end
 
 end
 
-function SWEP:Holster()
+function SWEP:Holster( weapon )
 
 	if SERVER then
 		local owner = self:GetOwner()
 		if IsValid(owner) and owner.client then
 			owner.client.ammo_index = 0
 		end
+
+		--[[print("WANT TO HOLSTER : " .. tostring(self) .. " FOR " .. tostring(weapon))
+		if owner.client.newweapon == nil then
+			if weapon ~= nil and weapon.ItemIndex ~= nil then
+				owner.client.newweapon = item_get_by_index(weapon.ItemIndex)
+				return false
+			end
+		end
+		self.weaponstate = WEAPON_DROPPING
+		self:SetFrame(self.IdleLast + 1)]]
+		return true
 	end
 	return true
 
@@ -138,6 +160,91 @@ function SWEP:Think()
 
 end
 
+local function HasInventory(ply, itemindex)
+
+	if IsValid(ply) and ply.client then
+		return ply.client.pers.inventory[itemindex] > 0
+	end
+	return false
+
+end
+
+function SWEP:NoAmmoWeaponChange()
+
+	--print("NOAMMO WEAPON CHANGE")
+
+	local owner = self:GetOwner()
+	if HasInventory(owner, item_find("slugs").index ) and HasInventory(owner, item_find("railgun").index ) then
+		owner.client.newweapon = item_find("railgun")
+		return
+	end
+
+	if HasInventory(owner, item_find("cells").index ) and HasInventory(owner, item_find("hyperblaster").index ) then
+		owner.client.newweapon = item_find("hyperblaster")
+		return
+	end
+
+	if HasInventory(owner, item_find("bullets").index ) and HasInventory(owner, item_find("chaingun").index ) then
+		owner.client.newweapon = item_find("chaingun")
+		return
+	end
+
+	if HasInventory(owner, item_find("bullets").index ) and HasInventory(owner, item_find("machinegun").index ) then
+		owner.client.newweapon = item_find("machinegun")
+		return
+	end
+
+	if HasInventory(owner, item_find("shells").index ) and HasInventory(owner, item_find("super shotgun").index ) then
+		owner.client.newweapon = item_find("super shotgun")
+		return
+	end
+
+	if HasInventory(owner, item_find("shells").index ) and HasInventory(owner, item_find("shotgun").index ) then
+		owner.client.newweapon = item_find("shotgun")
+		return
+	end
+
+	owner.client.newweapon = item_find("blaster")
+
+end
+
+function SWEP:ChangeWeapon()
+
+	local owner = self:GetOwner()
+
+	owner.client.pers.lastweapon = owner.client.pers.weapon
+	owner.client.pers.weapon = owner.client.newweapon
+	owner.client.newweapon = nil
+	owner.client.machinegun_shots = 0
+
+	if owner.client.pers.weapon ~= nil then
+		local it = owner.client.pers.weapon
+		local weap_class = "q2_" .. it.classname
+		local swep = owner:GetWeapon(weap_class)
+
+		if swep ~= nil and swep.ItemIndex then
+			--print("SWITCH WEAPON TO: " .. weap_class)
+			--owner:SetActiveWeapon( swep )
+			owner:SelectWeapon(weap_class)
+			swep.weaponstate = WEAPON_ACTIVATING
+			owner.client.ammo_index = swep.AmmoIndex
+		else
+			owner.client.ammo_index = 0
+		end
+	end
+
+end
+
+function SWEP:GetAmmo()
+
+	local owner = self:GetOwner()
+	if IsValid(owner) and owner.client and self.AmmoIndex ~= 0 then
+		return owner.client.pers.inventory[self.AmmoIndex]
+	end
+	return math.huge
+
+end
+
 function SWEP:ConsumeAmmo( count )
 
 	local owner = self:GetOwner()
@@ -154,11 +261,7 @@ end
 
 function SWEP:CanFire()
 
-	local owner = self:GetOwner()
-	if IsValid(owner) and owner.client and self.AmmoIndex ~= 0 then
-		return owner.client.pers.inventory[self.AmmoIndex] > 0
-	end
-	return true
+	return self:GetAmmo() > 0
 
 end
 
@@ -205,7 +308,13 @@ function SWEP:QThink()
 	if owner:GetActiveWeapon() ~= self then return end
 
 	if self.weaponstate == WEAPON_DROPPING then
+		if self:GetFrame() == self.DeactivateLast then
+			self:ChangeWeapon()
+			return
+		end
 
+		self:SetFrame( self:GetFrame() + 1 )
+		return
 	end
 
 	if self.weaponstate == WEAPON_ACTIVATING then
@@ -219,7 +328,15 @@ function SWEP:QThink()
 		return
 	end
 
-	--if ((ent->client->newweapon) && (ent->client->weaponstate != WEAPON_FIRING))
+	if owner.client.newweapon ~= nil and self.weaponstate ~= WEAPON_FIRING then
+		
+		--print("WEAPON CHANGE REQUESTED")
+		self.weaponstate = WEAPON_DROPPING
+		self:SetFrame(self.IdleLast + 1)
+
+		return
+
+	end
 
 	if self.weaponstate == WEAPON_READY then
 
@@ -241,6 +358,8 @@ function SWEP:QThink()
 					self.debounce_time = level.time + 1
 
 				end
+
+				self:NoAmmoWeaponChange()
 
 			end
 
@@ -312,6 +431,16 @@ function SWEP:BeginFrame()
 
 end
 
+function SWEP:OnClientEvent( name, old, new )
+
+	if new == WEV_DEPLOY then
+		self.old_frame = 0
+		self.new_frame = 0
+		--print("Deploy Event")
+	end
+
+end
+
 local hide_swep_hack = 0
 
 function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
@@ -325,6 +454,12 @@ function SWEP:PostDrawViewModel( vm, weapon, ply )
 
 	local viewPos = vm:GetPos() --EyePos()
 	local viewAng = vm:GetAngles() --EyeAngles()
+
+	if self:GetEvent() == WEV_DEPLOY then
+		self.old_frame = 0
+		self.new_frame = 0
+		--print("deploying...")
+	end
 
 	viewAng:RotateAroundAxis(viewAng:Right(), 4)
 

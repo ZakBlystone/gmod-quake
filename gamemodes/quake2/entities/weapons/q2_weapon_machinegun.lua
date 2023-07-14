@@ -39,8 +39,22 @@ function SWEP:FireWeapon()
     else
         self:SetFrame(5)
     end
+
+    if self:GetAmmo() < 1 then
+        self:SetFrame(6)
+
+        if level.time >= self.pain_debounce_time then
+            owner:EmitSound( "quake2/weapons/noammo.wav" )
+            self.pain_debounce_time = level.time + 1
+        end
+
+        self:NoAmmoWeaponChange()
+        return
+    end
     
     owner:EmitSound( "quake2/weapons/machgf" .. math.random(1,4) .. "b.wav" )
+
+    -- TODO: Recoil
 
     local forward = ang:Forward()
     local right = ang:Right()
