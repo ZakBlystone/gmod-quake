@@ -535,6 +535,18 @@ local contents_list =  {
 	{CONTENTS_TRANSLUCENT, "CONTENTS_TRANSLUCENT"},
 }
 
+function GetContentsList(contents)
+
+    local out = {}
+    for _,v in ipairs(contents_list) do
+		if bit.band(contents, v[1]) ~= 0 then
+			out[#out+1] = v
+		end
+	end
+    return out
+
+end
+
 function PrintContents(contents)
 
 	for _,v in ipairs(contents_list) do
