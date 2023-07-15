@@ -37,7 +37,7 @@ CONTENTS_LADDER = 0x20000000 -- OK
 
 CONTENTS_LIST = {}
 for k,v in pairs(quake2) do
-	if k:find("CONTENTS_") then
+	if k:find("CONTENTS_") and k ~= "CONTENTS_LIST" then
 		CONTENTS_LIST[v] = k
 	end
 end
