@@ -1,6 +1,11 @@
 module("quake2", package.seeall)
 
+cvar_contents_probe = CreateConVar("q2_debug_contents_probe", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_hull_trace_probe = CreateConVar("q2_debug_hull_probe", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_locate_ents = CreateConVar("q2_debug_locate_ents", "", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 local FRAMETIME = 1/10
+local DEBUG_TOOL_HULL_PROBE = 0
 
 local function compute_tick_rate(n)
 
@@ -113,6 +118,7 @@ if SERVER then
     util.AddNetworkString("q2_level_sync")
     util.AddNetworkString("q2_level_reset")
     util.AddNetworkString("q2_level_lightstyle")
+    util.AddNetworkString("q2_level_debug")
 
     level = level or {
         sight_client = nil,
@@ -784,6 +790,49 @@ if SERVER then
     local ptime = RealTime()
     function level_think()
 
+
+        if cvar_hull_trace_probe:GetBool() then
+
+            local ply = Entity(1)
+            if IsValid(ply) then
+                local tr = util.TraceHull({
+                    start = ply:EyePos(),
+                    endpos = ply:EyePos() + ply:EyeAngles():Forward() * 256,
+                    mins = Vector(-4,-4,-4),
+                    maxs = Vector(4,4,4),
+                    filter = level.players,
+                    mask = 0xFFFFFFFF, --MASK_SOLID,
+                    collisiongroup = COLLISION_GROUP_NONE,
+                    ignoreworld = false,
+                })
+
+                net.Start("q2_level_debug")
+                net.WriteUInt(DEBUG_TOOL_HULL_PROBE, 16)
+                net.WriteBool(tr.Hit)
+                net.WriteVector(tr.HitPos)
+                net.WriteUInt(tr.Contents, 32)
+
+                if IsValid(tr.Entity) or tr.Entity == Entity(0) then
+                    net.WriteString(tr.Entity:GetModel())
+                else
+                    net.WriteString("")
+                end
+
+                net.Broadcast()
+            end
+
+        end
+
+        if cvar_locate_ents:GetString() ~= "" then
+
+            for ent in G_Find("classname", cvar_locate_ents:GetString()) do
+
+                debugoverlay.Cross(ent:GetPos(), 10, 0.1, Color(0,255,120), true)
+
+            end
+
+        end
+
         --if t - ptime > 0.1 then
         if tick_count % level.tick_every == 0 then
             --print(tick_count, RealTime()-ptime)
@@ -1063,6 +1112,62 @@ else
         
     end)
 
+    local hull_probe_debug = {
+        pos = Vector(0,0,0),
+        contents = 0,
+        mins = Vector(-4,-4,-4),
+        maxs = Vector(4,4,4),
+        model = "",
+    }
+
+    hook.Add("PostDrawOpaqueRenderables", "q2_level_contents_probe", function()
+
+        if cvar_contents_probe:GetBool() then
+            local probe = EyePos() + EyeAngles():Forward() * 64
+            local contents = util.PointContents(probe)
+            local contents_list = util.GetContentsList(contents)
+            if #contents_list == 0 then contents_list[1] = {0, "CONTENTS_NONE"} end
+
+            render.DrawBox(probe, Angle(0,0,0), Vector(-1,-1,-1), Vector(1,1,1), Color(255,100,255))
+
+            cam.Start2D()
+
+            local y = ScrH()/2
+            for _,v in ipairs(contents_list) do
+                draw.SimpleText(v[2], "DermaLarge", ScrW()/2, y, Color(255,255,255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                y = y + 32
+            end
+
+            cam.End2D()
+        end
+
+        if cvar_hull_trace_probe:GetBool() then
+
+            local contents_list = util.GetContentsList(hull_probe_debug.contents)
+            if #contents_list == 0 then contents_list[1] = {0, "CONTENTS_NONE"} end
+
+            render.DrawBox(hull_probe_debug.pos, 
+                Angle(0,0,0), 
+                hull_probe_debug.mins, 
+                hull_probe_debug.maxs, 
+                hull_probe_debug.hit and Color(179,255,0) or Color(255,100,255))
+
+            cam.Start2D()
+
+            draw.SimpleText(hull_probe_debug.model, "DermaLarge", ScrW()/2, ScrH()/3, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+
+            local y = ScrH()/2
+            for _,v in ipairs(contents_list) do
+                draw.SimpleText(v[2], "DermaLarge", ScrW()/2, y, Color(255,255,255), TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+                y = y + 32
+            end
+
+            cam.End2D()
+
+        end
+
+    end)
+
     net.Receive("q2_level_sync", function(len)
         level.sync_time = CurTime()
         level.gckb_p = level.gckb
@@ -1102,6 +1207,18 @@ else
         
         render.RedownloadAllLightmaps()
         level.is_quake2 = true --TODO: kinda hacky
+
+    end)
+
+    net.Receive("q2_level_debug", function()
+
+        local tool = net.ReadUInt(16)
+        if tool == DEBUG_TOOL_HULL_PROBE then
+            hull_probe_debug.hit = net.ReadBool()
+            hull_probe_debug.pos = net.ReadVector()
+            hull_probe_debug.contents = net.ReadUInt(32)
+            hull_probe_debug.model = net.ReadString()
+        end
 
     end)
 
