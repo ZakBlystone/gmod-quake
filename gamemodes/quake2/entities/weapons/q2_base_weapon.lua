@@ -109,7 +109,7 @@ function SWEP:Deploy()
 			self.weaponstate = WEAPON_ACTIVATING
 			self:SetFrame( 0 )
 			self:SetEvent( WEV_DEPLOY )
-			timer.Simple(0, function() self:SetEvent( 0 ) end )
+			timer.Simple(0, function() if IsValid(self) then self:SetEvent( 0 ) end end )
 		end
 		--self.weaponstate = WEAPON_ACTIVATING
 		--self:SetFrame( 0 )
