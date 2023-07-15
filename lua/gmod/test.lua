@@ -416,22 +416,24 @@ end
 local function GetEntityClasses(entities)
 
     local classes = {}
-    local hclasses = {}
+    local counts = {}
     local mask = quake2.SPAWNFLAG_NOT_EASY + quake2.SPAWNFLAG_NOT_MEDIUM + quake2.SPAWNFLAG_NOT_HARD
     for _,v in ipairs(entities) do
         -- skip things that don't spawn in campaign
         if bit.band(tonumber(v.spawnflags or 0), mask) == mask then continue end
-        if not hclasses[v.classname] then
-            hclasses[v.classname] = true
+        if not counts[v.classname] then
+            counts[v.classname] = 1
             classes[#classes+1] = v.classname
+        else
+            counts[v.classname] = counts[v.classname] + 1
         end
     end
 
-    return classes
+    return classes, counts
 
 end
 
-local function GatherEntityFirsts(substr)
+local function GatherEntityFirsts(substr, docounts)
 
     substr = substr or ""
     local chrono = {
@@ -488,13 +490,24 @@ local function GatherEntityFirsts(substr)
         end
         local _entities = stream:Read( lseek(LUMP_ENTITIES) )
         local entities = GetEntityTable(_entities)
-        local classes = GetEntityClasses(entities)
+        local classes, counts = GetEntityClasses(entities)
         MsgC(Color(180,200,255), path .. ":\n")
         for _, cl in ipairs(classes) do
-            if string.find(cl, substr) and not hash[cl] then
-                MsgC(Color(232,145,235), " -" .. cl .. "\n")
-                hash[cl] = true
+            if not string.find(cl, substr) then continue end
+            if not docounts then
+                if not hash[cl] then
+                    MsgC(Color(232,145,235), " -" .. cl .. "\n")
+                    hash[cl] = true
+                end
+            else
+                hash[cl] = counts[cl]
             end
+        end
+        if docounts then
+            for k,v in pairs(hash) do
+                MsgC(Color(232,145,235), " -" .. k .. " x" .. v .. "\n")
+            end
+            hash = {}
         end
     end
 
@@ -502,6 +515,10 @@ end
 
 concommand.Add("q2_print_firsts", function(p,c,a)
     GatherEntityFirsts(a[1] or "")
+end)
+
+concommand.Add("q2_print_counts", function(p,c,a)
+    GatherEntityFirsts(a[1] or "", true)
 end)
 
 --ConvertPCX("env/*.pcx", {resample = false})
