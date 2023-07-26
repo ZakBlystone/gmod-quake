@@ -625,7 +625,7 @@ function ai_check_attack(self)
                                                 --not sure about this check
         if self:HasFlagAI(AI_SOUND_TARGET) and not ai_visible(self, self.goalentity) then
 
-            if IsValid(self.enemy) and level.time - self.enemy.last_sound_time > 5.0 then
+            if IsValid(self.enemy) and level.time - (self.enemy.last_sound_time or 0) > 5.0 then
                 if self.goalentity == self.enemy then
                     if self.movetarget then
                         self.goalentity = self.movetarget
