@@ -95,6 +95,96 @@ local function Pickup_Adrenaline( ent, other )
 
 end
 
+local function Pickup_Bandolier( ent, other )
+
+	local client = other.client
+	local inventory = client.pers.inventory
+
+	if client.pers.max_bullets < 250 then
+		client.pers.max_bullets = 250
+	end
+
+	if client.pers.max_shells < 150 then
+		client.pers.max_shells = 150
+	end
+
+	if client.pers.max_cells < 250 then
+		client.pers.max_cells = 250
+	end
+
+	if client.pers.max_slugs < 75 then
+		client.pers.max_slugs = 75
+	end
+
+	local item = item_find("Bullets")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_bullets)
+
+	local item = item_find("Shells")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_shells)
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+		SetRespawn(ent, ent.item.quantity)
+	end
+
+	return true
+
+end
+
+local function Pickup_Pack( ent, other )
+
+	local client = other.client
+	local inventory = client.pers.inventory
+
+	if client.pers.max_bullets < 300 then
+		client.pers.max_bullets = 300
+	end
+
+	if client.pers.max_shells < 200 then
+		client.pers.max_shells = 200
+	end
+
+	if client.pers.max_rockets < 100 then
+		client.pers.max_rockets = 100
+	end
+
+	if client.pers.max_grenades < 100 then
+		client.pers.max_grenades = 100
+	end
+
+	if client.pers.max_cells < 300 then
+		client.pers.max_cells = 300
+	end
+
+	if client.pers.max_slugs < 100 then
+		client.pers.max_slugs = 100
+	end
+
+	local item = item_find("Bullets")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_bullets)
+
+	local item = item_find("Shells")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_shells)
+
+	local item = item_find("Cells")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_cells)
+
+	local item = item_find("Grenades")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_grenades)
+
+	local item = item_find("Rockets")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_rockets)
+
+	local item = item_find("Slugs")
+	inventory[item.index] = math.min(inventory[item.index] + item.quantity, client.pers.max_slugs)
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+		SetRespawn(ent, ent.item.quantity)
+	end
+
+	return true
+
+end
+
 local function Pickup_Key( ent, other )
 
 	local client = other.client
