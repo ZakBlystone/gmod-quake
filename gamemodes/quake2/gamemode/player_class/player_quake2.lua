@@ -2,6 +2,8 @@
 AddCSLuaFile()
 DEFINE_BASECLASS( "player_sandbox" )
 
+local cvar_ply_hl2loadout = CreateConVar("q2_ply_hl2_loadout", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 if ( CLIENT ) then
 
 	CreateConVar( "cl_playercolor", "0.24 0.34 0.41", { FCVAR_ARCHIVE, FCVAR_USERINFO, FCVAR_DONTRECORD }, "The value is a Vector - so between 0-1 - not between 0-255" )
@@ -46,8 +48,34 @@ function PLAYER:Loadout()
 
 	self.Player:RemoveAllAmmo()
 
-    print("quake2 player loadout")
-	self.Player:Give( "q2_weapon_blaster" )
+	if cvar_ply_hl2loadout:GetBool() then
+
+		self.Player:GiveAmmo( 256,	"Pistol", 		true )
+		self.Player:GiveAmmo( 256,	"SMG1", 		true )
+		self.Player:GiveAmmo( 5,	"grenade", 		true )
+		self.Player:GiveAmmo( 64,	"Buckshot", 	true )
+		self.Player:GiveAmmo( 32,	"357", 			true )
+		self.Player:GiveAmmo( 32,	"XBowBolt", 	true )
+		self.Player:GiveAmmo( 6,	"AR2AltFire", 	true )
+		self.Player:GiveAmmo( 100,	"AR2", 			true )
+
+		self.Player:Give( "weapon_crowbar" )
+		self.Player:Give( "weapon_pistol" )
+		self.Player:Give( "weapon_smg1" )
+		self.Player:Give( "weapon_frag" )
+		self.Player:Give( "weapon_physcannon" )
+		self.Player:Give( "weapon_crossbow" )
+		self.Player:Give( "weapon_shotgun" )
+		self.Player:Give( "weapon_357" )
+		self.Player:Give( "weapon_rpg" )
+		self.Player:Give( "weapon_ar2" )
+	
+	else
+
+		print("quake2 player loadout")
+		self.Player:Give( "q2_weapon_blaster" )
+
+	end
 
 	self.Player:SwitchToDefaultWeapon()
 
