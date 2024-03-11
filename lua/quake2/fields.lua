@@ -80,7 +80,7 @@ fields = {
     {"attack", "info.attack", F_FUNCTION, FFL_NOSPAWN},
     {"melee", "info.melee", F_FUNCTION, FFL_NOSPAWN},
     {"sight", "info.sight", F_FUNCTION, FFL_NOSPAWN},
-    {"checkattack", "info.checkattack", F_FUNCTION, FFL_NOSPAWN},
+    {"checkattack", "info.check_attack", F_FUNCTION, FFL_NOSPAWN},
     {"currentmove", "info.currentmove", F_MMOVE, FFL_NOSPAWN},
     {"endfunc", "moveinfo.endfunc", F_FUNCTION, FFL_NOSPAWN},
     {"lip", "lip", F_INT, FFL_SPAWNTEMP},
