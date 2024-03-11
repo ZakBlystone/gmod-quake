@@ -30,14 +30,24 @@ function ENT:Initialize()
         self:SetMoveType(MOVETYPE_NONE)
         self:SetCollisionBounds(Vector(-1,-1,-1), Vector(1,1,1))
         self:SetFlagFX( EF_ROCKET )
+        self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
+        self._is_rocket = true
 
     end
+
+end
+
+function ENT:CollisionFilter(other)
+
+    if other._is_rocket then return false end
+    return true
 
 end
 
 function ENT:RocketTouch(other, tr)
 
     if other == self:GetOwner() then return end
+    if other:GetClass() == self:GetClass() then return end
 
     if other.takedamage then
 
