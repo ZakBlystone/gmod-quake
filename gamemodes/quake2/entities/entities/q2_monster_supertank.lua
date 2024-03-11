@@ -177,53 +177,6 @@ function ENT:Attack()
 
 end
 
-local explode_offsets = {
-    Vector(-24,-24,0),
-    Vector(24,24,0),
-    Vector(24,-24,0),
-    Vector(-24,24,0),
-    Vector(-48,-48,0),
-    Vector(48,48,0),
-    Vector(48,-48,0),
-    Vector(-48,48,0),
-}
-
-function ENT:BossExplode()
-
-    self.think = self.BossExplode
-    local org = Vector(self.origin)
-    org.z = org.z + 24 + math.random(0,15)
-
-    self.count = self.count + 1
-    if explode_offsets[self.count] then
-        org:Add(explode_offsets[self.count])
-    else
-
-        for i=1,2 do
-            ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", 500, GIB_ORGANIC)
-        end
-    
-        for i=1,8 do
-            ThrowGib(self, "models/objects/gibs/sm_metal/tris.md2", 500, GIB_METALLIC)
-        end
-    
-        ThrowGib(self, "models/objects/gibs/chest/tris.md2", 500, GIB_ORGANIC)
-        ThrowGib(self, "models/objects/gibs/gear/tris.md2", 500, GIB_ORGANIC)
-
-        self.deadflag = DEAD_DEAD
-        self:Remove()
-        return
-    end
-
-    gi.WriteByte(svc_temp_entity)
-    gi.WriteByte(TE_EXPLOSION1)
-    gi.WritePosition(org)
-    gi.multicast(self.origin, MULTICAST_PVS)
-
-    self.nextthink = level.time + 0.1
-
-end
-
 function ENT:SupertankDie(other, dmg)
 
     if self:Health() <= self.GibHealth then
@@ -795,7 +748,7 @@ ENT.Supertank_Frames_Death1 = mframes{
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
-	{ai_move, 0, ENT.BossExplode}
+	{ai_move, 0, BaseClass.BossExplode}
 };
 
 ENT.Supertank_Move_Death = movedata{

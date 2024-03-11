@@ -284,7 +284,7 @@ end
 
 function ENT:MoveFrame()
 
-    self.info.check_attack = monster_check_attack
+    --self.info.check_attack = monster_check_attack
 
     --print(self.info.idle_time)
 
@@ -586,6 +586,7 @@ end
 
 function ENT:Start_Fly()
 
+    self:SetFlag( FL_FLY )
     self.think = self.Start_Fly_Go
     self:Start()
 
@@ -702,6 +703,53 @@ function ENT:Die( other, dmg )
     if self.target == nil then return end
 
     G_UseTargets(self, self.enemy)
+
+end
+
+local explode_offsets = {
+    Vector(-24,-24,0),
+    Vector(24,24,0),
+    Vector(24,-24,0),
+    Vector(-24,24,0),
+    Vector(-48,-48,0),
+    Vector(48,48,0),
+    Vector(48,-48,0),
+    Vector(-48,48,0),
+}
+
+function ENT:BossExplode()
+
+    self.think = self.BossExplode
+    local org = Vector(self.origin)
+    org.z = org.z + 24 + math.random(0,15)
+
+    self.count = self.count + 1
+    if explode_offsets[self.count] then
+        org:Add(explode_offsets[self.count])
+    else
+
+        for i=1,2 do
+            ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", 500, GIB_ORGANIC)
+        end
+    
+        for i=1,8 do
+            ThrowGib(self, "models/objects/gibs/sm_metal/tris.md2", 500, GIB_METALLIC)
+        end
+    
+        ThrowGib(self, "models/objects/gibs/chest/tris.md2", 500, GIB_ORGANIC)
+        ThrowGib(self, "models/objects/gibs/gear/tris.md2", 500, GIB_ORGANIC)
+
+        self.deadflag = DEAD_DEAD
+        self:Remove()
+        return
+    end
+
+    gi.WriteByte(svc_temp_entity)
+    gi.WriteByte(TE_EXPLOSION1)
+    gi.WritePosition(org)
+    gi.multicast(self.origin, MULTICAST_PVS)
+
+    self.nextthink = level.time + 0.1
 
 end
 
