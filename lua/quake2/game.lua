@@ -150,7 +150,7 @@ local function ANGLE2SHORT(x) return bit.band((x * 65536) / 360, 65535) end
 local function SHORT2ANGLE(x) return (x * 360) / 65536 end
 
 local fn_WriteInt = net.WriteInt
-local fn_WriteUInt = net.WriteInt
+local fn_WriteUInt = net.WriteUInt
 local fn_WriteFloat = net.WriteFloat
 local fn_WriteString = net.WriteString
 local fn_WriteVector = net.WriteVector
