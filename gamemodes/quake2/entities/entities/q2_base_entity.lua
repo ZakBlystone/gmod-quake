@@ -67,7 +67,7 @@ end
 function ENT:UpdateTransmitState()
 
     --print("update tstate")
-    if self:HasFlagSV( SVF_NOCLIENT ) then return TRANSMIT_NEVER end
+    if self:HasFlagSV( SVF_NOCLIENT ) and not cvar_ent_show_names:GetBool() then return TRANSMIT_NEVER end
 
     if self.OnlyPVS then
         return TRANSMIT_PVS

@@ -8,6 +8,8 @@ ENT.Base = "q2_base_point"
 ENT.PrintName = "Trigger Key"
 ENT.DebugColor = Color(255,100,100)
 
+cvar_has_keys = CreateConVar("q2_has_keys", "0", FCVAR_CHEAT, "Players have all keys")
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -30,7 +32,7 @@ function ENT:KeyUse(other, activator)
     local index = self.item.index
     local client = activator.client
 
-    if client.pers.inventory[index] == 0 then
+    if client.pers.inventory[index] == 0 and not cvar_has_keys:GetBool() then
         if level.time < self.touch_debounce_time then return end
         self.touch_debounce_time = level.time + 5
         gi.centerprintf(activator, "You need the %s", self.item.pickup_name)

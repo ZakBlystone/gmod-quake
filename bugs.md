@@ -53,8 +53,6 @@
 - water rendering issues
 ##### city1.bsp
 - crash when opening mission computer on city1, perhaps a infinite loop?
-##### strike.bsp
-- **PROGRESSION BLOCKER:** airstrike logic not implemented yet
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine

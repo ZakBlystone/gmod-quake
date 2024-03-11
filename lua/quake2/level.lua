@@ -343,6 +343,7 @@ if SERVER then
         level.current_entity = ent
 
         if ent.QPreFrame then ent:QPreFrame() end
+        if ent.prethink then ent.prethink(ent) end
 
         if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then 
             ent.origin = ent:QGetPos() 
