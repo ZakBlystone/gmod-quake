@@ -108,6 +108,8 @@ local converters = {
     ["monster_tank_commander"] = "q2_monster_tank_commander",
     ["monster_commander_body"] = "q2_monster_commander_body",
     ["light"] = "q2_light",
+    ["info_null"] = false,
+    ["func_group"] = false,
     ["misc_banner"] = "q2_misc_banner",
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
     ["misc_explobox"] = "q2_misc_explobox",
@@ -246,6 +248,17 @@ end]]
 
 converters["func_door"] = "q2_func_door"
 
+function EntityClassGetConverter( classname )
+
+    local item = quake2.item_find_by_class( classname )
+    if item ~= nil then
+        return "q2_base_item"
+    end
+
+    return converters[classname]
+
+end
+
 local function ConvertEntity( ent )
 
     --MsgC(Color(80,255,100), ent.classname .. "\n")
@@ -258,6 +271,8 @@ local function ConvertEntity( ent )
     local converter = converters[ent.classname]
     if converter == true then
         return {}
+    elseif converter == false then
+        return nil
     elseif type(converter) == "string" then
         return { classname = converter }
     elseif type(converter) == "function" then

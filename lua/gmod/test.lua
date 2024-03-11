@@ -496,7 +496,13 @@ local function GatherEntityFirsts(substr, docounts)
             if not string.find(cl, substr) then continue end
             if not docounts then
                 if not hash[cl] then
-                    MsgC(Color(232,145,235), " -" .. cl .. "\n")
+                    local converter = EntityClassGetConverter(cl)
+                    if converter ~= nil then
+                        MsgC(Color(232,145,235), " -" .. cl .. " ")
+                        MsgC(Color(145,235,190), " > " .. tostring(converter) .. "\n")
+                    else
+                        MsgC(Color(255,0,0), " -" .. cl .. "\n")
+                    end
                     hash[cl] = true
                 end
             else
