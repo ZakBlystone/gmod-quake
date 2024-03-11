@@ -53,8 +53,6 @@
 - water rendering issues
 ##### city1.bsp
 - crash when opening mission computer on city1, perhaps a infinite loop?
-##### hangar2.bsp
-- **PROGRESSION BLOCKER:** wind tunnel not implemented yet
 ##### strike.bsp
 - **PROGRESSION BLOCKER:** airstrike logic not implemented yet
 ##### fact2.bsp
@@ -115,7 +113,6 @@ this bug seems to affect the entire map, not just particular doors
 - BFG10k
 
 ### Misc Entities
-- insane
 - earthquake
 
 ### Enemies

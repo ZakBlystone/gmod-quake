@@ -152,6 +152,7 @@ local converters = {
     ["trigger_key"] = "q2_trigger_key",
     ["trigger_multiple"] = "q2_trigger_multiple",
     ["trigger_once"] = "q2_trigger_once",
+    ["trigger_push"] = "q2_trigger_push",
     ["trigger_relay"] = "q2_trigger_relay",
     ["worldspawn"] = "q2_worldspawn",
 }
