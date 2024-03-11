@@ -2,7 +2,6 @@
 - fall damage not routed through T_Damage
 - bullet traces can hit bolts
 - dead enemies will randomly impulse after animation plays impulse seems based on last velocity vector from T_Damage
-- medic gets way too close to heal targets (stands on top)
 - "door opened elsewhere" messages showing up when pressing buttons
 - dropping boxes on enemies doesn't kill them, no 'blocking' functionality
 - func_train hitches on each path_corner
@@ -17,8 +16,10 @@
 - explosive damage does not propagate to other explosives sometimes
 - doors are not "teamed" properly (ex. left door does not auto-open right door)
 - enemy AI path-finding doesn't work correctly
+- enemies aren't always alerted to player when they should be
 - enemies can walk in-air sometimes (move code not finished)
-- bandolier cannot be picked up
+- enemies can sight player through walls
+- parasite not playing sight sound sometimes
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -118,12 +119,12 @@ this bug seems to affect the entire map, not just particular doors
 - earthquake
 
 ### Enemies
-- iron maiden
-- hornet
 - jorg
 - makron
 
 ## Fixed Stuff
+- bandolier cannot be picked up [FIXED]
+- medic gets way too close to heal targets (stands on top) [FIXED]
 - buttons can be pressed multiple times when they shouldn't [FIXED]
 - enemies shoot eachother a lot [FIXED]
 - key in base3 does not rise with platform [FIXED]
