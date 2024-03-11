@@ -45,7 +45,7 @@ function ENT:Initialize()
 		self.info.sight = self.Sight
         self.info.search = self.Search
         self.info.idle = self.Idle
-        self.info.checkattack = self.MutantCheckAttack
+        self.info.check_attack = self.MutantCheckAttack
         self.mass = 300
 
 		self.info.stand(self)
@@ -135,7 +135,7 @@ function ENT:MutantCheckJump()
         return false
     end
 
-    if self.maxs.z + self.origin.z > self.enemy.absmin.z + 0.25 * self.enemy.size.z then
+    if self.maxs.z + self.origin.z < self.enemy.absmin.z + 0.25 * self.enemy.size.z then
         return false
     end
 

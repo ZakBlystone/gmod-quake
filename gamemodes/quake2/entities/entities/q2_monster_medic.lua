@@ -45,7 +45,7 @@ function ENT:Initialize()
         self.info.sight = self.Sight
         self.info.idle = self.Idle
         self.info.search = self.Search
-        self.info.checkattack = self.CheckAttack
+        self.info.check_attack = self.CheckAttack
 
         self.info.currentmove = self.Medic_Move_Stand
         self:Start_Walk()
