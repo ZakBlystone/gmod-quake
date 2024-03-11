@@ -21,13 +21,29 @@ function phys_check_velocity( ent )
 
 end
 
+function phys_can_collide( e1, trace )
+
+    if not IsValid(e1) or trace == nil then return false end
+
+    local e2 = trace.ent
+    if e2.CollisionFilter then
+        if not e2:CollisionFilter(e1) then return false end
+    end
+    if e1.CollisionFilter then
+        if not e1:CollisionFilter(e2) then return false end
+    end
+
+    return true
+
+end
+
 function phys_impact( e1, trace )
 
     if not IsValid(e1) or trace == nil then return end
 
     local e2 = trace.ent
 
-    print("TRACE IMPACT: " .. tostring(e1) .. "->" .. tostring(e2))
+    --print("TRACE IMPACT: " .. tostring(e1) .. "->" .. tostring(e2))
 
     if e1.touch ~= nil and (e1:GetSolid() ~= SOLID_NONE or e1.force_solid) then
         --print("E1 TOUCH: " .. tostring(e1))
@@ -44,6 +60,7 @@ end
 local v_phys_push_entity_endpos = Vector()
 function phys_push_entity( ent, push )
 
+    local ignored = {ent, ent:GetOwner()}
     local start = ent:GetPos()
     local endpos = v_phys_push_entity_endpos
     endpos:Set(start)
@@ -59,12 +76,12 @@ function phys_push_entity( ent, push )
 
     local mins, maxs = ent:GetCollisionBounds()
     if mins:LengthSqr() == 0 and maxs:LengthSqr() == 0 then mins, maxs = nil, nil end
-    local trace = gi.trace(start, mins, maxs, endpos, {ent, ent:GetOwner()}, mask)
+    local trace = gi.trace(start, mins, maxs, endpos, ignored, mask)
     --print(mins, maxs)
 
     if trace.startsolid or trace.allsolid then
         mask = bit.bxor(mask, CONTENTS_DEADMONSTER)
-        trace = gi.trace(start, mins, maxs, endpos, {ent, ent:GetOwner()}, mask)
+        trace = gi.trace(start, mins, maxs, endpos, ignored, mask)
         --print("Trace stuck on " .. tostring(trace.ent) .. " : " .. tostring(ent:GetOwner()))
     end
 
@@ -72,6 +89,13 @@ function phys_push_entity( ent, push )
     --print("Push entity: " .. tostring(start) .. " -> " .. tostring(trace.endpos) .. " [ " .. trace.fraction .. " ] ")
 
     if trace.fraction ~= 1 then
+
+        if IsValid(trace.ent) and not phys_can_collide(ent, trace) then
+            ignored[#ignored+1] = trace.ent
+            ent:SetPos( start )
+            goto retry
+        end
+
         phys_impact(ent, trace)
 
         if not IsValid(trace.ent) and IsValid(ent) then
