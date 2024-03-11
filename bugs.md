@@ -20,6 +20,7 @@
 - enemies can walk in-air sometimes (move code not finished)
 - enemies can sight player through walls
 - parasite not playing sight sound sometimes
+- crusher entities don't crush things
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -45,10 +46,9 @@
 ##### lab.bsp
 - first forcefield is not translucent and seems to not be UV'd properly
 ##### mine1.bsp
-- able to use elevator when machinery is off
 - whatever texture the ground is, it's translucent
-##### mine4.bsp
-- floaters immediately fall into the lava
+##### mine2.bsp
+- able to use elevator when machinery is off
 ##### train.bsp
 - water rendering issues
 ##### city1.bsp
