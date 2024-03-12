@@ -37,6 +37,14 @@ local cl_mod_flash = MD2_Load("models/objects/flash/tris.md2")
 local cl_mod_parasite_segment = MD2_Load("models/monsters/parasite/segment/tris.md2")
 local cl_mod_bfg_explo = SP2_Load("sprites/s_bfg2.sp2")
 
+local function unboost(x)
+    return math.pow(x/255, GAMMA_CORRECTION) * 255
+end
+local function CorrectPix(col)
+    local r,g,b,a = util.UnpackPix(col)
+    return unboost(r), unboost(g), unboost(b), unboost(a)
+end
+
 function CL_SmokeAndFlash(pos)
 
     local ex = CL_AllocExplosion()
@@ -107,6 +115,25 @@ end
 
 function CL_ParseBeam2( model )
     return CL_ParseBeam( model, true )
+end
+
+function CL_ParseLaser( colors )
+
+    MSG_ReadPos(beam_startpos)
+    MSG_ReadPos(beam_endpos)
+
+    for k,v in ipairs( cl_lasers ) do
+        if v.endtime < level.time then
+            v.frame = 4
+            v.flags = bit.bor(RF_TRANSLUCENT, RF_BEAM)
+            v.skinnum = bit.band(bit.rshift(colors, (math.random(0,4) * 8)), 0xFF)
+            v.endtime = level.time + 100
+            v.start:Set( beam_startpos )
+            v.endpos:Set( beam_endpos )
+            return
+        end
+    end
+
 end
 
 local pos = Vector()
@@ -277,6 +304,10 @@ function CL_ParseTEnt()
         MSG_ReadPos(pos)
         CL_BFGExplosionParticles(pos)
 
+    elseif type == TE_BFG_LASER then
+
+        CL_ParseLaser(0xd0d1d2d3)
+
     elseif type == TE_PARASITE_ATTACK or type == TE_MEDIC_CABLE_ATTACK then
 
         CL_ParseBeam(cl_mod_parasite_segment)
@@ -301,9 +332,22 @@ local function make_beam()
     }
 end
 
+local function make_laser()
+    return {
+        flags = 0,
+        alpha = 0xFF,
+        skinnum = 0,
+        frame = 0,
+        endtime = 0,
+        start = Vector(),
+        endpos = Vector(),
+    }
+end
+
 function CL_InitTempEntities()
 
     cl_beams = {}
+    cl_lasers = {}
     cl_playerbeams = {}
     cl_explosions = {}
     for i=1, 64 do
@@ -330,6 +374,7 @@ function CL_InitTempEntities()
 
     for i=1, 64 do
         cl_beams[i] = make_beam()
+        cl_lasers[i] = make_laser()
         cl_playerbeams[i] = make_beam()
     end
 
@@ -508,6 +553,22 @@ local function CL_RenderBeams()
             d = d - model_length
 
         end
+
+    end
+
+    local pal = quake2.PCX_GetPalette()
+    for k, l in ipairs(cl_lasers) do
+
+        if l.endtime < level.time then
+            continue
+        end
+
+        local color = l.skinnum
+        local col = pal[1 + bit.band(color, 0xFF)]
+        local r,g,b,a = CorrectPix(col)
+        
+        render.SetColorMaterial()
+        render.DrawBeam(l.start,l.endpos, 8, 0, 0, Color(r,g,b,80))
 
     end
 
