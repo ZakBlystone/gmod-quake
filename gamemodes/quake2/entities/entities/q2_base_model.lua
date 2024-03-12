@@ -32,7 +32,14 @@ function ENT:Initialize()
     self:SetHealth( self.StartHealth )
 
 	if CLIENT then
-        self.md2 = quake2.MD2_Load(self.Model)
+
+        print("LOAD MODEL: " .. tostring(self.Model))
+        if string.find(self.Model, "%.sp2") then
+            self.md2 = quake2.SP2_Load(self.Model)
+            print("LOADED SP2: " .. tostring(self.Model))
+        else
+            self.md2 = quake2.MD2_Load(self.Model)
+        end
         self.md2_powerscreen = quake2.MD2_Load(model_powerscreen)
         --self:SetModelScale(0.001)
     end

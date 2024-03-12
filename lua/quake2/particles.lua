@@ -270,3 +270,37 @@ end
 function CL_ExplosionParticles(pos)
 
 end
+
+function CL_BFGExplosionParticles(pos)
+
+    local emitter = ParticleEmitter( pos )
+    if emitter == nil then return end
+
+    local pal = quake2.PCX_GetPalette()
+    local cs = PARTICLE_COLORSCALE
+    local grav = Vector(0,0,-PARTICLE_GRAVITY) * (QUAKE2_SCALE / level.game_timescale)
+
+    for i=0, 256 do
+
+        local col = pal[1 + 0xd0 + math.random(0, 7)]
+        local r,g,b,a = CorrectPix(col)
+
+        local org = Vector(pos) + VectorRand(-16,16)
+        local vel = VectorRand(-192, 192)
+        local particle = emitter:Add( "color", org )
+        if particle then
+
+            particle:SetDieTime( 0.8 / (0.5 + math.random() * 0.3) * level.game_timescale )
+            particle:SetStartSize( PARTICLE_SIZE )
+            particle:SetEndSize( PARTICLE_SIZE )
+            particle:SetColor( r*cs,g*cs,b*cs )
+            particle:SetGravity( grav )
+            particle:SetStartAlpha(255)
+            particle:SetEndAlpha(0)
+            particle:SetVelocity(vel * (QUAKE2_SCALE / level.game_timescale))
+
+        end
+
+    end
+
+end

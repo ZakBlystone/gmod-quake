@@ -32,6 +32,7 @@ function ENT:Initialize()
         self.touch = self.BarrelTouch
         self.think = self.QDropToFloor
         self.nextthink = level.time + 2 * level.frametime
+        self._is_explobox = true
     end
 
 end

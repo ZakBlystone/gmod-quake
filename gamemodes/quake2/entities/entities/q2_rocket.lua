@@ -49,7 +49,7 @@ function ENT:RocketTouch(other, tr)
     if other == self:GetOwner() then return end
     if other:GetClass() == self:GetClass() then return end
 
-    if other.takedamage then
+    if other.takedamage ~= DAMAGE_NO then
 
         if tr and tr.plane then
 

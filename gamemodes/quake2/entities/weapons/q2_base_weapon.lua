@@ -261,7 +261,8 @@ end
 
 function SWEP:CanFire()
 
-	return self:GetAmmo() > 0
+	local owner = self:GetOwner()
+	return self:GetAmmo() >= owner.client.pers.weapon.quantity
 
 end
 

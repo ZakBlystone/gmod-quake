@@ -4,8 +4,9 @@ meansOfDeath = MOD_UNKNOWN
 
 cvar_dmg_emulate_bullets = CreateConVar("q2_dmg_emulate_bullets", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_dmg_allow_dead = CreateConVar("q2_dmg_allow_dead", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_dmg_player_mult = CreateClientConVar("q2_dmg_player_mult", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
-local function CanDamage(target, inflictor)
+function CanDamage(target, inflictor)
 
     --TODO: Line-of-sight check for damage
     return true
@@ -273,7 +274,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         end
         dtype = mod_conversion[mod] or dtype
         local d = DamageInfo()
-        print("KILL: " .. tostring(killing))
+        --print("KILL: " .. tostring(killing))
         d:SetDamage( take )
         d:SetDamageType( dtype )
         d:SetAttacker( attacker )

@@ -268,3 +268,18 @@ function weapon_fire_rocket(self, start, dir, damage, speed, damage_radius, radi
 	ent:Spawn()
 
 end
+
+function weapon_fire_bfg(self, start, dir, damage, speed, damage_radius)
+
+	local ent = ents.Create("q2_bfg_shot")
+	ent:SetOwner(self)
+	ent.aimdir = dir
+	ent.movedir = dir
+	ent.velocity = speed * dir
+	ent.radius_dmg = damage
+	ent.dmg_radius = damage_radius
+	ent.dmg = damage
+	ent:SetPos(start)
+	ent:Spawn()
+
+end

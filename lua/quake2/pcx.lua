@@ -39,6 +39,22 @@ end
 
 if CLIENT then
 
+	local atlas_unlit_materials = {}
+
+	function PCX_GetUnlitMaterial( key )
+
+		if atlas_unlit_materials[key] then return atlas_unlit_materials[key] end
+		atlas_unlit_materials[key] = CreateMaterial(
+			"atlas_unlit1_" .. key, 
+			"UnlitGeneric", {
+				["$basetexture"] = "quake2/" .. key,
+				["$translucent"] = "1",
+			})
+
+		return atlas_unlit_materials[key]
+
+	end
+
 	function PCX_AtlasDraw( x, y, key, name, scale, u0, v0, u1, v1 )
 
 		scale = scale or 1

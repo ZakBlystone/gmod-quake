@@ -35,6 +35,7 @@ local cl_mod_explo4 = MD2_Load("models/objects/r_explode/tris.md2")
 local cl_mod_smoke = MD2_Load("models/objects/smoke/tris.md2")
 local cl_mod_flash = MD2_Load("models/objects/flash/tris.md2")
 local cl_mod_parasite_segment = MD2_Load("models/monsters/parasite/segment/tris.md2")
+local cl_mod_bfg_explo = SP2_Load("sprites/s_bfg2.sp2")
 
 function CL_SmokeAndFlash(pos)
 
@@ -256,6 +257,25 @@ function CL_ParseTEnt()
         else
             sound.Play(cl_sfx_rockexp, pos, 75, 100, 1)
         end
+
+    elseif type == TE_BFG_EXPLOSION then
+
+        MSG_ReadPos(pos)
+        local ex = CL_AllocExplosion()
+        ex.origin:Set(pos)
+        ex.type = ex_poly
+        ex.fullbright = true
+        ex.start = level.servertime - 100
+        ex.light = 350
+        ex.lightcolor:SetUnpacked(0,1,0)
+        ex.model = cl_mod_bfg_explo
+        ex.alpha = 0.30
+        ex.frames = 4
+
+    elseif type == TE_BFG_BIGEXPLOSION then
+
+        MSG_ReadPos(pos)
+        CL_BFGExplosionParticles(pos)
 
     elseif type == TE_PARASITE_ATTACK or type == TE_MEDIC_CABLE_ATTACK then
 
