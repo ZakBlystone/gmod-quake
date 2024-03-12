@@ -33,10 +33,8 @@ function ENT:Initialize()
 
 	if CLIENT then
 
-        print("LOAD MODEL: " .. tostring(self.Model))
         if string.find(self.Model, "%.sp2") then
             self.md2 = quake2.SP2_Load(self.Model)
-            print("LOADED SP2: " .. tostring(self.Model))
         else
             self.md2 = quake2.MD2_Load(self.Model)
         end
