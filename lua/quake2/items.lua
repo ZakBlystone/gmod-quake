@@ -1531,6 +1531,8 @@ power_screen_index = item_find("Power Screen").index
 item_ammo_shells = item_find_by_class("ammo_shells")
 item_ammo_bullets = item_find_by_class("ammo_bullets")
 item_ammo_rockets = item_find_by_class("ammo_rockets")
+item_ammo_cells = item_find_by_class("ammo_cells")
+item_ammo_slugs = item_find_by_class("ammo_slugs")
 
 function PowerArmorType(ent)
 
@@ -1566,6 +1568,8 @@ if SERVER then
 		Add_Ammo(p, item_ammo_shells, 1000)
 		Add_Ammo(p, item_ammo_bullets, 1000)
 		Add_Ammo(p, item_ammo_rockets, 1000)
+		Add_Ammo(p, item_ammo_cells, 1000)
+		Add_Ammo(p, item_ammo_slugs, 1000)
 	end)
 
 	concommand.Add("q2_give_keys", function(p,c,a)
