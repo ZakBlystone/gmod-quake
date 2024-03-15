@@ -33,6 +33,10 @@ function ENT:Initialize()
 
 	if CLIENT then
 
+        if self.Model2 ~= nil then
+            self.md2_secondary = quake2.MD2_Load(self.Model2)
+        end
+
         if string.find(self.Model, "%.sp2") then
             self.md2 = quake2.SP2_Load(self.Model)
         else
@@ -80,13 +84,13 @@ function ENT:Draw()
         new_frame = old_frame
     end
 
+    local ang = self:GetAngles()
+
+    if self:HasFlagFX(EF_ROTATE) then
+        ang.y = CurTime() * 100
+    end
+
     if self.md2 then
-
-        local ang = self:GetAngles()
-
-        if self:HasFlagFX(EF_ROTATE) then
-            ang.y = CurTime() * 100
-        end
 
         self:SetRenderBounds( self.md2.mins, self.md2.maxs )
         self.md2:Draw( 
@@ -145,6 +149,19 @@ function ENT:Draw()
             )
 
         end
+
+    end
+
+    if self.md2_secondary then
+
+        self.md2_secondary:Draw( 
+            self:GetPos(), 
+            ang, 
+            self:CurrentSkin(),
+            old_frame,
+            new_frame,
+            self:FrameInterp()
+        )
 
     end
 
