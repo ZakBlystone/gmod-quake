@@ -204,7 +204,7 @@ function ENT:CheckAttack()
         return true
     end
 
-    return ai_check_attack(self)
+    return monster_check_attack(self)
 
 end
 
@@ -367,6 +367,8 @@ function ENT:HookRetract()
     if not IsValid(self.enemy) then return end
 
     self:DoSound(self.Sound_Hook_Retract)
+
+    --TODO: Handle case where enemy is not AI
     self.enemy:ClearFlagAI(AI_RESURRECTING)
 
 end
