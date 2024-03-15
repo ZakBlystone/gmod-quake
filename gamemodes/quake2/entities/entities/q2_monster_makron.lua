@@ -269,8 +269,6 @@ function ENT:MakronPain(other, dmg)
 
     if level.time < self.pain_debounce_time then return end
 
-	self.pain_debounce_time = level.time + 3
-
     if dmg:GetDamage() <= 25 and math.random() < 0.2 then return end
 
     self.pain_debounce_time = level.time + 3

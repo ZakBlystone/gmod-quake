@@ -102,6 +102,7 @@ local converters = {
     ["monster_gladiator"] = "q2_monster_gladiator",
     ["monster_gunner"] = "q2_monster_gunner",
     ["monster_hover"] = "q2_monster_hover",
+    ["monster_jorg"] = "q2_monster_jorg",
     ["monster_makron"] = "q2_monster_makron",
     ["monster_medic"] = "q2_monster_medic",
     ["monster_mutant"] = "q2_monster_mutant",

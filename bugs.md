@@ -108,14 +108,9 @@ this bug seems to affect the entire map, not just particular doors
 - grenade launcher
 - hyperblaster
 - railgun
-- BFG10k
 
 ### Misc Entities
 - earthquake
-
-### Enemies
-- jorg
-- makron
 
 ## Fixed Stuff
 - bandolier cannot be picked up [FIXED]
