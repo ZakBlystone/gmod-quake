@@ -1,0 +1,82 @@
+module("quake2", package.seeall)
+
+if SERVER then
+	AddCSLuaFile()
+end
+
+SWEP.Category = "Quake 2"
+SWEP.Spawnable = true
+SWEP.Model = "models/weapons/v_hyperb/tris.md2"
+SWEP.Base = "q2_base_weapon"
+SWEP.FireFrames = {6,7,8,9,10,11}
+SWEP.PauseFrames = {}
+SWEP.ActivateLast = 5
+SWEP.FireLast = 20
+SWEP.IdleLast = 49
+SWEP.DeactivateLast = 53
+SWEP.PrintName = "HyperBlaster"
+SWEP.ItemIndex = item_find("HyperBlaster").index
+SWEP.AmmoIndex = item_find("Cells").index
+
+-- activate, fire, idle, deactivate
+
+function SWEP:FireWeapon()
+
+    local session = session_get()
+    local owner = self:GetOwner()
+    local ang = owner:EyeAngles()
+    local forward = ang:Forward()
+    local right = ang:Right()
+    local damage = 20
+    local kick = 250
+
+
+    if not owner:KeyDown(IN_ATTACK) then
+        self:SetFrame( self:GetFrame() + 1 )
+    else
+        if self:GetAmmo() <= 0 then
+            if level.time >= self.pain_debounce_time then
+                owner:EmitSound( "quake2/weapons/noammo.wav" )
+                self.pain_debounce_time = level.time + 1
+            end
+    
+            self:NoAmmoWeaponChange()
+            return
+        else
+
+            local rot = (self:GetFrame() - 5) * 2 * math.pi / 6
+            local offset = Vector(-4 * math.sin(rot), 0, 4 * math.cos(rot))
+            local effect = 0
+            if self:GetFrame() == 6 or self:GetFrame() == 9 then
+                effect = EF_HYPERBLASTER
+            end
+
+            local offset = Vector(24, 8, self:GetViewHeight() - 8)
+            local start, fwd = util.p_project_source(owner, offset, forward, right)
+
+            weapon_fire_blaster(owner, start, fwd, damage, 1000, effect, true)
+
+            gi.WriteByte(svc_muzzleflash)
+            gi.WriteShort(self:EntIndex())
+            gi.WriteByte(MZ_HYPERBLASTER) -- TODO: is_silenced
+            gi.multicast(self:GetPos(), MULTICAST_PVS)
+            
+            PlayerNoise(owner, start, PNOISE_WEAPON)
+
+            self:ConsumeAmmo(1)
+
+        end
+
+        self:SetFrame( self:GetFrame() + 1 )
+        if self:GetFrame() == 12 and self:GetAmmo() > 0 then
+            self:SetFrame( 6 )
+        end
+
+        if self:GetFrame() == 12 then
+            owner:EmitSound("quake2/weapons/hyprbd1a.wav")
+            -- TODO: Stop looping sound
+        end
+
+    end
+
+end

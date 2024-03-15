@@ -283,3 +283,19 @@ function weapon_fire_bfg(self, start, dir, damage, speed, damage_radius)
 	ent:Spawn()
 
 end
+
+function weapon_fire_blaster(self, start, dir, damage, speed, effect, hyper)
+
+	local ent = ents.Create("q2_bolt")
+	ent:SetOwner(self)
+	ent.effect = effect
+	ent.dmg = damage
+	ent.speed = speed
+	ent.aimdir = dir
+
+	if hyper then ent.spawnflags = 1 end
+
+	ent:SetPos(start)
+	ent:Spawn()
+
+end

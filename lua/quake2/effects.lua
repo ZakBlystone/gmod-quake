@@ -457,6 +457,15 @@ function CL_AddMuzzleFlash()
         ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
     elseif weapon == MZ_CHAINGUN3 then
         ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
+    elseif weapon == MZ_RAILGUN then
+        ent:EmitSound("quake2/weapons/railgf1a.wav")
+    elseif weapon == MZ_GRENADE then
+        ent:EmitSound("quake2/weapons/grenlf1a.wav", 75, 100, 1, CHAN_WEAPON)
+        timer.Simple(0.1, function()
+            ent:EmitSound("quake2/weapons/grenlr1b.wav", 75, 100, 1, CHAN_AUTO)
+        end)
+    elseif weapon == MZ_HYPERBLASTER then
+        ent:EmitSound("quake2/weapons/hyprbf1a.wav", 75, 100, 1, CHAN_WEAPON)
     else
         print("Unknown weapon type for AddMuzzleFlash: " .. tostring(weapon))
     end

@@ -103,11 +103,7 @@ this bug seems to affect the entire map, not just particular doors
 - invulnerability
 
 ### Weapons:
-- chaingun
 - grenade
-- grenade launcher
-- hyperblaster
-- railgun
 
 ### Misc Entities
 - earthquake

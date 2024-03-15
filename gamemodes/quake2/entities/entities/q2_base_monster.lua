@@ -154,14 +154,7 @@ function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
     --self:SimpleFlash( flashtype )
 
-    local ent = ents.Create("q2_bolt")
-    ent:SetOwner(self)
-    ent.effect = effect
-    ent.dmg = damage
-    ent.speed = speed
-    ent.aimdir = dir
-    ent:SetPos(start)
-    ent:Spawn()
+    weapon_fire_blaster(self, start, dir, damage, speed, effect, false)
 
     gi.WriteByte(svc_muzzleflash2)
     gi.WriteShort(self:EntIndex())

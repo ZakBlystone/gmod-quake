@@ -1,0 +1,52 @@
+module("quake2", package.seeall)
+
+if SERVER then
+	AddCSLuaFile()
+end
+
+SWEP.Category = "Quake 2"
+SWEP.Spawnable = true
+SWEP.Model = "models/weapons/v_launch/tris.md2"
+SWEP.Base = "q2_base_weapon"
+SWEP.FireFrames = {6}
+SWEP.PauseFrames = {34, 51, 59}
+SWEP.ActivateLast = 5
+SWEP.FireLast = 16
+SWEP.IdleLast = 59
+SWEP.DeactivateLast = 64
+SWEP.PrintName = "Grenade Launcher"
+SWEP.ItemIndex = item_find("Grenade Launcher").index
+SWEP.AmmoIndex = item_find("Grenades").index
+
+-- activate, fire, idle, deactivate
+
+function SWEP:FireWeapon()
+
+    local session = session_get()
+    local owner = self:GetOwner()
+    local ang = owner:EyeAngles()
+    local damage = 150
+    local kick = 250
+
+    local radius = damage + 40
+
+    local forward = ang:Forward()
+    local right = ang:Right()
+
+    local offset = Vector(8, 8, self:GetViewHeight() - 8)
+    local start, fwd = util.p_project_source(owner, offset, forward, right)
+
+    PlayerNoise(owner, start, PNOISE_WEAPON)
+
+    --weapon_fire_rail(owner, start, fwd, damage, kick)
+    weapon_fire_grenade(owner, start, fwd, damage, 600, 2.5, radius)
+
+    gi.WriteByte(svc_muzzleflash)
+    gi.WriteShort(self:EntIndex())
+    gi.WriteByte(MZ_GRENADE) -- TODO: is_silenced
+    gi.multicast(self:GetPos(), MULTICAST_PVS)
+
+    self:ConsumeAmmo(1)
+    self:SetFrame( self:GetFrame() + 1 )
+
+end

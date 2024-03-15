@@ -32,14 +32,8 @@ function SWEP:FireWeapon()
     local offset = Vector(24, 8, self:GetViewHeight() - 4)
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
-    local ent = ents.Create("q2_bolt")
-    ent:SetOwner(owner)
-    ent.effect = 0
-    ent.dmg = session.deathmatch ~= 0 and 15 or 10
-    ent.speed = 1000
-    ent.aimdir = fwd
-    ent:SetPos( start )
-    ent:Spawn()
+    local damage = session.deathmatch ~= 0 and 15 or 10
+    weapon_fire_blaster(owner, start, fwd, damage, 1000, 0, false)
 
     self:SetFrame(self:GetFrame() + 1)
 
