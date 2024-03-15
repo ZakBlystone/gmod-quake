@@ -445,6 +445,24 @@ for _,v in ipairs(functors) do
     end
 end
 
+function CL_AddMuzzleFlash()
+
+    local idx = MSG_ReadShort()
+    local ent = Entity(idx)
+
+    local weapon = MSG_ReadByte()
+    if weapon == MZ_CHAINGUN1 then
+        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
+    elseif weapon == MZ_CHAINGUN2 then
+        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
+    elseif weapon == MZ_CHAINGUN3 then
+        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
+    else
+        print("Unknown weapon type for AddMuzzleFlash: " .. tostring(weapon))
+    end
+
+end
+
 function CL_AddMuzzleFlash2()
 
     local idx = MSG_ReadShort()

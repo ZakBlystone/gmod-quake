@@ -28,6 +28,9 @@ net.Receive("q2_message", function(len)
     elseif cmd == svc_temp_entity then
         CL_ParseTEnt()
         return
+    elseif cmd == svc_muzzleflash then
+        CL_AddMuzzleFlash()
+        return
     elseif cmd == svc_muzzleflash2 then
         CL_AddMuzzleFlash2()
         return
