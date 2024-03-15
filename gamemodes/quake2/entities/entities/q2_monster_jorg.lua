@@ -11,7 +11,7 @@ ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/boss3/jorg/tris.md2"
 ENT.Model2 = "models/monsters/boss3/rider/tris.md2"
 ENT.StartHealth = 3000
-ENT.GibHealth = -2000
+ENT.GibHealth = -math.huge
 ENT.SpawnHeightOffset = 0
 
 ENT.Sound_Idle = Sound("quake2/boss3/bs3idle1.wav")
@@ -314,8 +314,6 @@ function ENT:JorgDie(other, dmg)
 end
 
 function ENT:Dead()
-
-    self.nextthink = 0
 
 end
 
