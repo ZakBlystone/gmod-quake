@@ -277,6 +277,12 @@ function ENT:Dead()
 
 end
 
+function ENT:BossExplode()
+
+    BaseClass.BossExplode(self)
+
+end
+
 ENT.Frames = {
     stand30 = 0,
     stand31 = 1,
@@ -763,7 +769,7 @@ ENT.Boss2_Frames_Death = mframes{
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
-	{ai_move, 0, BaseClass.BossExplode}
+	{ai_move, 0, ENT.BossExplode}
 };
 
 ENT.Boss2_Move_Death = movedata{

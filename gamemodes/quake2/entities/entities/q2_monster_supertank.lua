@@ -243,6 +243,12 @@ function ENT:SupertankDead()
 
 end
 
+function ENT:BossExplode()
+
+    BaseClass.BossExplode(self)
+
+end
+
 ENT.Frames = {
     attak1_1 = 0,
     attak1_2 = 1,
@@ -748,7 +754,7 @@ ENT.Supertank_Frames_Death1 = mframes{
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
-	{ai_move, 0, BaseClass.BossExplode}
+	{ai_move, 0, ENT.BossExplode}
 };
 
 ENT.Supertank_Move_Death = movedata{

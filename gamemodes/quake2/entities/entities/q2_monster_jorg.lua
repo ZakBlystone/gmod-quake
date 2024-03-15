@@ -340,6 +340,12 @@ function ENT:MakronToss()
 
 end
 
+function ENT:BossExplode()
+
+    BaseClass.BossExplode(self)
+
+end
+
 ENT.Frames = {
     attak101 = 0,
     attak102 = 1,
@@ -782,7 +788,7 @@ ENT.Jorg_Frames_Death1 = mframes{
     {ai_move, 0, nil},
     {ai_move, 0, nil},
     {ai_move, 0, ENT.MakronToss},
-    {ai_move, 0, BaseClass.BossExplode} /* 50 */
+    {ai_move, 0, ENT.BossExplode} /* 50 */
 };
 
 ENT.Jorg_Move_Death = movedata{
