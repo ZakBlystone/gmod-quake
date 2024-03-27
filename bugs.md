@@ -2,7 +2,6 @@
 - fall damage not routed through T_Damage
 - bullet traces can hit bolts
 - dead enemies will randomly impulse after animation plays impulse seems based on last velocity vector from T_Damage
-- "door opened elsewhere" messages showing up when pressing buttons
 - dropping boxes on enemies doesn't kill them, no 'blocking' functionality
 - func_train hitches on each path_corner
 - conveyor belts hitch when moving
@@ -109,6 +108,7 @@ this bug seems to affect the entire map, not just particular doors
 - earthquake
 
 ## Fixed Stuff
+- "door opened elsewhere" messages showing up when pressing buttons [FIXED]
 - bandolier cannot be picked up [FIXED]
 - medic gets way too close to heal targets (stands on top) [FIXED]
 - buttons can be pressed multiple times when they shouldn't [FIXED]

@@ -662,11 +662,13 @@ function door_use(self, other, activator)
     if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
         if self.moveinfo.state == STATE_UP or self.moveinfo.state == STATE_TOP then
             -- TODO teamchain
+            self.message = nil
             door_go_down(self)
             return
         end
     end
 
     -- TODO teamchain
+    self.message = nil
     door_go_up(self, activator)
 end

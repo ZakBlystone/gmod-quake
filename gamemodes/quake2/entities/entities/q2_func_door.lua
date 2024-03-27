@@ -19,7 +19,6 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
-        self.touch = self.TouchDoor
         G_SetMoveDir(self.q2_angles, self.movedir)
         self.blocked = self.DoorBlocked
         self.use = door_use
@@ -58,6 +57,8 @@ function ENT:Initialize()
             self.die = self.DoorKilled
             self.max_health = self.health
             self:SetHealth(self.max_health)
+        elseif self.targetname ~= nil and self.message ~= nil then
+            self.touch = self.TouchDoor
         end
 
         self.moveinfo.speed = self.speed
@@ -121,7 +122,16 @@ function ENT:DoorBlocked()
 
 end
 
-function ENT:TouchDoor()
+function ENT:TouchDoor(other)
+
+    if not IsValid(other) then return end
+    if not other.client then return end
+
+    if level.time < self.touch_debounce_time then return end
+    self.touch_debounce_time = level.time + 5
+
+    gi.centerprintf(other, "%s", self.message)
+    other:EmitSound("quake2/misc/talk1.wav")
 
 end
 
