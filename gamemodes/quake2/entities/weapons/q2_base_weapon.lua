@@ -4,6 +4,13 @@ if SERVER then
 	AddCSLuaFile()
 end
 
+local cvar_debug_weapon_anims = nil
+
+if CLIENT then
+	cvar_debug_weapon_anims = CreateConVar(
+		"q2_debug_weapon_anims", "0", FCVAR_ARCHIVE)
+end
+
 SWEP.PrintName = "Q2 Base Weapon"
 SWEP.Slot = 0
 
@@ -51,6 +58,10 @@ SWEP.SequenceInfo = {
 }
 
 local WEV_DEPLOY = 1
+
+local LERPMODE_EXTRAPOLATE = 1
+local LERPMODE_BONEBLEND = 2
+local LERPMODE_HOLD = 3
 
 function SWEP:SetupDataTables()
 
@@ -166,8 +177,10 @@ function SWEP:Think()
 	local vm = self:GetOwner():GetViewModel()
 
 	if self.SequenceInfo then
-		local seq = vm:LookupSequence(self.SequenceInfo.sequence)
-		vm:SetSequence(seq)
+		if not self.SequenceInfo.idx then
+			self.SequenceInfo.idx = vm:LookupSequence(self.SequenceInfo.sequence)
+		end
+		vm:SetSequence(self.SequenceInfo.idx)
 	end
 
 end
@@ -430,7 +443,7 @@ function SWEP:FrameInterp()
 
     local dt = CurTime() - level.sync_time
     dt = dt / level.client_frametime
-    dt = math.min(dt, 1)
+    dt = math.Clamp(dt, 0, 1)
     return dt
 
 end
@@ -454,26 +467,41 @@ function SWEP:BeginFrame()
 
 	self.old_frame = (self.new_frame or 0)
 	self.new_frame = self:GetFrame()
+	self.lerp_mode = LERPMODE_HOLD
 
-	self.bone_blends = self.bone_blends or {}
+	if self.SequenceInfo.sequence == "idle" then return end
 
-	if self.bone_blends then
-		local vm = self:GetOwner():GetViewModel()
-		local interp = self:FrameInterp()
-		local lerped = Lerp(interp, self.old_frame, self.new_frame)
-		vm:SetCycle(self:RemapFrame(self.old_frame))
-		vm:SetupBones()
-		for i=0, vm:GetBoneCount() - 1 do
-			local m0 = vm:GetBoneMatrix( i ) or Matrix()
-			m0:Invert()
-			self.bone_blends[i] = m0
+	local delta = self.new_frame - self.old_frame
+	if delta ~= 0 then
+
+		if delta == 1 then
+
+			self.lerp_mode = LERPMODE_EXTRAPOLATE
+
+		else
+			
+			self.lerp_mode = LERPMODE_BONEBLEND
+			self.bone_blends = self.bone_blends or {}
+
+			local vm = self:GetOwner():GetViewModel()
+			local interp = self:FrameInterp()
+			local lerped = Lerp(interp, self.old_frame, self.new_frame)
+			vm:SetCycle(self:RemapFrame(self.old_frame))
+			vm:SetupBones()
+			for i=0, vm:GetBoneCount() - 1 do
+				local m0 = vm:GetBoneMatrix( i ) or Matrix()
+				m0:Invert()
+				self.bone_blends[i] = m0
+			end
+			vm:SetCycle(self:RemapFrame(self.new_frame))
+			vm:SetupBones()
+			for i=0, vm:GetBoneCount() - 1 do
+				local m1 = vm:GetBoneMatrix( i )
+				self.bone_blends[i]:Mul(m1)
+			end
+
 		end
-		vm:SetCycle(self:RemapFrame(self.new_frame))
-		vm:SetupBones()
-		for i=0, vm:GetBoneCount() - 1 do
-			local m1 = vm:GetBoneMatrix( i )
-			self.bone_blends[i]:Mul(m1)
-		end
+
 	end
 
 end
@@ -491,9 +519,15 @@ end
 function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
 
 	if CLIENT then
+		local extrap = 0
 		local vm = self:GetOwner():GetViewModel()
 		local interp = self:FrameInterp()
-		local cycle = self:RemapFrame(self.old_frame)
+
+		if self.lerp_mode == LERPMODE_EXTRAPOLATE then
+			extrap = interp
+		end
+
+		local cycle = self:RemapFrame(self.old_frame + extrap)
 		vm:SetCycle(cycle)
 		--print("CYCLE: " .. tostring(cycle))
 	end
@@ -509,20 +543,52 @@ end
 
 function SWEP:PreDrawViewModel()
 
-	if self.bone_blends then
+	if self.bone_blends and self.lerp_mode == LERPMODE_BONEBLEND then
+
 		local interp = self:FrameInterp()
 		local vm = self:GetOwner():GetViewModel()
+		vm:SetupBones()
 
+		local valid = true
 		for i=0, vm:GetBoneCount() - 1 do
 			local mtx = Matrix(self.bone_blends[i])
 			local bmtx = vm:GetBoneMatrix(i)
-			if bmtx and mtx then
+			assert(mtx ~= nil, "NO BLEND MTX")
+			if bmtx then
 				mtx:SetTranslation(mtx:GetTranslation() * interp)
 				mtx:SetAngles(mtx:GetAngles() * interp)
-				vm:SetBoneMatrix(i, vm:GetBoneMatrix(i) * mtx)
+				vm:SetBoneMatrix(i, bmtx * mtx)
 			end
 		end
 
+	end
+
+end
+
+local dbg_strs = {
+	[LERPMODE_EXTRAPOLATE] = { Color(255,255,100), "CYCLE"},
+	[LERPMODE_BONEBLEND] = { Color(255,0,100), "BLEND"},
+	[LERPMODE_HOLD] = { Color(0,255,120), "HOLD" },
+}
+
+function SWEP:DrawHUD()
+
+	if not cvar_debug_weapon_anims:GetBool() then return end
+
+	local k = dbg_strs[self.lerp_mode]
+	if k then
+		draw.SimpleText(k[2] .. " " .. self.old_frame .. " -> " .. self.new_frame, 
+		"DermaLarge", 
+		ScrW() - 100, 
+		ScrH() - 100, k[1], TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+
+		local interp = self:FrameInterp()
+		local ticks = 30
+		local str = ("|"):rep(interp * ticks) .. ("-"):rep((1-interp) * ticks)
+		draw.SimpleText(str, 
+		"BudgetLabel", 
+		ScrW() - 100, 
+		ScrH() - 90, k[1], TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 	end
 
 end
@@ -541,10 +607,6 @@ function SWEP:PostDrawViewModel( vm, weapon, ply )
 	--viewAng:RotateAroundAxis(viewAng:Right(), 4)
 
 	--viewPos = viewPos + viewAng:Forward() * 14 + viewAng:Right() * 2 + viewAng:Up() * -1.5
-
-	self.md2.skip_faces = {
-
-	}
 
 	self.md2:Draw( 
 		viewPos, 
