@@ -19,6 +19,15 @@ SWEP.ItemIndex = item_find("Shotgun").index
 SWEP.AmmoIndex = item_find("Shells").index
 
 -- activate, fire, idle, deactivate
+SWEP.HideVMTris = {
+    {
+        first = 77,
+        last = 138,
+    }
+}
+SWEP.SequenceInfo = {
+    sequence = "shotgun",
+}
 
 function SWEP:FireWeapon()
 

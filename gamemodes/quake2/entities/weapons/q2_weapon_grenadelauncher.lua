@@ -19,6 +19,19 @@ SWEP.ItemIndex = item_find("Grenade Launcher").index
 SWEP.AmmoIndex = item_find("Grenades").index
 
 -- activate, fire, idle, deactivate
+SWEP.HideVMTris = {
+    {
+        first = 1,
+        last = 106,
+    },
+    {
+        first = 191,
+        last = 252,
+    }
+}
+SWEP.SequenceInfo = {
+    sequence = "grenadelauncher",
+}
 
 function SWEP:FireWeapon()
 

@@ -17,6 +17,15 @@ SWEP.DeactivateLast = 55
 SWEP.PrintName = "Blaster"
 SWEP.ItemIndex = item_find("Blaster").index
 -- activate, fire, idle, deactivate
+SWEP.HideVMTris = {
+    {
+        first = 25,
+        last = 122,
+    }
+}
+SWEP.SequenceInfo = {
+    sequence = "blaster",
+}
 
 function SWEP:FireWeapon()
 

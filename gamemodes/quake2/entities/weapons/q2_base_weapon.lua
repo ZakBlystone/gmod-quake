@@ -7,7 +7,8 @@ end
 SWEP.PrintName = "Q2 Base Weapon"
 SWEP.Slot = 0
 
-SWEP.ViewModel = "models/quake2/hitbox_monster.mdl"
+--"models/weapons/mmod/c_pistol.mdl"
+SWEP.ViewModel = "models/weapons/c_quake2.mdl" --"models/quake2/hitbox_monster.mdl"
 SWEP.WorldModel	= "models/weapons/w_pistol.mdl"
 SWEP.ViewModelFOV = 54
 
@@ -45,6 +46,10 @@ SWEP.IdleLast = 0
 SWEP.DeactivateLast = 0
 SWEP.AmmoIndex = 0
 
+SWEP.SequenceInfo = {
+    sequence = "idle",
+}
+
 local WEV_DEPLOY = 1
 
 function SWEP:SetupDataTables()
@@ -63,7 +68,7 @@ function SWEP:Initialize()
 	self:SetWeaponHoldType( self.HoldType )
 
 	if CLIENT then
-		self.md2 = quake2.MD2_Load(self.Model)
+		self.md2 = quake2.MD2_Load(self.Model, 1.0, self.HideVMTris)
 		self.old_frame = 0
 		self.new_frame = 0
 	else
@@ -157,6 +162,13 @@ function SWEP:DrawHUD()
 end
 
 function SWEP:Think()
+
+	local vm = self:GetOwner():GetViewModel()
+
+	if self.SequenceInfo then
+		local seq = vm:LookupSequence(self.SequenceInfo.sequence)
+		vm:SetSequence(seq)
+	end
 
 end
 
@@ -423,12 +435,46 @@ function SWEP:FrameInterp()
 
 end
 
+function SWEP:RemapFrame(f)
+
+	--if f >= 40 then f = f + 50 end
+	--return 1 --f / 150
+
+	local vm = self:GetOwner():GetViewModel()
+	local seq = vm:GetSequence()
+	local duration = 10 * (vm:SequenceDuration(seq) or 1)
+
+	return f / duration
+
+end
+
 function SWEP:BeginFrame()
 
     --PrintTable( self:GetNetworkVars() )
 
 	self.old_frame = (self.new_frame or 0)
 	self.new_frame = self:GetFrame()
+
+	self.bone_blends = self.bone_blends or {}
+
+	if self.bone_blends then
+		local vm = self:GetOwner():GetViewModel()
+		local interp = self:FrameInterp()
+		local lerped = Lerp(interp, self.old_frame, self.new_frame)
+		vm:SetCycle(self:RemapFrame(self.old_frame))
+		vm:SetupBones()
+		for i=0, vm:GetBoneCount() - 1 do
+			local m0 = vm:GetBoneMatrix( i ) or Matrix()
+			m0:Invert()
+			self.bone_blends[i] = m0
+		end
+		vm:SetCycle(self:RemapFrame(self.new_frame))
+		vm:SetupBones()
+		for i=0, vm:GetBoneCount() - 1 do
+			local m1 = vm:GetBoneMatrix( i )
+			self.bone_blends[i]:Mul(m1)
+		end
+	end
 
 end
 
@@ -442,12 +488,42 @@ function SWEP:OnClientEvent( name, old, new )
 
 end
 
-local hide_swep_hack = 0
-
 function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
 
-	pos = pos - ang:Forward() * hide_swep_hack
+	if CLIENT then
+		local vm = self:GetOwner():GetViewModel()
+		local interp = self:FrameInterp()
+		local cycle = self:RemapFrame(self.old_frame)
+		vm:SetCycle(cycle)
+		--print("CYCLE: " .. tostring(cycle))
+	end
+	
+	pos = pos + ang:Forward() * 14 + ang:Right() * 2 + ang:Up() * -1.5
+
+	--pos = pos + ang:Forward() * 50
+	--ang:RotateAroundAxis(ang:Up(), 110)
+
 	return pos, ang
+
+end
+
+function SWEP:PreDrawViewModel()
+
+	if self.bone_blends then
+		local interp = self:FrameInterp()
+		local vm = self:GetOwner():GetViewModel()
+
+		for i=0, vm:GetBoneCount() - 1 do
+			local mtx = Matrix(self.bone_blends[i])
+			local bmtx = vm:GetBoneMatrix(i)
+			if bmtx and mtx then
+				mtx:SetTranslation(mtx:GetTranslation() * interp)
+				mtx:SetAngles(mtx:GetAngles() * interp)
+				vm:SetBoneMatrix(i, vm:GetBoneMatrix(i) * mtx)
+			end
+		end
+
+	end
 
 end
 
@@ -462,9 +538,13 @@ function SWEP:PostDrawViewModel( vm, weapon, ply )
 		--print("deploying...")
 	end
 
-	viewAng:RotateAroundAxis(viewAng:Right(), 4)
+	--viewAng:RotateAroundAxis(viewAng:Right(), 4)
 
-	viewPos = viewPos + viewAng:Forward() * hide_swep_hack + viewAng:Forward() * 14 + viewAng:Right() * 2 + viewAng:Up() * -1.5
+	--viewPos = viewPos + viewAng:Forward() * 14 + viewAng:Right() * 2 + viewAng:Up() * -1.5
+
+	self.md2.skip_faces = {
+
+	}
 
 	self.md2:Draw( 
 		viewPos, 

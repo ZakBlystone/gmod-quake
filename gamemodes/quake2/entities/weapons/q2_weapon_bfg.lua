@@ -19,6 +19,15 @@ SWEP.ItemIndex = item_find("BFG10K").index
 SWEP.AmmoIndex = item_find("Cells").index
 
 -- activate, fire, idle, deactivate
+SWEP.HideVMTris = {
+    {
+        first = 29,
+        last = 102,
+    }
+}
+SWEP.SequenceInfo = {
+    sequence = "bfg",
+}
 
 function SWEP:FireWeapon()
 

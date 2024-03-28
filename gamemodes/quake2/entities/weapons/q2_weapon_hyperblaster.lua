@@ -19,6 +19,15 @@ SWEP.ItemIndex = item_find("HyperBlaster").index
 SWEP.AmmoIndex = item_find("Cells").index
 
 -- activate, fire, idle, deactivate
+SWEP.HideVMTris = {
+    {
+        first = 65,
+        last = 124,
+    }
+}
+SWEP.SequenceInfo = {
+    sequence = "hyperblaster",
+}
 
 function SWEP:FireWeapon()
 

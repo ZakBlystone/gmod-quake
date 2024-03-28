@@ -3,6 +3,8 @@ module("quake2", package.seeall)
 model_cache = model_cache or {}
 model_meta = model_meta or {}
 
+--model_cache = {}
+
 ----------------
 -- MD2 LOADER --
 ----------------
@@ -99,6 +101,72 @@ if CLIENT then
         LERP_NORMALS[i] = Vector()
     end
 
+    local line_color = Color(255,255,255)
+    local text_color = Color(255,0,0)
+    function meta:DrawDebugWire( pos, angles, skin_num, old_frame, frame, frac )
+
+        skin_num = skin_num or 0
+        local sk = self.skins[skin_num+1]
+        if not sk then return end
+        old_frame = old_frame or 0
+
+        local skip = self.skip_faces
+        --print(sk)
+
+        local num = self.num_frames
+        local f0 = math.Clamp(math.floor(old_frame+1), 0, num)
+        local f1 = math.Clamp(math.floor(frame+1), 0, num)
+        local ff0 = self.frames[f0]
+        local ff1 = self.frames[f1]
+        local tris, st = self.tris, self.st
+
+        if ff0 == nil or ff1 == nil then print("Frame index out of bounds") return end
+
+        rmatrix:Identity()
+        rmatrix:SetTranslation(pos)
+        rmatrix:SetAngles(angles)
+
+        --render.SetLightingOrigin( pos )
+        --cam.PushModelMatrix(rmatrix)
+
+        local lverts = LERP_VERTS
+        local lnormals = LERP_NORMALS
+        local vl0, vl1 = ff0.verts, ff1.verts
+        local nl0, nl1 = ff0.normals, ff1.normals
+        for i=1, self.num_verts do
+            Lerp( vl0[i], vl1[i], frac, lverts[i] )
+            Lerp( nl0[i], nl1[i], frac, lnormals[i] )
+        end
+
+        --cam.PopModelMatrix()
+
+        for k,t in ipairs(tris) do
+
+            if skip[k] then continue end
+            local i0, i1, i2 = t.v[1], t.v[2], t.v[3]
+            local v0, n0 = lverts[i0], lnormals[i0]
+            local v1, n1 = lverts[i1], lnormals[i1]
+            local v2, n2 = lverts[i2], lnormals[i2]
+            local st = t.st
+
+            local centroid = (v0 + v1 + v2) / 3
+
+            render.DrawLine( v0, v1, line_color, true )
+            render.DrawLine( v1, v2, line_color, true )
+            render.DrawLine( v2, v0, line_color, true )
+
+            local scr = centroid:ToScreen()
+            cam.Start2D()
+
+            draw.SimpleText("t:" .. k, "DermaDefault", scr.x, scr.y, text_color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+            cam.End2D()
+
+        end
+
+
+    end
+
     function meta:Draw( pos, angles, skin_num, old_frame, frame, frac, color, shell )
 
         skin_num = skin_num or 0
@@ -160,8 +228,9 @@ if CLIENT then
         
         local b,e = pcall(function()
 
-            for _,t in ipairs(tris) do
+            for k,t in ipairs(tris) do
 
+                if t.skip then continue end
                 local i0, i1, i2 = t.v[1], t.v[2], t.v[3]
                 local v0, n0 = lverts[i0], lnormals[i0]
                 local v1, n1 = lverts[i1], lnormals[i1]
@@ -199,7 +268,7 @@ if CLIENT then
 
 end
 
-function MD2_Load( path )
+function MD2_Load( path, model_scale, skip_tris )
 
     if model_cache[path] then return model_cache[path] end
 
@@ -226,6 +295,7 @@ function MD2_Load( path )
     if head.num_frames <= 0 then
         error(path .. ": MD2 has no frames.") end
 
+    model.skip_faces = {}
     model.st = {}
     model.tris = {}
     model.frames = {}
@@ -252,6 +322,15 @@ function MD2_Load( path )
 
     stream:Seek( base + head.ofs_tris )
     for i=1, head.num_tris do
+        local should_skip = false
+        if skip_tris then
+            for _,v in ipairs(skip_tris) do
+                if i >= v.first and i <= v.last then
+                    should_skip = true
+                end
+            end
+        end
+
         local v = {stream:ReadShort(), stream:ReadShort(), stream:ReadShort()}
         local st = {stream:ReadShort(), stream:ReadShort(), stream:ReadShort()}
         model.tris[i] = { 
@@ -267,7 +346,8 @@ function MD2_Load( path )
                 texcoords[ st[2]+1 ][2],
                 texcoords[ st[3]+1 ][1],
                 texcoords[ st[3]+1 ][2],
-            } 
+            },
+            skip = should_skip,
         }
     end
 
@@ -291,9 +371,9 @@ function MD2_Load( path )
                 tobyte(data[j+1]) * frame.scale[2] + frame.translate[2], 
                 tobyte(data[j+2]) * frame.scale[3] + frame.translate[3]
 
-            x = x * QUAKE2_SCALE
-            y = y * QUAKE2_SCALE
-            z = z * QUAKE2_SCALE
+            x = x * (model_scale or QUAKE2_SCALE)
+            y = y * (model_scale or QUAKE2_SCALE)
+            z = z * (model_scale or QUAKE2_SCALE)
 
             fminx, fminy, fminz = min(x, fminx), min(y, fminy), min(z, fminz)
             fmaxx, fmaxy, fmaxz = max(x, fmaxx), max(y, fmaxy), max(z, fmaxz)
