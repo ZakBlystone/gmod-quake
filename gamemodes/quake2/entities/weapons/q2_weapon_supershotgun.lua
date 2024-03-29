@@ -17,6 +17,7 @@ SWEP.DeactivateLast = 61
 SWEP.PrintName = "Super Shotgun"
 SWEP.ItemIndex = item_find("Super Shotgun").index
 SWEP.AmmoIndex = item_find("Shells").index
+SWEP.ViewOffset = Vector(6,0,1)
 
 -- activate, fire, idle, deactivate
 SWEP.HideVMTris = {

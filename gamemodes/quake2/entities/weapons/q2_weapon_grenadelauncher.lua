@@ -17,6 +17,7 @@ SWEP.DeactivateLast = 64
 SWEP.PrintName = "Grenade Launcher"
 SWEP.ItemIndex = item_find("Grenade Launcher").index
 SWEP.AmmoIndex = item_find("Grenades").index
+SWEP.ViewOffset = Vector(8,1,1)
 
 -- activate, fire, idle, deactivate
 SWEP.HideVMTris = {

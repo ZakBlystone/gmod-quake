@@ -18,6 +18,7 @@ SWEP.PrintName = "Railgun"
 SWEP.ItemIndex = item_find("Railgun").index
 SWEP.AmmoIndex = item_find("Slugs").index
 
+SWEP.ViewOffset = Vector(0,1,1)
 -- activate, fire, idle, deactivate
 
 function SWEP:FireWeapon()

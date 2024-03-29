@@ -17,7 +17,7 @@ SWEP.Slot = 0
 --"models/weapons/mmod/c_pistol.mdl"
 SWEP.ViewModel = "models/weapons/c_quake2.mdl" --"models/quake2/hitbox_monster.mdl"
 SWEP.WorldModel	= "models/weapons/w_pistol.mdl"
-SWEP.ViewModelFOV = 54
+SWEP.ViewModelFOV = 70 --54
 
 SWEP.UseHands = true
 SWEP.HoldType = "pistol"
@@ -53,6 +53,7 @@ SWEP.IdleLast = 0
 SWEP.DeactivateLast = 0
 SWEP.AmmoIndex = 0
 
+SWEP.ViewOffset = Vector(4,1,1)
 SWEP.SequenceInfo = {
     sequence = "idle",
 }
@@ -532,7 +533,11 @@ function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
 		--print("CYCLE: " .. tostring(cycle))
 	end
 	
-	pos = pos + ang:Forward() * 14 + ang:Right() * 2 + ang:Up() * -1.5
+	local offset = self.ViewOffset
+
+	pos = pos + ang:Forward() * offset.x + ang:Right() * offset.y + ang:Up() * offset.z
+	--pos = pos + ang:Forward() * 4 + ang:Right() * 1 + ang:Up() * 1
+	--pos = pos + ang:Forward() * 14 + ang:Right() * 2 + ang:Up() * -1.5
 
 	--pos = pos + ang:Forward() * 50
 	--ang:RotateAroundAxis(ang:Up(), 110)

@@ -17,6 +17,7 @@ SWEP.DeactivateLast = 53
 SWEP.PrintName = "HyperBlaster"
 SWEP.ItemIndex = item_find("HyperBlaster").index
 SWEP.AmmoIndex = item_find("Cells").index
+SWEP.ViewOffset = Vector(8,3,1)
 
 -- activate, fire, idle, deactivate
 SWEP.HideVMTris = {
