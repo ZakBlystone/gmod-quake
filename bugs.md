@@ -47,7 +47,7 @@
 ##### mine1.bsp
 - whatever texture the ground is, it's translucent
 ##### mine2.bsp
-- able to use elevator when machinery is off
+- able to use elevator when machinery is off (func_wall 'k9' is not solid)
 ##### train.bsp
 - water rendering issues
 ##### city1.bsp

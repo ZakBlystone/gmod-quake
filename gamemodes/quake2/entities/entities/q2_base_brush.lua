@@ -129,8 +129,12 @@ end
 if CLIENT then
 
     cvar_brush_dbg_color = CreateConVar("q2_cl_show_brushents", "0", FCVAR_NONE, "Show debug coloring on brush entities")
+    cvar_brush_dbg_unlit = CreateConVar("q2_cl_unlit_brushents", "0", FCVAR_NONE, "Color brush entities as unlit")
+    cvar_brush_dbg_filter = CreateConVar("q2_cl_filter_brushents", "", FCVAR_NONE, "Only draw specific brush entities of this class or targetname")
+    cvar_brush_dbg_showbounds = CreateConVar("q2_cl_show_brushbounds", "0", FCVAR_NONE, "Show bounding boxes on brush entities")
 
     local matcolor = CreateMaterial("brushdbg_mat", "LightmappedGeneric", {})
+    local matcolorunlit = CreateMaterial("brushdbg_matunlit", "UnlitGeneric", {})
 
     local matcolor_trans = CreateMaterial("brushdbg_mat2", "LightmappedGeneric", {
         ["$translucent"] = "1",
@@ -141,14 +145,26 @@ if CLIENT then
     
         local colorize = cvar_brush_dbg_color:GetInt() ~= 0
         local names = cvar_ent_show_names:GetInt() ~= 0
+        local unlit = cvar_brush_dbg_unlit:GetInt() ~= 0
+        local filter = cvar_brush_dbg_filter:GetString()
+        local showbounds = cvar_brush_dbg_showbounds:GetInt() ~= 0
         for _,v in ipairs(ents.GetAll()) do
             if v.IsBrush and v.transmit_state and not v.UseSourceAnalog then
                 
+                if filter ~= "" then
+                    if v:GetClass() ~= filter then continue end
+                end
                 if colorize then
                     local c = v.DebugColor
                     local m = v.DebugAsTranslucent and matcolor_trans or matcolor
+                    if unlit then m = matcolorunlit end
                     m:SetVector("$color", Vector(c.r/255,c.g/255,c.b/255))
                     render.BrushMaterialOverride(m) 
+                end
+                if showbounds then
+                    local mins, maxs = v:GetCollisionBounds()
+                    render.SetMaterial(matcolorunlit)
+                    render.DrawBox(Vector(0,0,0), Angle(0,0,0), mins, maxs, v.DebugColor)
                 end
                 v:Draw()
                 if colorize then render.BrushMaterialOverride(nil) end
