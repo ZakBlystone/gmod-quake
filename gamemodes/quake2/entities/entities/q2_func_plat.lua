@@ -11,6 +11,7 @@ ENT.AutomaticFrameAdvance = true
 ENT.Interpolated = false
 ENT.ShouldNormalize = false
 ENT.PhysVirtual = true
+ENT.ShouldCreateClientPhysics = true
 
 ENT.Sound_Start = Sound("quake2/plats/pt1_strt.wav")
 ENT.Sound_End = Sound("quake2/plats/pt1_end.wav")

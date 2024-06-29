@@ -10,6 +10,7 @@ ENT.Author = "Zak"
 ENT.AutomaticFrameAdvance = true
 ENT.Interpolated = false
 ENT.PhysVirtual = true
+ENT.ShouldCreateClientPhysics = true
 
 ENT.DebugColor = Color(255,100,0)
 

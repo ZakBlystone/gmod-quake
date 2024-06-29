@@ -12,6 +12,7 @@ ENT.DebugColor = Color(255,0,0)
 ENT.DebugAsTranslucent = false
 ENT.UseSourceAnalog = false
 ENT.SourceAnalogClass = "func_door"
+ENT.ShouldCreateClientPhysics = false
 
 function ENT:UpdateTransmitState()
     if cvar_ent_show_names and cvar_ent_show_names:GetInt() ~= 0 and not self.NeverTransmitEventInDebug then
@@ -53,6 +54,8 @@ function ENT:Initialize()
             self:PreInitAnalog(self.analog)
             self.analog:SetPos( self.origin )
             self.analog:Spawn()
+
+            self:SetAnalogEntity(self.analog)
             
             self.mins, self.maxs = self.analog:GetCollisionBounds()
             self.size = self.maxs - self.mins
@@ -64,9 +67,44 @@ function ENT:Initialize()
     end
 
     if CLIENT then
-        local mins, maxs = self:GetCollisionBounds()
-        self.size = (maxs - mins)
+
+        if not self.UseSourceAnalog then
+            self:InitClientPhysics(self)
+        end
+
     end
+
+end
+
+function ENT:InitClientPhysics(target)
+
+    local mins, maxs = target:GetCollisionBounds()
+    self.size = (maxs - mins)
+
+    if not self.ShouldCreateClientPhysics then return end
+
+    local contents = target:GetModelContents()
+    if bit.band(contents, CONTENTS_SOLID) ~= 0 then
+
+        target:PhysicsInitShadow(true, true)
+        local phys = target:GetPhysicsObject()
+        if IsValid(phys) then
+            self.has_client_physics = true
+            self.client_physics_target = target
+            phys:EnableMotion(false)
+            print("INITIALIZED CL_PHYSICS ON: " .. tostring(self))
+        else
+            print("FAILED CL_PHYSICS ON: " .. tostring(self))
+        end
+
+    end
+
+end
+
+function ENT:SetupDataTables()
+
+    BaseClass.SetupDataTables(self)
+    self:NetworkVar( "Entity", 0, "AnalogEntity" )
 
 end
 
@@ -127,6 +165,32 @@ function ENT:DoSound( snd, chan, atten )
 end
 
 if CLIENT then
+
+    function ENT:Think()
+
+        BaseClass.Think(self)
+
+        local analog = self:GetAnalogEntity()
+        if IsValid(analog) and not IsValid(self.client_physics_target) then
+            if not self.tried_init_client_physics then
+                self:InitClientPhysics(analog)
+                self.tried_init_client_physics = true
+            end
+        end
+
+        if self.has_client_physics then
+
+            local phys = self.client_physics_target:GetPhysicsObject()
+            if IsValid(phys) then
+
+                phys:UpdateShadow(self.client_physics_target:GetPos(), self.client_physics_target:GetAngles(), FrameTime())
+                --phys:SetPos(self.client_physics_target:GetPos())
+                --phys:SetAngles(self.client_physics_target:GetAngles())
+
+            end
+        end
+
+    end
 
     cvar_brush_dbg_color = CreateConVar("q2_cl_show_brushents", "0", FCVAR_NONE, "Show debug coloring on brush entities")
     cvar_brush_dbg_unlit = CreateConVar("q2_cl_unlit_brushents", "0", FCVAR_NONE, "Color brush entities as unlit")
