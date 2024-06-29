@@ -158,7 +158,7 @@ if CLIENT then
 
         sprite = setmetatable(sprite, meta)
 
-        PrintTable(sprite)
+        --PrintTable(sprite)
 
         stream:Close()
         sp2_cache[path] = sprite
