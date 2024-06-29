@@ -161,7 +161,7 @@ end
 function ENT:DrainAttackOk( start, endpos )
 
     local dir = endpos - start
-    if dir:Length() > 256 then return false end
+    if dir:Length() > 256 * QUAKE2_SCALE then return false end
 
     local angles = dir:Angle()
     if angles.p < -180 then angles.p = angles.p + 360 end
@@ -184,11 +184,19 @@ function ENT:DrainAttack()
 
     local endpos = Vector(self.enemy:GetPos())
     local mins, maxs = self.enemy:GetCollisionBounds()
-    local enemy_z = endpos.z + (mins.z + maxs.z) / 2
+    local enemy_z = endpos.z
 
-    endpos.z = enemy_z
+    -- Try: center, top, bottom
+    endpos.z = enemy_z + (maxs.z - mins.z) / 2
     if not self:DrainAttackOk(start, endpos) then
-        return
+        endpos.z = enemy_z + (maxs.z - 8 * QUAKE2_SCALE)
+        debugoverlay.Line(start, endpos, 0.1, Color(255,0,0))
+        if not self:DrainAttackOk(start, endpos) then
+            endpos.z = enemy_z + (mins.z + 8 * QUAKE2_SCALE)
+            if not self:DrainAttackOk(start, endpos) then
+                return
+            end
+        end
     end
 
     local tr = gi.trace(start, nil, nil, endpos, self, MASK_SHOT)

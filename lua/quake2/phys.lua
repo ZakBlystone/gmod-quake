@@ -1,6 +1,11 @@
 module("quake2", package.seeall)
 
 MAX_VELOCITY = 2000
+PHYS_FRICTION = 6
+PHYS_STOPSPEED = 100
+PHYS_WATERFRICTION = 1
+
+MAX_CLIP_PLANES = 5
 
 local function q_gravity()
     return 800
@@ -227,6 +232,218 @@ function phys_pusher( ent )
     -- TODO: team chain
     phys_push(ent, ent.velocity * level.frametime, ent.avelocity * level.frametime )
 
+
+end
+
+local flymove_planes = {Vector(),Vector(),Vector(),Vector(),Vector(),}
+function phys_flymove( ent, time, mask )
+
+    local numbumps = 4
+    local blocked = 0
+    local new_velocity = Vector()
+    local original_velocity = Vector(ent.velocity)
+    local primal_velocity = Vector(ent.velocity) -- TODO cache these
+    local numplanes = 0
+    local time_left = time
+    local planes = flymove_planes
+    
+    ent.groundentity = nil
+
+    for bumpcount = 1, numbumps do
+
+        local endpos = ent.origin + ent.velocity * time_left
+        local trace = gi.trace(ent.origin, ent.mins, ent.maxs, endpos, ent, mask)
+        if trace.allsolid then
+            print("ENT STUCKSOLID 1 : " .. tostring(ent))
+            ent.velocity:SetUnpacked(0,0,0)
+            return 3
+        end
+
+        if trace.fraction > 0 then
+            ent.origin:Set(trace.endpos)
+            ent.velocity:Set(original_velocity)
+            numplanes = 0
+        end
+
+        if trace.fraction == 1 then
+            break
+        end
+
+        local hit = trace.ent
+
+        if trace.plane.normal.z > 0.7 then
+            blocked = bit.bor(blocked, 1)
+            if IsValid(hit) and hit:GetSolid() == SOLID_BSP then -- TODO: Worldspawn?
+                ent.groundentity = hit
+            end
+        end
+
+        if trace.plane.normal.z == 0 then
+            blocked = bit.bor(blocked, 2)
+        end
+
+        phys_impact(ent, trace)
+
+        if not IsValid(ent) then break end
+
+        time_left = time_left - time_left * trace.fraction
+
+        if numplanes >= MAX_CLIP_PLANES then
+            print("ENT STUCKSOLID 2 : " .. tostring(ent))
+            ent.velocity:SetUnpacked(0,0,0)
+            return 3
+        end
+
+        numplanes = numplanes + 1
+        planes[numplanes]:Set(trace.plane.normal)
+
+        local k = nil
+        for i=1, numplanes do
+            clip_velocity(original_velocity, planes[i], new_velocity, 1)
+            local bad = false
+            for j=1, numplanes do
+                if j ~= i and planes[i] ~= planes[j] then
+                    if new_velocity:Dot(planes[j]) < 0 then
+                        bad = true
+                        break
+                    end
+                end
+            end
+            if not bad then break end
+            k = i
+        end
+
+        if k ~= numplanes then
+            ent.velocity:Set(new_velocity)
+        else
+            if numplanes ~= 2 then
+                --print("ENT STUCKSOLID 3 : " .. tostring(ent) .. " : " .. numplanes)
+                ent.velocity:SetUnpacked(0,0,0)
+                return 7
+            end
+
+            local dir = planes[1]:Cross(planes[2])
+            local d = dir:Dot(ent.velocity)
+            ent.velocity:Set(dir * d)
+        end
+
+        if ent.velocity:Dot(primal_velocity) <= 0 then
+            ent.velocity:SetUnpacked(0,0,0)
+            return blocked
+        end
+
+    end
+
+    return blocked
+
+end
+
+function phys_step( ent )
+
+    local water_level = ent:WaterLevel()
+    if not ent.groundentity then
+        move_check_ground(ent)
+    end
+
+    local groundentity = ent.groundentity
+
+    -- TODO: maybe check max velocity here?
+
+    local was_on_ground = false
+    if util.IsValidOrWorld(groundentity) then
+        was_on_ground = true
+    else
+        was_on_ground = false
+    end
+
+    if ent.avelocity.x ~= 0 or ent.avelocity.y ~= 0 or ent.avelocity.z ~= 0 then
+        -- TODO: Add rotational friction
+    end
+
+    local hitsound = false
+    if not was_on_ground then
+        if not ent.CanFly then
+            if not (ent.CanSwim and water_level > 2) then
+                if ent.velocity.z < -(800 * 0.1) then -- TODO: Actual sv_gravity value here
+                    hitsound = true
+                end
+
+                if water_level == 0 then
+                    phys_add_gravity(ent)
+                end
+            end
+        end
+    end
+
+    if ent.CanFly and ent.velocity.z ~= 0 then
+        local speed = math.abs(ent.velocity.z)
+        local control = math.min(speed, PHYS_STOPSPEED)
+        local friction = PHYS_FRICTION / 3
+        local newspeed = speed - level.frametime * control * friction
+        newspeed = math.max(newspeed, 0)
+
+        newspeed = newspeed / speed
+        ent.velocity.z = ent.velocity.z * newspeed
+    end
+
+    if ent.CanSwim and ent.velocity.z ~= 0 then
+        local speed = math.abs(ent.velocity.z)
+        local control = math.min(speed, PHYS_STOPSPEED)
+        local newspeed = speed - level.frametime * control * PHYS_WATERFRICTION * water_level
+        newspeed = math.max(newspeed, 0)
+
+        newspeed = newspeed / speed
+        ent.velocity.z = ent.velocity.z * newspeed
+    end
+
+    if ent.velocity:Length() ~= 0 then
+        if was_on_ground or (ent.CanSwim or ent.CanFly) then
+            if not (ent:Health() <= 0 and not move_check_bottom(ent)) then
+                print("Apply friction to : " .. tostring(ent))
+                local vel = ent.velocity
+                local speed = math.sqrt(vel.x * vel.x + vel.y * vel.y)
+                if speed ~= 0 then
+                    local friction = PHYS_FRICTION
+                    local control = math.min(speed, PHYS_STOPSPEED)
+                    local newspeed = speed - level.frametime * control * friction
+                    newspeed = math.max(newspeed, 0)
+
+                    newspeed = newspeed / speed
+                    ent.velocity.x = ent.velocity.x * newspeed
+                    ent.velocity.y = ent.velocity.y * newspeed
+                end
+            end
+        end
+
+        local mask = MASK_NPCSOLID
+        if not ent:HasFlagSV(SVF_MONSTER) then
+            mask = MASK_SOLID
+        end
+
+        local oldorg = Vector(ent.origin)
+        phys_flymove(ent, level.frametime, mask)
+
+        if ent.origin ~= oldorg then
+            local tr = gi.trace(ent.origin, ent.mins, ent.maxs, ent.origin, ent, mask)
+            if tr.startsolid then
+                print("STUCK SOLID: " .. tostring(ent))
+                ent.origin:Set(oldorg)
+            end
+        end
+
+        G_TouchTriggers(ent)
+
+        if not IsValid(ent) then return end
+
+        if util.IsValidOrWorld(ent.groundentity) then
+            if not was_on_ground then
+                if hitsound then
+                    -- TODO: Play landing sound
+                end
+            end
+        end
+
+    end
 
 end
 

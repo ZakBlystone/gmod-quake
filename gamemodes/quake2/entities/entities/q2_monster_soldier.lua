@@ -53,6 +53,7 @@ function ENT:Initialize()
 
 		self.pain = self.SoldierPain
 		self.die = self.SoldierDie
+		self.mass = 100
 	end
 
 end

@@ -45,6 +45,7 @@ function ENT:Initialize()
 
         self.pain = self.InfantryPain
         self.die = self.InfantryDie
+        self.mass = 200
 	end
 
 end

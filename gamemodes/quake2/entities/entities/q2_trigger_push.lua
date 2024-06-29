@@ -28,17 +28,15 @@ end
 function ENT:PushTouch(other)
 
     if not IsValid(other) then return end
-    
-    if other.health > 0 then
+    if other:Health() > 0 then
+
+        local vel = self.movedir * self.speed * 10
+        other.velocity = vel
+
         if other.client then
-
-            local vel = self.movedir * self.speed * 10
-            other.velocity = vel
-
             print(other.fly_sound_debounce_time)
             if (other.fly_sound_debounce_time or 0) < level.time then
                 other.fly_sound_debounce_time = level.time + 1.5
-                print("WOOSH SOUND")
                 other:EmitSound(self.WooshSound, 75, 100, 1, CHAN_AUTO)
             end
         end

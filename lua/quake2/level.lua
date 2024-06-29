@@ -363,6 +363,9 @@ if SERVER then
         if ent.movetype == MOVETYPE_BOUNCE or ent.movetype == MOVETYPE_FLYMISSILE or ent.movetype == MOVETYPE_TOSS then
             phys_toss(ent)
         end
+        if ent.movetype == MOVETYPE_STEP then
+            phys_step(ent)
+        end
 
         ent:QPostFrame()
         if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then

@@ -11,6 +11,32 @@ function point_contents(origin)
 
 end
 
+function move_check_ground(ent)
+
+    if ent.CanFly or ent.CanSwim then
+        return
+    end
+
+    if ent.velocity.z > 100 then
+        ent.groundentity = nil
+        return
+    end
+
+    local point = ent.origin + Vector(0,0,-0.25)
+    local trace = gi.trace(ent.origin, ent.mins, ent.maxs, point, ent, MASK_NPCSOLID)
+
+    if trace.plane.normal.z < 0.7 and not trace.startsolid then
+        ent.groundentity = nil
+        return
+    end
+
+    if not trace.startsolid and not trace.allsolid then
+        ent.groundentity = trace.ent
+        ent.velocity.z = 0
+    end
+
+end
+
 local move_trace = gi.trace
 local v_move_check_bottom_stop = Vector()
 local v_move_check_bottom_start = Vector()

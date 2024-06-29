@@ -51,6 +51,7 @@ function ENT:Initialize()
 
 		self.pain = self.FlyerPain
 		self.die = self.FlyerDie
+		self.mass = 50
 	end
 
 end
