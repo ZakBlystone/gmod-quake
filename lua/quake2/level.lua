@@ -814,7 +814,11 @@ if SERVER then
                 net.WriteUInt(tr.Contents, 32)
 
                 if IsValid(tr.Entity) or tr.Entity == Entity(0) then
-                    net.WriteString(tr.Entity:GetModel())
+                    if IsValid(tr.Entity:GetPhysicsObject()) then
+                        net.WriteString("PHYS: " .. tr.Entity:GetModel() .. " : " .. util.ContentsToString(tr.Entity:GetPhysicsObject():GetContents()) .. " : " .. tr.Entity:GetClass())
+                    else
+                        net.WriteString(tr.Entity:GetModel() .. " : " .. tr.Entity:GetClass())
+                    end
                 else
                     net.WriteString("")
                 end
