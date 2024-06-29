@@ -105,6 +105,14 @@ function meta:Init()
     return self
 end
 
+function meta:IsTerminal()
+    return bit.band(self.data, 0x3) == 0
+end
+
+function meta:SetClientData(data)
+    self.client_data = data
+end
+
 function meta:SetMaterialIndex( idx )
     for _, tri in ipairs(self.tmp_triangles) do
         tri:SetMaterialIndex( idx )
@@ -143,6 +151,12 @@ end
 function meta:Write(stream)
 
     assert(bit.band(self.data, 0x0000000F) == 0x04)
+
+    if self.client_data then
+        assert(self:IsTerminal(), 
+        "Tried to apply client data on non-terminal ledge")
+        self.ledgetree_node_offset = self.client_data
+    end
 
     stream:WriteLong(self.c_point_offset)
     stream:WriteLong(self.ledgetree_node_offset)

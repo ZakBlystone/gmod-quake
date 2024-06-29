@@ -376,7 +376,7 @@ function Transcode_Quake2( src_map, out_file )
         PathLeafs(src_map.models[i], i)
     end
 
-    local function GrabBrushes(model)
+    local function GrabLeafs(model)
 
         local leafs = {}
         local function visit_node(id)
@@ -392,6 +392,13 @@ function Transcode_Quake2( src_map, out_file )
 
         visit_node(model.head)
 
+        return leafs
+
+    end
+
+    local function GrabBrushes(model)
+
+        local leafs = GrabLeafs(model)
         local brushes = {}
         for _, leaf in ipairs(leafs) do
             for i=leaf.first_leaf_brush, leaf.first_leaf_brush + leaf.num_leaf_brushes-1 do
@@ -1327,6 +1334,11 @@ end
 
     -- PHYSICS
 
+    local brush_idx_lookup = {}
+	for k, v in ipairs( src_map.brushes ) do
+        brush_idx_lookup[v] = k
+	end
+
     local function BrushesToLedges(brushes, contents_mask, calc_surface_plane)
 
         contents_mask = contents_mask or 1
@@ -1334,6 +1346,8 @@ end
         local num_pass_brushes = 0
         for k, b in ipairs(brushes) do
             
+            local idx = brush_idx_lookup[b]
+            assert(idx ~= nil)
             if bit.band(b.contents, contents_mask) == 0 then continue end
 
             if k % 50 == 0 then
@@ -1360,6 +1374,7 @@ end
             if ledge == nil then continue end
 
             ledge:SetMaterialIndex(1)
+            ledge:SetClientData(idx-1)
             ledge.surface_plane = surface_plane
             ledge.contents = b.contents
             ledges[#ledges+1] = ledge

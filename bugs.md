@@ -56,41 +56,6 @@
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
 
-## Door Collision Bug Roundup
-- base2.bsp (x4): all doors work (doors are playerclip / monsterclip / detail)
-- base3.bsp (x1): all doors work
-- train.bsp (x3): all doors are BROKEN [NO COLLISION WITH PLAYER] (probe fails because monsterclip / detail)
-- bunk1.bsp (x2): all doors work
-- ware1.bsp (x4): all doors work
-- ware2.bsp (x1): all doors work
-- jail3.bsp (x1): all doors are BROKEN [NO COLLISION WITH PLAYER] (probe fails all mask)
-- jail4.bsp (x13): all doors work
-- jail5.bsp (x3): all doors work (doors are playerclip / detail)
-- mine3.bsp (x9): all doors work
-- mine4.bsp (x6): all doors work
-- fact1.bsp (x9): all doors work
-- power2.bsp (x1): all doors work (doors are playerclip / monsterclip / detail)
-- cool1.bsp (x1): all doors work (doors are playerclip / monsterclip / detail)
-- waste1.bsp (x2): all doors work (doors are playerclip / monsterclip / detail)
-- waste2.bsp (x1): all doors are BROKEN [NO COLLISION WITH PLAYER] (probe fails all mask)
-- space.bsp (x4): all doors work
-- lab.bsp (x4): all doors work
-- hangar2.bsp (x4): all doors are BROKEN [NO COLLISION WITH PLAYER] (probe fails because monsterclip / detail)
-- command.bsp (x4): all doors work (doors are playerclip / monsterclip / detail)
-- city1.bsp (x3): all doors work
-- city3.bsp (x1): all doors work
-- boss1.bsp (x12): all doors work
-- boss2.bsp (x2): all doors work (doors are playerclip / monsterclip / detail)
-
-```
-for some reason, remapping contents of some brushes in the 
-root model affects door collision contents???
-
-could this be some runtime ivp thing?
-maybe brushes aren't indexed properly from leafs?
-perhaps something wrong with the leafbrushes array?
-this bug seems to affect the entire map, not just particular doors
-```
 
 ## Not Implemented Yet
 ### Powerups:
@@ -150,3 +115,26 @@ this bug seems to affect the entire map, not just particular doors
  - bolts not interpolated correctly [FIXED]
  - func_walls make player stutter when walked on [FIXED]
  - Machinegun when held down will not stop if ammo runs out [FIXED]
+ - All the broken doors have been fixed, notes below [FIXED]
+```
+for some reason, remapping contents of some brushes in the 
+root model affects door collision contents???
+
+could this be some runtime ivp thing?
+maybe brushes aren't indexed properly from leafs?
+perhaps something wrong with the leafbrushes array?
+this bug seems to affect the entire map, not just particular doors
+```
+
+```
+Dear Zak from 11 months ago, you were so close!!!
+It was because compact ledges have a 'client-data' instead of ledge offset
+when emitted as a leaf.
+this client-data maps to the brush index in LUMP_BRUSHES for contents info.
+
+Fondest regards,
+-Future Zak
+
+P.S. You're gonna have a seizure in the Wendy's parking-lot in March, 
+just a heads up.
+```
