@@ -535,15 +535,21 @@ local contents_list =  {
 	{CONTENTS_TRANSLUCENT, "CONTENTS_TRANSLUCENT"},
 }
 
-function GetContentsList(contents)
+function GetContentsList(contents, strings)
 
     local out = {}
     for _,v in ipairs(contents_list) do
 		if bit.band(contents, v[1]) ~= 0 then
-			out[#out+1] = v
+			out[#out+1] = strings and v[2] or v
 		end
 	end
     return out
+
+end
+
+function ContentsToString(contents)
+
+    return table.concat(GetContentsList(contents, true), " | ")
 
 end
 
