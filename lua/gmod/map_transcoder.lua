@@ -1094,20 +1094,36 @@ function Transcode_Quake2( src_map, out_file )
 
         local masked = bit.band(t.flags, flagmask)
 
-        if not __texdata_idx[t.name] then
-            __texdata_idx[t.name] = __texdata_num
+        local is_water = __texinfo_waterlist[k]
+        local is_lava = __texinfo_lavalist[k]
+        local is_translucent33 = bit.band(t.flags, quake2.SURF_TRANS33) ~= 0
+        local is_translucent66 = bit.band(t.flags, quake2.SURF_TRANS66) ~= 0
+
+        local mat_name = t.name
+        local mat_flags = 0
+        if is_water then mat_flags = bit.bor(mat_flags, 1) end
+        if is_lava then mat_flags = bit.bor(mat_flags, 2) end
+        if is_translucent33 then mat_flags = bit.bor(mat_flags, 4) end
+        if is_translucent66 then mat_flags = bit.bor(mat_flags, 8) end
+
+        mat_name = mat_name .. mat_flags
+
+        if not __texdata_idx[mat_name] then
+            __texdata_idx[mat_name] = __texdata_num
             __texdata_table[#__texdata_table+1] = { 
-                name = string.lower(t.name), 
+                name = string.lower(t.name),
+                mat_name = string.lower(mat_name),
+                mat_flags = mat_flags,
                 idx = __texdata_num,
-                is_water = __texinfo_waterlist[k],
-                is_lava = __texinfo_lavalist[k],
-                is_translucent33 = bit.band(t.flags, quake2.SURF_TRANS33) ~= 0,
-                is_translucent66 = bit.band(t.flags, quake2.SURF_TRANS66) ~= 0,
+                is_water = is_water,
+                is_lava = is_lava,
+                is_translucent33 = is_translucent33,
+                is_translucent66 = is_translucent66,
             }
             __texdata_num = __texdata_num + 1
         end
 
-        local index = __texdata_idx[t.name]
+        local index = __texdata_idx[mat_name]
 
         _texinfo:WriteULong( masked )
         _texinfo:WriteULong( index ) --texdata to 0
@@ -1145,7 +1161,7 @@ function Transcode_Quake2( src_map, out_file )
         --if dev_textures then
             --_texdatastring:Write( "DEV/DEV_MEASUREGENERIC01B" )
         --else
-            _texdatastring:Write( "QUAKE2/" .. string.upper( v.name ) )
+            _texdatastring:Write( "QUAKE2/" .. string.upper( v.mat_name ) )
         --end
         _texdatastring:WriteByte( 0 )
     end
@@ -1231,6 +1247,7 @@ function Transcode_Quake2( src_map, out_file )
 
     --if true then error("EARLY OUT") end
 
+    local emitted_vtf = {}
     for _,v in ipairs(__texdata_table) do
         local vtf = nil
         if dev_textures then
@@ -1238,15 +1255,20 @@ function Transcode_Quake2( src_map, out_file )
             vtf = fh:Read()
             fh:Close()
         else
-            vtf = ConvertWAL("textures/" .. v.name .. ".wal")
+            if not emitted_vtf[v.name] then
+                vtf = ConvertWAL("textures/" .. v.name .. ".wal")
+                if vtf then 
+                    pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf") 
+                    emitted_vtf[v.name] = true
+                end
+            end
         end
-        if vtf then
-            pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf")
+        if emitted_vtf[v.name] then
 
             -- TODO: Material builder
             if v.is_water then
 
-                print("WRITE WATER FOR: " .. v.name)
+                print("WRITE WATER FOR: " .. v.mat_name)
 
                 pak:AddData([[
 "UnLitGeneric"
@@ -1255,7 +1277,7 @@ function Transcode_Quake2( src_map, out_file )
     "$translucent" 1
     "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
 	"$surfaceprop" "water"
-}]], "materials/quake2/" .. v.name .. ".vmt")
+}]], "materials/quake2/" .. v.mat_name .. ".vmt")
 
             elseif v.is_lava then
 
@@ -1264,18 +1286,18 @@ function Transcode_Quake2( src_map, out_file )
 {
 	"$basetexture" "quake2/]] .. v.name .. [["
 	"$surfaceprop" "water"
-}]], "materials/quake2/" .. v.name .. ".vmt")
+}]], "materials/quake2/" .. v.mat_name .. ".vmt")
 
             elseif v.is_translucent33 or v.is_translucent66 then
 
                 pak:AddData([[
-LightmappedGeneric
+UnLitGeneric
 {
     "$basetexture" "quake2/]] .. v.name .. [["
     "$translucent" 1
     "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
 }
-]], "materials/quake2/" .. v.name .. ".vmt")
+]], "materials/quake2/" .. v.mat_name .. ".vmt")
 
             else
 
@@ -1285,7 +1307,7 @@ LightmappedGeneric
     "$basetexture" "quake2/]] .. v.name .. [["
     "$surfaceprop" "concrete"
 }
-]], "materials/quake2/" .. v.name .. ".vmt")
+]], "materials/quake2/" .. v.mat_name .. ".vmt")
 
             end
         end

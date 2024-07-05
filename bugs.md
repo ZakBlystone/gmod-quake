@@ -23,6 +23,7 @@
 
 ### Multiplayer
 - entities do not interpolate angles correctly
+- enemies only target first player
 
 
 ## Rendering Bugs
@@ -42,10 +43,6 @@
 - spiral-stair does not do step interpolation when player walks on it
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
-##### lab.bsp
-- first forcefield is not translucent and seems to not be UV'd properly
-##### mine1.bsp
-- whatever texture the ground is, it's translucent
 ##### mine2.bsp
 - able to use elevator when machinery is off (func_wall 'k9' is not solid)
 ##### train.bsp
@@ -73,6 +70,7 @@
 - earthquake
 
 ## Fixed Stuff
+- incorrect translucency on certain surfaces [FIXED]
 - "door opened elsewhere" messages showing up when pressing buttons [FIXED]
 - bandolier cannot be picked up [FIXED]
 - medic gets way too close to heal targets (stands on top) [FIXED]
