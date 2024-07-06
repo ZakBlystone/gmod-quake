@@ -318,15 +318,7 @@ local function ConvertPCX( filename, params )
     local pcx = quake2.PCX_Load( filename )
     local pix = {}
     for _, p in ipairs(pcx.data) do pix[#pix+1] = pal[p+1] end
-    local tmp = file.Open("__tempdata.dat", "wb", "DATA")
-    VTF_Write(tmp, pix, pcx.width, pcx.height, params or {resample = true, mips = true})
-    tmp:Flush()
-    tmp:Close()
-
-    tmp = file.Open("__tempdata.dat", "rb", "DATA")
-    local read = tmp:Read(tmp:Size())
-    tmp:Close()
-    return read
+    return VTF_Write(pix, pcx.width, pcx.height, params or {resample = true, mips = true})
 
 end
 
@@ -336,15 +328,11 @@ local function ConvertWAL( filename )
     local wal = quake2.WAL_Load( filename )
     local pix = {}
     for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
-    local tmp = file.Open("__tempdata.dat", "wb", "DATA")
-    VTF_Write(tmp, pix, wal.width, wal.height, {resample = true, mips = true})
-    tmp:Flush()
-    tmp:Close()
-
-    tmp = file.Open("__tempdata.dat", "rb", "DATA")
-    local read = tmp:Read(tmp:Size())
-    tmp:Close()
-    return read
+    return VTF_Write(pix, wal.width, wal.height, {
+        resample = true, 
+        mips = true, 
+        format = IMAGE_FORMAT_BGR888
+    })
     
 end
 
@@ -1183,7 +1171,7 @@ function Transcode_Quake2( src_map, out_file )
     t:Close()]]
 
     -- write pakfile
-    coroutine.yield("Writing Materials")
+    coroutine.yield("Writing Skybox")
     local pak = PakFile()
 
     if skyname ~= nil then
@@ -1217,24 +1205,28 @@ function Transcode_Quake2( src_map, out_file )
     end
     end
 
+    coroutine.yield("Writing Textures")
     --if true then error("EARLY OUT") end
 
+    local fh = file.Open("materials/dev/dev_measuregeneric01b.vtf", "rb", "GAME")
+    local dev_texture_vtf = fh:Read()
+    fh:Close()
     local emitted_vtf = {}
     for _,v in ipairs(__texdata_table) do
-        local vtf = nil
-        if dev_textures then
-            local fh = file.Open("materials/dev/dev_measuregeneric01b.vtf", "rb", "GAME")
-            vtf = fh:Read()
-            fh:Close()
-        else
-            if not emitted_vtf[v.name] then
+        if not emitted_vtf[v.name] then
+            local vtf = dev_texture_vtf
+            if not dev_textures then
                 vtf = ConvertWAL("textures/" .. v.name .. ".wal")
-                if vtf then 
-                    pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf") 
-                    emitted_vtf[v.name] = true
-                end
+            end
+            if vtf then 
+                pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf") 
+                emitted_vtf[v.name] = true
             end
         end
+    end
+
+    coroutine.yield("Writing Materials")
+    for _,v in ipairs(__texdata_table) do
         if emitted_vtf[v.name] then
 
             -- TODO: Material builder

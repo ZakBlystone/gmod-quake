@@ -80,6 +80,7 @@ Load("quake2/weapon.lua")
 Load("quake2/tempentities.lua")
 Load("quake2/cin.lua")
 
+Load("gmod/commands.lua")
 Load("gmod/test.lua")
 
 Load("player_class/player_quake2.lua")

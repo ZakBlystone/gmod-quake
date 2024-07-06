@@ -1,5 +1,10 @@
 module("gmod", package.seeall)
 
+local rshift = bit.rshift
+local band = bit.band
+local frexp, ldexp, floor, abs = math.frexp, math.ldexp, math.floor, math.abs
+local strchar = string.char
+
 IMAGE_FORMAT_NONE = -1
 IMAGE_FORMAT_RGBA8888 = 0
 IMAGE_FORMAT_ABGR8888 = 1
@@ -72,15 +77,48 @@ local default_params = {
 
 local function MipDimensions( level, width, height )
 
-    width = bit.rshift(width, level)
-    height = bit.rshift(height, level)
+    width = rshift(width, level)
+    height = rshift(height, level)
     if width < 0 then width = 1 end
     if height < 0 then height = 1 end
     return width, height
 
 end
 
-function VTF_Write( fdata, pixels, width, height, params )
+local function StrUShort(k)
+
+    return strchar(
+        band(k, 0xFF), 
+        band(rshift(k, 8), 0xFF)
+    )
+
+end
+
+local function StrULong(k)
+
+    return strchar(
+        band(k, 0xFF), 
+        band(rshift(k, 8), 0xFF),
+        band(rshift(k, 16), 0xFF),
+        band(rshift(k, 24), 0xFF)
+    )
+
+end
+
+
+local function StrFloat(k)
+
+    local fr,exp = frexp(abs(k)) exp,fr = exp + 126, floor(ldexp(fr, 24))
+    if x == 0.0 then fr,exp = 0,0 end
+    return strchar(
+        fr%256, 
+        rshift(fr,8)%256, 
+        (exp%2)*128+rshift(fr,16)%128, 
+        (x<0 and 128 or 0)+rshift(exp,1))
+
+end
+
+function VTF_Write( pixels, width, height, params )
 
     if params == nil then 
         params = default_params
@@ -179,46 +217,42 @@ function VTF_Write( fdata, pixels, width, height, params )
 
     end
 
-    local f = nil
-    local opened = false
-    if type(fdata) == "string" then 
-        f = file.Open(fdata, "wb", "DATA")
-        opened = true
-    else
-        f = fdata
-    end
-    f:Write("VTF") f:WriteByte(0)
-    f:WriteULong(7) f:WriteULong(2)
-    f:WriteULong(80)
-    f:WriteUShort(width) f:WriteUShort(height)
-    f:WriteULong(flags)
-    f:WriteUShort(frames)
-    f:WriteUShort(first_frame)
-    f:WriteULong(0) --padding
-    for i=1, 3 do f:WriteFloat(1) end --reflectivity vector
-    f:WriteULong(0) --padding
-    f:WriteFloat(1) --bumpmap scale
-    f:WriteULong(image_format)
-    f:WriteByte(#mips)
-    f:WriteULong(lores_image_format)
-    f:WriteByte(lores_width)
-    f:WriteByte(lores_height)
-    f:WriteUShort(depth)
-
-    local x = f:Tell()
-    --print(x)
-    for i=1, 80-x do
-        f:WriteByte(0)
-    end
+    local fl_one = StrFloat(1)
+    local output = {
+        "VTF\x00\x07\x00\x00\x00\x02\x00\x00\x00",
+        "\x50\x00\x00\x00",
+        StrUShort(width),
+        StrUShort(height),
+        StrULong(flags),
+        StrUShort(frames),
+        StrUShort(first_frame),
+        "\x00\x00\x00\x00", --padding
+        fl_one,
+        fl_one,
+        fl_one,
+        "\x00\x00\x00\x00", --padding
+        fl_one,
+        StrULong(image_format),
+        strchar(#mips),
+        StrULong(lores_image_format),
+        strchar(lores_width),
+        strchar(lores_height),
+        StrUShort(depth),
+        string.rep("\x00", 15), -- padding (remainder)
+    }
 
     if low_res_mip then
 
-        for i=1, #low_res_mip.mip do f:WriteULong( low_res_mip.mip[i] ) end
+        for i=1, #low_res_mip.mip do 
+            output[#output+1] = StrULong( low_res_mip.mip[i] )
+        end
 
     else
 
         -- hard-coded DXT1 for now as default
-        for i=1, 16 do f:Write("\x00\xC8\x00\xC0\xAA\xAA\xAA\xAA") end
+        for i=1, 16 do 
+            output[#output+1] = "\x00\xC8\x00\xC0\xAA\xAA\xAA\xAA"
+        end
 
     end
 
@@ -226,7 +260,9 @@ function VTF_Write( fdata, pixels, width, height, params )
 
         for i=#mips, 1, -1 do
             local mip = mips[i]
-            for i=1, #mip do f:WriteULong( mip[i] ) end
+            for i=1, #mip do 
+                output[#output+1] = StrULong( mip[i] )
+            end
         end
 
     elseif image_format == IMAGE_FORMAT_BGR888 then
@@ -235,9 +271,7 @@ function VTF_Write( fdata, pixels, width, height, params )
             local mip = mips[i]
             for i=1, #mip do 
                 local r,g,b,a = util.UnpackPix(mip[i])
-                f:WriteByte(b)
-                f:WriteByte(g)
-                f:WriteByte(r)
+                output[#output+1] = strchar(b,g,r)
             end
         end
 
@@ -247,10 +281,7 @@ function VTF_Write( fdata, pixels, width, height, params )
 
     end
 
-    if opened then f:Close() end
-    --print("Wrote VTF")
-
-    return did_resample
+    return table.concat(output)
 
 end
 

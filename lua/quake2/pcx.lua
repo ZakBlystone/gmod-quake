@@ -63,6 +63,8 @@ if CLIENT then
 		end
 
 		local atlas = image_atlas[key]
+		if not atlas then return end
+
 		local entry = atlas.tiles[name]
 		if entry == nil then return end
 
