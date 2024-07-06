@@ -456,35 +456,7 @@ function Transcode_Quake2( src_map, out_file )
 
     -- conversion steps
 
-    local worldspawn_entity = nil
-    local current = nil
-    local lines = string.Explode("\n", src_map.entities)
-    local entities = {}
-    for _,v in ipairs(lines) do
-        if v[1] == "{" then current = {}
-        elseif v[1] == "}" then 
-            entities[#entities+1] = current 
-            if current.classname == "worldspawn" then
-                worldspawn_entity = current
-            end
-            current = nil
-        else
-            local k,v = v:match([[%"([^%"]+)%"%s+%"([^%"]+)%"]])
-            if k and v then
-                if k == "angles" then
-                    current["angles"] = Angle(v)
-                elseif k == "angle" then
-                    current["angle"] = Angle(0, tonumber(v), 0)
-                elseif k == "origin" then
-                    current[k] = Vector(v)
-                    current[k]:Mul(QUAKE2_SCALE)
-                else
-                    current[k] = v
-                end
-            end
-        end
-    end
-
+    local entities, worldspawn_entity = quake2.BSP_ParseEntities(src_map, QUAKE2_SCALE)
     local skyname = nil
     local map_skyname = "sky_day01_01"
 
