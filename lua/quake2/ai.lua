@@ -7,6 +7,7 @@ local enemy_yaw = 0
 
 cvar_ai_notarget = CreateConVar("q2_ai_notarget", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_ai_onlytarget = CreateConVar("q2_ai_onlytarget", "", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_ai_noattack = CreateConVar("q2_ai_noattack", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 G_LOOP_SAFE = 0
 
@@ -556,6 +557,7 @@ function ai_run_melee(self)
 
     if ai_facing_ideal(self) then
 
+        if cvar_ai_noattack:GetBool() then self.info.walk(self) return end
         if self.info.melee ~= nil then
             self.info.melee(self)
             self.info.attack_state = AS_STRAIGHT
@@ -576,6 +578,7 @@ function ai_run_missile(self)
 
     if ai_facing_ideal(self) then
 
+        if cvar_ai_noattack:GetBool() then self.info.walk(self) return end
         if self.info.attack ~= nil then
             self.info.attack(self)
             self.info.attack_state = AS_STRAIGHT
