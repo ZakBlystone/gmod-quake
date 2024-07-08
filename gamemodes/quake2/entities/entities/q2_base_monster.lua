@@ -9,11 +9,13 @@ ENT.Skin_Num = 0
 ENT.Animated = true
 ENT.ShouldGib = true
 ENT.IsMonster = true
+ENT.UseGeneratedHitboxModel = true
 
 -- FRAME_ regex: #define FRAME_(\w+) (\d+)
 -- mframe_t (\w+).*
 -- ENT.$1 = mframes{
 
+cvar_ai_noshoot = CreateConVar("q2_ai_noshoot", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 function ENT:Initialize()
 
@@ -126,6 +128,8 @@ function ENT:FireBullet( start, dir, damage, kick, hspread, vspread, flashtype )
 
     --debugoverlay.Line(start, start+dir*1000, 0.5, Color(50,120,255))
 
+    if cvar_ai_noshoot:GetBool() then return end
+
     weapon_fire_bullet(self, start, dir, damage, kick, hspread, vspread, MOD_MACHINEGUN)
 
     gi.WriteByte(svc_muzzleflash2)
@@ -137,7 +141,7 @@ end
 
 function ENT:FireShotgun( start, dir, damage, kick, hspread, vspread, count, flashtype )
 
-    --if true then return end
+    if cvar_ai_noshoot:GetBool() then return end
 
     weapon_fire_shotgun(self, start, dir, damage, kick, hspread, vspread, count, MOD_SHOTGUN)
 
@@ -150,9 +154,9 @@ end
 
 function ENT:FireBlaster( start, dir, damage, speed, flashtype, effect )
 
-    --if true then return end
-
     --self:SimpleFlash( flashtype )
+
+    if cvar_ai_noshoot:GetBool() then return end
 
     weapon_fire_blaster(self, start, dir, damage, speed, effect, false)
 
@@ -165,6 +169,8 @@ end
 
 function ENT:FireGrenade( start, dir, damage, speed, flashtype )
 
+    if cvar_ai_noshoot:GetBool() then return end
+
     weapon_fire_grenade(self, start, dir, damage, speed, 2.5, damage + 40)
 
     gi.WriteByte(svc_muzzleflash2)
@@ -175,6 +181,8 @@ function ENT:FireGrenade( start, dir, damage, speed, flashtype )
 end
 
 function ENT:FireRocket( start, dir, damage, speed, flashtype )
+
+    if cvar_ai_noshoot:GetBool() then return end
 
     weapon_fire_rocket(self, start, dir, damage, speed, damage + 20, damage)
 
@@ -187,6 +195,8 @@ end
 
 function ENT:FireRailgun( start, dir, damage, kick, flashtype )
 
+    if cvar_ai_noshoot:GetBool() then return end
+
     weapon_fire_rail(self, start, dir, damage, kick)
 
     gi.WriteByte(svc_muzzleflash2)
@@ -198,6 +208,8 @@ end
 
 function ENT:FireBFG( start, dir, damage, speed, kick, damage_radius, flashtype )
 
+    if cvar_ai_noshoot:GetBool() then return end
+
     weapon_fire_bfg(self, start, dir, damage, speed, damage_radius)
 
     gi.WriteByte(svc_muzzleflash2)
@@ -208,6 +220,8 @@ function ENT:FireBFG( start, dir, damage, speed, kick, damage_radius, flashtype 
 end
 
 function ENT:FireHit( aim, damage, kick )
+
+    if cvar_ai_noshoot:GetBool() then return end
 
     if not IsValid(self.enemy) then return end
     local dir = self.enemy:GetPos() - self:GetPos()

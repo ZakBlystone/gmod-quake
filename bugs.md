@@ -70,6 +70,7 @@
 - earthquake
 
 ## Fixed Stuff
+- monsters have proper hitboxes now [FIXED]
 - incorrect translucency on certain surfaces [FIXED]
 - "door opened elsewhere" messages showing up when pressing buttons [FIXED]
 - bandolier cannot be picked up [FIXED]

@@ -279,7 +279,7 @@ if not file.Exists("gamemodes/quake2/q2_mounted_models.txt", "GAME") then
         alpha = true,
     })
 
-    GMA_Write("quake2_models", {
+    local models = {
         ["gamemodes/quake2/q2_mounted_models.txt"] = GMA_StringFile("OK"),
         ["materials/quake2/q2_models.vtf"] = GMA_StringFile(vtf_data),
         ["materials/quake2/q2_models.vmt"] = GMA_StringFile([[
@@ -297,7 +297,15 @@ if not file.Exists("gamemodes/quake2/q2_mounted_models.txt", "GAME") then
     "$vertexalpha" 1
 }]]),
         ["gamemodes/quake2/q2_models.txt"] = GMA_StringFile(vtf_atlas),
-    })
+    }
+
+    for _,v in ipairs(quake2.G_AABBMODEL_TABLE) do
+        GenerateHitboxModel(v.id, v.min, v.max, models)
+    end
+
+    PrintTable(models)
+
+    GMA_Write("quake2_models", models)
     GMA_Mount("quake2_models")
 
 end

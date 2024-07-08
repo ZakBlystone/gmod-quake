@@ -85,39 +85,6 @@ local function MipDimensions( level, width, height )
 
 end
 
-local function StrUShort(k)
-
-    return strchar(
-        band(k, 0xFF), 
-        band(rshift(k, 8), 0xFF)
-    )
-
-end
-
-local function StrULong(k)
-
-    return strchar(
-        band(k, 0xFF), 
-        band(rshift(k, 8), 0xFF),
-        band(rshift(k, 16), 0xFF),
-        band(rshift(k, 24), 0xFF)
-    )
-
-end
-
-
-local function StrFloat(k)
-
-    local fr,exp = frexp(abs(k)) exp,fr = exp + 126, floor(ldexp(fr, 24))
-    if x == 0.0 then fr,exp = 0,0 end
-    return strchar(
-        fr%256, 
-        rshift(fr,8)%256, 
-        (exp%2)*128+rshift(fr,16)%128, 
-        (x<0 and 128 or 0)+rshift(exp,1))
-
-end
-
 function VTF_Write( pixels, width, height, params )
 
     if params == nil then 

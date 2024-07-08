@@ -450,3 +450,34 @@ svc_playerinfo = 17
 --svc_frame = 20
 
 vec3_origin = Vector(0,0,0)
+
+G_AABBMODEL_TABLE = {
+	{id="001", min=Vector(-16,-16,-16), max=Vector(16,16,16)},
+	{id="002", min=Vector(-1,-1,-1), max=Vector(1,1,1)},
+	{id="003", min=Vector(-16,-16,0), max=Vector(16,16,16)},
+	{id="004", min=Vector(-32,-32,0), max=Vector(32,32,32)},
+	{id="005", min=Vector(-32,-32,-16), max=Vector(32,32,32)},
+	{id="006", min=Vector(-16,-16,0), max=Vector(16,16,40)},
+	{id="007", min=Vector(-16,-16,-24), max=Vector(16,16,32)},
+	{id="008", min=Vector(-16,0,0), max=Vector(16,8,32)},
+	{id="009", min=Vector(-16,-16,-24), max=Vector(16,16,-8)},
+	{id="010", min=Vector(-64,-64,0), max=Vector(64,64,128)},
+	{id="011", min=Vector(-16,-16,0), max=Vector(16,16,32)},
+	{id="012", min=Vector(-8,-8,-8), max=Vector(8,8,8)},
+	{id="013", min=Vector(-56, -56, 0), max=Vector(56, 56, 80)},
+	{id="014", min=Vector(-32,-32,0), max=Vector(32,32,90)},
+	{id="015", min=Vector(-16,-16,0), max=Vector(16,16,56)},
+	{id="016", min=Vector(-32,-32,0), max=Vector(32,32,48)},
+	{id="017", min=Vector(-16,-16,0), max=Vector(16,16,8)},
+	{id="018", min=Vector(-24,-24,-24), max=Vector(24,24,32)},
+	{id="019", min=Vector(-32,-32,-24), max=Vector(32,32,64)},
+	{id="020", min=Vector(-80,-80,0), max=Vector(80,80,140)},
+	{id="021", min=Vector(-30,-30,0), max=Vector(30,30,90)},
+	{id="022", min=Vector(-60,-60,0), max=Vector(60,60,72)},
+	{id="023", min=Vector(-32,-32,-24), max=Vector(32,32,48)},
+	{id="024", min=Vector(-16,-16,-24), max=Vector(16,16,24)},
+	{id="025", min=Vector(-64,-64,0), max=Vector(64,64,112)},
+	{id="026", min=Vector(-32,-32,-16), max=Vector(32,32,72)},
+	{id="027", min=Vector(-16,-16,-16), max=Vector(16,16,0)},
+	{id="028", min=Vector(-8,-8,-16), max=Vector(8,8,16)},
+}

@@ -135,4 +135,63 @@ if CLIENT then
         GatherEntityFirsts(a[1] or "", true)
     end)
 
+    local function build_hitbox_table()
+        local path = "GAME"
+        local root = "gamemodes/quake2/entities/entities/"
+        local files = file.Find(root .. "*.lua", path)
+        local entries = {}
+        for _,v in ipairs(files) do
+            local f = file.Read(root .. v, path)
+            for s in string.gmatch(f, "InitBox%s-%(([^\n]*)") do
+                entries[#entries+1] = string.Trim(s)
+            end
+        end
+
+        local boxes = {}
+        for k,v in ipairs(entries) do
+            local vectors = {}
+            for s in string.gmatch(v, "Vector(%b())") do
+                s = string.Trim(s)
+                local san = string.gsub(s, "[%(%)]", "")
+                san = string.gsub(san, ",", " ")
+                vectors[#vectors+1] = {
+                    s = "Vector" .. s,
+                    v = Vector(san),
+                }
+            end
+            if #vectors == 2 then
+
+                local skip = false
+                for _,box in ipairs(boxes) do
+                    if box.min == vectors[1].v and
+                       box.max == vectors[2].v then
+                        skip = true
+                        break
+                    end
+                end
+
+                if not skip then
+                    boxes[#boxes+1] = {
+                        smin = vectors[1].s,
+                        smax = vectors[2].s,
+                        min = vectors[1].v,
+                        max = vectors[2].v,
+                    }
+                end
+            end
+        end
+
+        print("G_AABBMODEL_TABLE = {")
+        for k,v in ipairs(boxes) do
+            print(("\t{id=\"%0.3d\", min=%s, max=%s},"):format(k, v.smin, v.smax))
+        end
+        print("}")
+
+        --PrintTable(boxes)
+    end
+
+    concommand.Add("q2_build_hitbox_table", function(p,c,a)
+        build_hitbox_table()
+    end)
+
 end

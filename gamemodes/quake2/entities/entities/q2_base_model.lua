@@ -45,7 +45,9 @@ function ENT:Initialize()
         self.md2_powerscreen = quake2.MD2_Load(model_powerscreen)
         --self:SetModelScale(0.001)
     end
-	self:SetModel( "models/quake2/hitbox_monster.mdl" )
+	if not self.UseGeneratedHitboxModel then
+        self:SetModel( "models/quake2/q2_hitbox_000.mdl" )
+    end
 
 end
 

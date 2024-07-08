@@ -23,6 +23,7 @@ ENT.IsWeaponEntity = false
 ENT.PhysVirtual = false
 ENT.PhysVirtualSync = true
 ENT.SpawnHeightOffset = 0
+ENT.UseGeneratedHitboxModel = false
 
 local _bor = bit.bor
 local _band = bit.band
@@ -124,8 +125,24 @@ function ENT:InitBox(mins, maxs, movetype)
         self.maxs = maxs * QUAKE2_SCALE
         self.size = self.maxs - self.mins
         self:SetCollisionBounds(self.mins, self.maxs)
-        self:SetSurroundingBoundsType(BOUNDS_COLLISION)
-        self:SetSurroundingBounds(self.mins, self.maxs)
+        --self:SetSurroundingBoundsType(BOUNDS_COLLISION)
+        --self:SetSurroundingBounds(self.mins, self.maxs)
+
+        if self.UseGeneratedHitboxModel then
+            -- TODO: may be expensive... lookup table?
+            local found = false
+            for _,v in ipairs(G_AABBMODEL_TABLE) do
+                if v.min == mins and v.max == maxs then
+                    self:SetModel("models/quake2/q2_hitbox_" .. v.id .. ".mdl")
+                    found = true
+                    break
+                end
+            end
+
+            if not found then
+                ErrorNoHalt("Failed to find hitbox for entity: " .. tostring(self))
+            end
+        end
 
     end
 
