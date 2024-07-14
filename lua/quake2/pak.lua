@@ -37,10 +37,6 @@ function PAK_Load( path )
 
 end
 
--- load pak0 immediately
-quake2.PAK_Load( "quake2/pak0.pak" )
-quake2.PAK_Load( "quake2/pak1.pak" )
-
 function PAK_Open( path )
 
 	local entry = library[string.lower(path)]

@@ -82,6 +82,8 @@ Load("quake2/cin.lua")
 
 Load("gmod/commands.lua")
 Load("gmod/utils.lua")
+Load("gmod/icon_capture.lua")
+Load("gmod/mount.lua")
 Load("gmod/test.lua")
 
 Load("player_class/player_quake2.lua")

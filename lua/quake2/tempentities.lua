@@ -30,12 +30,23 @@ local cl_sfx_railg = Sound("quake2/weapons/railgf1a.wav")
 
 local splash_color = {0x00, 0xe0, 0xb0, 0x50, 0xd0, 0xe0, 0xe8};
 
-local cl_mod_explode = MD2_Load("models/objects/explode/tris.md2")
-local cl_mod_explo4 = MD2_Load("models/objects/r_explode/tris.md2")
-local cl_mod_smoke = MD2_Load("models/objects/smoke/tris.md2")
-local cl_mod_flash = MD2_Load("models/objects/flash/tris.md2")
-local cl_mod_parasite_segment = MD2_Load("models/monsters/parasite/segment/tris.md2")
-local cl_mod_bfg_explo = SP2_Load("sprites/s_bfg2.sp2")
+local cl_mod_explode = nil
+local cl_mod_explo4 = nil
+local cl_mod_smoke = nil
+local cl_mod_flash = nil
+local cl_mod_parasite_segment = nil
+local cl_mod_bfg_explo = nil
+
+hook.Add("Quake2ContentMounted", "q2_tempentities", function()
+
+    cl_mod_explode = MD2_Load("models/objects/explode/tris.md2")
+    cl_mod_explo4 = MD2_Load("models/objects/r_explode/tris.md2")
+    cl_mod_smoke = MD2_Load("models/objects/smoke/tris.md2")
+    cl_mod_flash = MD2_Load("models/objects/flash/tris.md2")
+    cl_mod_parasite_segment = MD2_Load("models/monsters/parasite/segment/tris.md2")
+    cl_mod_bfg_explo = SP2_Load("sprites/s_bfg2.sp2")
+
+end)
 
 local function unboost(x)
     return math.pow(x/255, GAMMA_CORRECTION) * 255

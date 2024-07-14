@@ -2,17 +2,35 @@ module("quake2", package.seeall)
 
 image_cache = image_cache or {}
 image_atlas = image_atlas or {}
+atlas_draw_materials = atlas_draw_materials or {}
+atlas_unlit_materials = atlas_unlit_materials or {}
 
 local band = bit.band
 local bor = bit.bor
 local lshift = bit.lshift
 local rshift = bit.rshift
-local atlas_draw_material = {}
 
 function PCX_LoadAtlas( key, filename )
 
 	image_atlas[key] = util.JSONToTable( file.Read("gamemodes/quake2/" .. filename, "THIRDPARTY") )
 	print("Loaded atlas for : " .. key)
+
+	atlas_draw_materials[key] = CreateMaterial(
+		"atlas_color_alpha_" .. key,
+		"UnlitGeneric", {
+			["$basetexture"] = "quake2/" .. key,
+			["$vertexcolor"] = "1",
+			["$vertexalpha"] = "1",
+			["$alphatest"] = "1",
+			["$alphatestreference"] = "0.5",
+		})
+
+	atlas_unlit_materials[key] = CreateMaterial(
+		"atlas_unlit_" .. key, 
+		"UnlitGeneric", {
+			["$basetexture"] = "quake2/" .. key,
+			["$translucent"] = "1",
+		})
 
 	local atlas = image_atlas[key]
 	local w,h = atlas.width, atlas.height
@@ -39,17 +57,7 @@ end
 
 if CLIENT then
 
-	local atlas_unlit_materials = {}
-
 	function PCX_GetUnlitMaterial( key )
-
-		if atlas_unlit_materials[key] then return atlas_unlit_materials[key] end
-		atlas_unlit_materials[key] = CreateMaterial(
-			"atlas_unlit1_" .. key, 
-			"UnlitGeneric", {
-				["$basetexture"] = "quake2/" .. key,
-				["$translucent"] = "1",
-			})
 
 		return atlas_unlit_materials[key]
 
@@ -58,9 +66,6 @@ if CLIENT then
 	function PCX_AtlasDraw( x, y, key, name, scale, u0, v0, u1, v1 )
 
 		scale = scale or 1
-		if atlas_draw_material[key] == nil or atlas_draw_material[key]:IsError() then
-			atlas_draw_material[key] = Material("quake2/" .. key) 
-		end
 
 		local atlas = image_atlas[key]
 		if not atlas then return end
@@ -78,7 +83,7 @@ if CLIENT then
 		local lu1 = (entry.u1 * u1) + (entry.u0 * (1-u1))
 		local lv1 = (entry.v1 * v1) + (entry.v0 * (1-v1))
 
-		surface.SetMaterial( atlas_draw_material[key] )
+		surface.SetMaterial( atlas_draw_materials[key] )
 		surface.DrawTexturedRectUV(
 			x, 
 			y, 

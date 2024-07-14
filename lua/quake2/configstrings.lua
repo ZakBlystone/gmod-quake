@@ -60,28 +60,32 @@ end
 
 function SV_ImageIndex(str)
 
-    return SV_FindIndex(str, CS_IMAGES, MAX_IMAGES, true)
+    return SV_FindIndex(str, CS_IMAGES, MAX_IMAGES)
 
 end
 
 function SV_SoundIndex(str)
 
-    return SV_FindIndex(str, CS_SOUNDS, MAX_SOUNDS, true)
+    return SV_FindIndex(str, CS_SOUNDS, MAX_SOUNDS)
 
 end
 
--- TODO: This assumes everyone has the exact same list of images
--- This should be networked eventually
-local files = PAK_List("pics/*.pcx")
-for _, f in ipairs(files) do
-    local fmt = f:gsub("pics/([%w_%d]+).pcx","%1")
-    --print( SV_ImageIndex(fmt) )
-    SV_ImageIndex(fmt)
-end
+hook.Add("Quake2ContentMounted", "q2_configstrings", function()
 
-local files = PAK_List("sound/world/*.wav")
-for _, f in ipairs(files) do
-    local fmt = f:gsub("sound/(.*)","%1")
-    --print( fmt, SV_SoundIndex(fmt) )
-    SV_SoundIndex(fmt)
-end
+    -- TODO: This assumes everyone has the exact same list of images
+    -- This should be networked eventually
+    local files = PAK_List("pics/*.pcx")
+    for _, f in ipairs(files) do
+        local fmt = f:gsub("pics/([%w_%d]+).pcx","%1")
+        --print( SV_ImageIndex(fmt) )
+        SV_FindIndex(fmt, CS_IMAGES, MAX_IMAGES, true)
+    end
+
+    local files = PAK_List("sound/world/*.wav")
+    for _, f in ipairs(files) do
+        local fmt = f:gsub("sound/(.*)","%1")
+        --print( fmt, SV_SoundIndex(fmt) )
+        SV_FindIndex(fmt, CS_SOUNDS, MAX_SOUNDS, true)
+    end
+
+end)
