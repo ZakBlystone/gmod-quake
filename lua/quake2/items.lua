@@ -1585,3 +1585,39 @@ if SERVER then
 	end)
 
 end
+
+for _, item in ipairs(item_table) do
+
+	if item.classname == "weapon_blaster" then continue end
+	scripted_ents.Register({
+		Type = "point",
+		Category = "Quake 2 Items",
+		PrintName = item.pickup_name or item.classname,
+		Spawnable = true,
+		Initialize = function(self) self:Remove() end,
+		SpawnFunction = function(self, ply, tr, ClassName)
+
+			if not tr.Hit then return end
+
+			local pos = tr.HitPos
+			local ang = ply:EyeAngles()
+			ang.p = 0
+			ang.y = ang.y + 180
+
+			local md2 = MD2_Load(item.world_model)
+			if md2 then pos:Sub(Vector(0,0,md2.mins.z)) end
+			local ent = ents.Create( "q2_base_item" )
+			ent:SetKeyValue("q2_item", item.classname)
+			ent:SetKeyValue("origin", tostring(pos))
+			ent:SetCreator(ply)
+			ent:SetAngles(ang)
+			ent:Spawn()
+			ent:Activate()
+			ent:DropItemToFloor()
+			ent.SpawnedByPlayer = true
+			return ent
+
+		end
+	}, "q2_" .. item.classname)
+
+end

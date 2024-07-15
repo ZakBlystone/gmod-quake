@@ -152,6 +152,10 @@ function ENT:TouchItem(other, tr)
 
     end
 
+    if self.SpawnedByPlayer then
+        self:Remove()
+    end
+
 end
 
 function ENT:UseItem(other, activator)
