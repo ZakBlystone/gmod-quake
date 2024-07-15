@@ -523,6 +523,9 @@ if SERVER then
             level_init_player(ply, transition)
         end
 
+        ply.velocity:Mul(0)
+        ply.client.oldvelocity:Mul(0)
+
         if session_get().deathmatch == 1 then
             ply.client.pers = level_make_persist(ply)
         elseif session_get().coop == 1 then
@@ -580,30 +583,6 @@ if SERVER then
         if not IsValid(ply) then return end
         
         ply.ping = ply:Ping()
-
-        if ply:Alive() and ply:Health() > 0 then
-            if ply.next_burn == nil or ply.next_burn < level.time then
-                ply.next_burn = level.time + 0.1
-                local pc = util.PointContents(ply.origin)
-                if bit.band(pc, CONTENTS_SLIME) ~= 0 then
-                    local wl = ply:WaterLevel()
-
-                    if bit.band(pc, CONTENTS_TRANSLUCENT) ~= 0 then
-                        T_Damage(ply, Entity(0), Entity(0), vec3_origin, ply.origin, vec3_origin, 1 * wl, 0, 0, MOD_SLIME)
-                    else
-                        T_Damage(ply, Entity(0), Entity(0), vec3_origin, ply.origin, vec3_origin, 3 * wl, 0, 0, MOD_LAVA)
-                    end
-                    --[[local d = DamageInfo()
-                    d:SetAttacker(ply)
-                    d:SetInflictor(ply)
-                    d:SetDamageType(DMG_BURN)
-                    d:SetDamageForce( Vector(0,0,0) )
-                    d:SetDamage(10)
-                    ply:TakeDamageInfo(d)]]
-                    --ply:Ignite(1, 0.1)
-                end
-            end
-        end
 
         G_TouchTriggers( ply )
 
@@ -686,6 +665,12 @@ if SERVER then
         for _,v in ipairs(level.players) do
             local off = v:GetViewOffset()
             if v:Crouching() then off = v:GetViewOffsetDucked() end
+
+            if v.client then
+                v.client.oldvelocity:Set( v.velocity or Vector() )
+                v.client.oldgroundentity = v.groundentity
+                v.client.old_waterlevel = v.waterlevel or 0
+            end
             v.__old_velocity = v:GetVelocity()
             v.origin = v:GetPos()
             v.absmin, v.absmax = v:WorldSpaceAABB()
@@ -700,6 +685,11 @@ if SERVER then
             v.movetype = MOVETYPE_WALK
             v.deadflag = DEAD_NO
             v.mass = 200
+            v.flags = 0
+            v.air_finished = v.air_finished or 0
+            v.waterlevel = v:WaterLevel()
+            v.pain_debounce_time = v.pain_debounce_time or 0
+            v.dmg = v.dmg or 0
             if not IsValid(v.mynoise) then 
                 v.mynoise = level_alloc_noise(v, PLAYER_NOISE_SELF) 
             end

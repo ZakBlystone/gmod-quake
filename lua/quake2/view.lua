@@ -1,5 +1,7 @@
 module("quake2", package.seeall)
 
+cvar_player_sounds = CreateConVar("q2_player_sounds", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 local hitsounds = {
     "physics/flesh/flesh_impact_bullet1.wav",
     "physics/flesh/flesh_impact_bullet2.wav",
@@ -38,6 +40,27 @@ function P_DamageFeedback(ply)
 
     -- pain sounds here
     -- view.c : 159
+    if level.time > ply.pain_debounce_time and 
+    client.invincible_framenum <= level.framenum and
+    ply.health > 0 then
+
+        ply.pain_debounce_time = level.time + 0.7
+        local r = math.random(1,2)
+        local l = 100
+        if ply.health < 25 then
+            l = 25
+        elseif ply.health < 50 then
+            l = 50
+        elseif ply.health < 75 then
+            l = 75
+        end
+
+        if cvar_player_sounds:GetBool() then
+            local snd = ("quake2/player/male/pain%i_%i.wav"):format(l, r)
+            ply:EmitSound(snd, 75, 100, 1, CHAN_AUTO)
+        end
+
+    end
 
     if client.damage_alpha < 0 then client.damage_alpha = 0 end
 
@@ -121,7 +144,6 @@ function P_CalcBlend(ply)
     client.ps.blend[4] = 0
 
 
-    --TODO: handle lava
     if bit.band(contents, CONTENTS_SLIME) ~= 0 and bit.band(contents, CONTENTS_TRANSLUCENT) ~= 0 then
         AddBlend(0.0, 0.1, 0.05, 0.6, client.ps.blend)
         --print("SLIME")
@@ -175,8 +197,195 @@ function G_SetClientSound( ent )
 
 end
 
+function P_FallingDamage( ent )
+
+    --print(ent.client.oldvelocity.z .. " -> " .. ent.velocity.z .. " " .. tostring(ent.groundentity))
+
+    local delta = 0
+
+    if ent:GetMoveType() == _G.MOVETYPE_NOCLIP then return end
+
+    if ent.client.oldvelocity.z < 0 and
+    ent.velocity.z > ent.client.oldvelocity.z and
+    ent.client.oldgroundentity == NULL then
+
+        delta = ent.client.oldvelocity.z
+
+    else
+
+        if ent.client.oldgroundentity == NULL then return end
+        delta = ent.velocity.z - ent.client.oldvelocity.z
+        if delta > 0 then return end
+
+    end
+
+    delta = delta * delta * 0.0001
+
+    if ent.waterlevel == 3 then return end
+    if ent.waterlevel == 2 then delta = delta * 0.25 end
+    if ent.waterlevel == 1 then delta = delta * 0.5 end
+    if delta < 1 then return end
+    if delta < 15 then
+        -- TODO: Footstep
+        return
+    end
+
+    if delta > 30 then
+        if ent.health > 0 then
+            if cvar_player_sounds:GetBool() then
+                if delta >= 55 then
+                    ent:EmitSound("quake2/player/male/fall1.wav", 75, 100, 1, CHAN_AUTO)
+                else
+                    ent:EmitSound("quake2/player/male/fall2.wav", 75, 100, 1, CHAN_AUTO)
+                end
+            end
+        end
+
+        ent.pain_debounce_time = level.time
+        local damage = math.max((delta - 30) / 2, 1)
+        local dir = Vector(0,0,1)
+        
+        if bit.band(session_get().dmflags, DF_NO_FALLING) == 0 then
+            local world = game.GetWorld()
+            T_Damage(ent, world, world, dir, ent.origin, vec3_origin, damage, 0, 0, MOD_FALLING)
+        end
+
+    else
+
+        if cvar_player_sounds:GetBool() then
+            ent:EmitSound("quake2/player/land1.wav", 75, 100, 1, CHAN_AUTO)
+        end
+
+    end
+
+end
+
+function P_WorldEffects( ent )
+
+    local waterlevel = ent.waterlevel
+    local old_waterlevel = ent.client.old_waterlevel
+
+    local breather = ent.client.breather_framenum > level.framenum
+    local envirosuit = ent.client.enviro_framenum > level.framenum
+
+    if ent:GetMoveType() == _G.MOVETYPE_NOCLIP then
+        ent.air_finished = level.time + 12
+        return
+    end
+
+    local watertype = util.PointContents(ent.origin)
+    if old_waterlevel == 0 and waterlevel ~= 0 then
+        PlayerNoise(ent, ent.origin, PNOISE_SELF)
+        if bit.band(watertype, CONTENTS_SLIME) ~= 0 and bit.band(watertype, CONTENTS_TRANSLUCENT) ~= 0 then
+            ent:EmitSound("quake2/player/watr_in.wav", 75, 100, 1, CHAN_AUTO)
+        elseif bit.band(watertype, CONTENTS_SLIME) ~= 0 then
+            ent:EmitSound("quake2/player/lava_in.wav", 75, 100, 1, CHAN_AUTO)
+        elseif bit.band(watertype, CONTENTS_WATER) ~= 0 then
+            ent:EmitSound("quake2/player/watr_in.wav", 75, 100, 1, CHAN_AUTO)
+        end
+    end
+
+    if old_waterlevel ~= 0 and waterlevel == 0 then
+        PlayerNoise(ent, ent.origin, PNOISE_SELF)
+        ent:EmitSound("quake2/player/watr_out.wav", 75, 100, 1, CHAN_AUTO)
+    end
+
+    if old_waterlevel ~= 3 and waterlevel == 3 then
+        ent:EmitSound("quake2/player/watr_un.wav", 75, 100, 1, CHAN_AUTO)
+    end
+
+    if old_waterlevel == 3 and waterlevel ~= 3 then
+        if ent.air_finished < level.time then
+            if cvar_player_sounds:GetBool() then
+                ent:EmitSound("quake2/player/gasp1.wav", 75, 100, 1, CHAN_AUTO)
+            end
+            PlayerNoise(ent, ent.origin, PNOISE_SELF)
+        else
+            if cvar_player_sounds:GetBool() then
+                ent:EmitSound("quake2/player/gasp2.wav", 75, 100, 1, CHAN_AUTO)
+            end
+        end
+    end
+
+    if waterlevel == 3 then
+        if breather or envirosuit then
+            ent.air_finished = level.time + 10
+
+            if (ent.client.breather_framenum - level.framenum) % 25 == 0 then
+                if ent.client.breather_sound == 0 then
+                    ent:EmitSound("quake2/player/u_breath1.wav", 75, 100, 1, CHAN_AUTO)
+                else
+                    ent:EmitSound("quake2/player/u_breath2.wav", 75, 100, 1, CHAN_AUTO)
+                end
+                ent.client.breather_sound = bit.bnot(ent.client.breather_sound)
+                PlayerNoise(ent, ent.origin, PNOISE_SELF)
+            end
+        end
+
+        if ent.air_finished < level.time then
+            if ent.client.next_drown_time < level.time and ent.health > 0 then
+                ent.client.next_drown_time = level.time + 1
+                ent.dmg = math.min(ent.dmg + 2, 15)
+                if cvar_player_sounds:GetBool() then
+                    if ent.health <= ent.dmg then
+                        ent:EmitSound("quake2/player/drown1.wav", 75, 100, 1, CHAN_AUTO)
+                    elseif math.random(1,2) == 1 then
+                        ent:EmitSound("quake2/player/male/gurp1.wav", 75, 100, 1, CHAN_AUTO)
+                    else
+                        ent:EmitSound("quake2/player/male/gurp2.wav", 75, 100, 1, CHAN_AUTO)
+                    end
+                end
+                ent.pain_debounce_time = level.time
+                local world = game.GetWorld()
+                T_Damage(ent, world, world, vec3_origin, 
+                ent.origin, vec3_origin, 
+                ent.dmg, 0, DAMAGE_NO_ARMOR, MOD_WATER)
+            end
+        end
+    else
+        ent.air_finished = level.time + 12
+        ent.dmg = 2
+    end
+
+    if waterlevel ~= 0 and bit.band(watertype, CONTENTS_SLIME) ~= 0 then
+        local world = game.GetWorld()
+        if bit.band(watertype, CONTENTS_SLIME) ~= 0 and bit.band(watertype, CONTENTS_TRANSLUCENT) ~= 0 then
+            -- Slime
+            if not envirosuit then
+                T_Damage(ent, world, world, vec3_origin, ent.origin, 
+                vec3_origin, waterlevel, 0, 0, MOD_SLIME)
+            end
+
+        elseif bit.band(watertype, CONTENTS_SLIME) ~= 0 then
+            -- Lava
+            if ent.health > 0 and 
+            ent.pain_debounce_time <= level.time and 
+            ent.client.invincible_framenum < level.framenum and
+            bit.band(ent.flags, FL_GODMODE) == 0 then
+
+                if cvar_player_sounds:GetBool() then
+                    if math.random(1,2) == 1 then
+                        ent:EmitSound("quake2/player/burn1.wav", 75, 100, 1, CHAN_AUTO)
+                    else
+                        ent:EmitSound("quake2/player/burn2.wav", 75, 100, 1, CHAN_AUTO)
+                    end
+                end
+                ent.pain_debounce_time = level.time + 1
+
+                local m = envirosuit and 1 or 3
+                T_Damage(ent, world, world, vec3_origin, ent.origin, 
+                vec3_origin, m * waterlevel, 0, 0, MOD_LAVA)
+
+            end
+        end
+    end
+
+end
+
 function ClientEndServerFrame( ent )
 
+    P_WorldEffects( ent )
+    P_FallingDamage( ent )
 	P_DamageFeedback( ent )
 	P_CalcBlend( ent )
 
@@ -212,6 +421,26 @@ function ClientEndServerFrame( ent )
 	end
 
 end
+
+hook.Add("OnPlayerJump", "q2_player_jump", function(ply, speed)
+
+    if cvar_player_sounds:GetBool() then
+        ply:EmitSound("quake2/player/male/jump1.wav", 75, 100, 1, CHAN_AUTO)
+    end
+
+    PlayerNoise(ply, ply.origin, PNOISE_SELF)
+
+end)
+
+hook.Add("PlayerDeathSound", "q2_player_death_sound", function(ply)
+
+    if cvar_player_sounds:GetBool() then
+        if ply.waterlevel == 3 and bit.band(util.PointContents(ply.origin), CONTENTS_SLIME) == 0 then return true end
+        ply:EmitSound("quake2/player/male/death" .. math.random(1,4) .. ".wav", 75, 100, 1, CHAN_AUTO)
+        return true
+    end
+
+end)
 
 local tab = {
 	[ "$pp_colour_addr" ] = 0,

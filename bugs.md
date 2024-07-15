@@ -1,5 +1,4 @@
 ## General Game Bugs
-- fall damage not routed through T_Damage
 - bullet traces can hit bolts
 - dead enemies will randomly impulse after animation plays impulse seems based on last velocity vector from T_Damage
 - dropping boxes on enemies doesn't kill them, no 'blocking' functionality
@@ -70,6 +69,7 @@
 - earthquake
 
 ## Fixed Stuff
+- fall damage not routed through T_Damage [FIXED]
 - monsters have proper hitboxes now [FIXED]
 - incorrect translucency on certain surfaces [FIXED]
 - "door opened elsewhere" messages showing up when pressing buttons [FIXED]

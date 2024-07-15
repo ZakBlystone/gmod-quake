@@ -400,3 +400,9 @@ hook.Add("ScalePlayerDamage", "q2_combat_scale_damage", function(ply, hitgroup, 
 
 	end
 end)
+
+hook.Add("GetFallDamage", "q2_combat_fall_damage", function(ply, speed)
+
+    return 0
+
+end)
