@@ -38,7 +38,7 @@ local function ReadFrame(cin)
 
     local f = cin.handle
     local command = f:ReadULong()
-    print("CMD: " .. command)
+    --print("CMD: " .. command)
 
     if command == 1 then 
         local pal = f:Read(768) 
@@ -52,7 +52,7 @@ local function ReadFrame(cin)
     if command == 2 then return false end
 
     local size = f:ReadULong()
-    print("SIZE: " .. size)
+    --print("SIZE: " .. size)
 
     if command > 2 then error("MALFORMED FRAME") return false end
 
@@ -147,7 +147,7 @@ local function LoadCinematic(filename)
     for i=1, 65536 * 2 do cin.nodes[i] = 0 end
     cin.pixels = util.AllocTex(cin.width, cin.height)
 
-    print("CIN: " .. cin.width .. "x" .. cin.height .. " @ " .. cin.samplerate .. " x " .. cin.samplewidth .. ":" .. cin.channels)
+    --print("CIN: " .. cin.width .. "x" .. cin.height .. " @ " .. cin.samplerate .. " x " .. cin.samplewidth .. ":" .. cin.channels)
 
     -- Init Huffman table
     for p = 0, 255 do
@@ -181,7 +181,7 @@ local function LoadCinematic(filename)
 
     cin.frame = 0
 
-    print("Loaded: " .. #s_sampledata .. " audio sample chunks")
+    --print("Loaded: " .. #s_sampledata .. " audio sample chunks")
 
     local wave_filename = filename:gsub(".cin",".wav")
     if true then
@@ -220,12 +220,24 @@ local function LoadCinematic(filename)
 end
 
 local cin = nil
+local cin_name = nil
 local cin_finished = false
 
 function SCR_PlayCinematic(name)
 
     cin = LoadCinematic("quake2/video/" .. name .. ".cin")
+    cin_name = name
     cin_finished = false
+
+    if not cin then
+        hook.Run("Quake2CinematicComplete", cin_name, false)
+    end
+
+end
+
+function SCR_IsPlayingCinematic()
+
+    return cin ~= nil and not cin_finished
 
 end
 
@@ -275,7 +287,11 @@ end
 hook.Add("HUDPaint", "test_cin", function()
 
     if cin == nil or not IsValid(cin.channel) then return end
-    if cin_finished then cin = nil return end
+    if cin_finished then 
+        cin = nil
+        hook.Run("Quake2CinematicComplete", cin_name, true)
+        return 
+    end
 
     if cin.channel:GetState() == GMOD_CHANNEL_STOPPED and not cin.started then
         cin.channel:Play()
@@ -295,7 +311,7 @@ hook.Add("HUDPaint", "test_cin", function()
 
     DrawFrame()
     while frame_queued and fields_drawn < num_fields do
-        print("draw dropped fields: " .. (num_fields - fields_drawn))
+        --print("draw dropped fields: " .. (num_fields - fields_drawn))
         DrawFrame()
     end
 

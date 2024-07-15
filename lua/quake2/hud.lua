@@ -710,6 +710,8 @@ end)
 
 hook.Add("HUDPaint", "q2_draw_hud", function()
 
+    if SCR_IsPlayingCinematic() then return end
+
     surface.SetDrawColor(255,255,255,255)
     surface.SetMaterial( rt:GetUnlitMaterial() )
     surface.DrawTexturedRect(0,0,ScrW(),ScrH())

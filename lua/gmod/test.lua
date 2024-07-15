@@ -178,6 +178,11 @@ else
                 G_CONTENT_MSG_PNL:Remove()
             end
 
+            if game.GetMap() == "quake2_start" and not Q2_FIRST_MOUNTED then
+                Q2_FIRST_MOUNTED = true
+                quake2.SCR_PlayCinematic("idlog")
+            end
+
         end
 
     end
