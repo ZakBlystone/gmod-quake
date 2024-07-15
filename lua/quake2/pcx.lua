@@ -41,6 +41,24 @@ function PCX_LoadAtlas( key, filename )
 		v.v1 = (v.y + v.h) / h
 	end
 
+	-- remove folder prefix for easier access
+	for k,v in pairs(image_atlas[key].tiles) do
+		local s = string.gsub(k, "^pics/", "")
+		image_atlas[key].tiles[s] = v
+	end
+
+end
+
+function PCX_AtlasSize( key, name )
+
+	local atlas = image_atlas[key]
+	if not atlas then return 0,0 end
+	local entry = atlas.tiles[name]
+	if entry then
+		return entry.w, entry.h
+	end
+	return 0,0
+
 end
 
 function PCX_AtlasCoords( key, name )

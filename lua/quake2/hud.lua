@@ -640,6 +640,22 @@ hudmtx:SetScale( Vector( ScrW() / vwidth, ScrH() / vheight ) )
 local debug_fmt = "SVGCT: %ikb / %imb\nSVGC: %ikb\nSVGCF: %ikb\nCLGC: %ikb\nX: %0.2f\nY: %0.2f\nZ: %0.2f\nSVTime: %0.2f\nCLTime: %0.2f\nSpeed: %0.2f"
 local debug_gckb_p = 0
 
+local function DrawDebugStats(state)
+
+    local pos = LocalPlayer():GetPos()
+    local gc = collectgarbage("count")
+    local text = debug_fmt:format(
+        math.floor(level.gckb) / 1024, math.floor(level.gckb) / 1024 / 1024,
+        math.floor(level.gckb - level.gckb_p) / 1024, 
+        math.floor(level.gckbf or 0) / 1024,
+        math.floor((gc - debug_gckb_p) * 1024) / 1024, 
+        pos.x, pos.y, pos.z, level.servertime or 0, level.time or 0,
+        LocalPlayer():GetVelocity():Length())
+    state:draw_hud_string_scaled(text, 10, 10, 0, 0, 1)
+    debug_gckb_p = gc
+
+end
+
 hook.Add("PreRender", "q2_hud_render", function()
 
     state.x = 0
@@ -670,25 +686,18 @@ hook.Add("PreRender", "q2_hud_render", function()
 
         local b,e = pcall(function()
         
-            local pos = LocalPlayer():GetPos()
-            local gc = collectgarbage("count")
-            local text = debug_fmt:format(
-                math.floor(level.gckb) / 1024, math.floor(level.gckb) / 1024 / 1024,
-                math.floor(level.gckb - level.gckb_p) / 1024, 
-                math.floor(level.gckbf or 0) / 1024,
-                math.floor((gc - debug_gckb_p) * 1024) / 1024, 
-                pos.x, pos.y, pos.z, level.servertime or 0, level.time or 0,
-                LocalPlayer():GetVelocity():Length())
-            state:draw_hud_string_scaled(text, 10, 10, 0, 0, 1)
-            debug_gckb_p = gc
+            DrawDebugStats(state)
 
             if state.center_time > 0 then
                 state:draw_center_string()
                 state.center_time = state.center_time - FrameTime()
             end
 
+            --M_MenuSystem_Draw(state)
+
         end)
         if not b then print(e) end
+
 
         --[[local x = 100 * (math.fmod(level.servertime, 1000) / 1000)
         local y = 100 * (math.fmod(level.time, 1000) / 1000)
