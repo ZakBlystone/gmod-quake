@@ -523,6 +523,7 @@ if SERVER then
             level_init_player(ply, transition)
         end
 
+        ply.velocity = ply.velocity or Vector()
         ply.velocity:Mul(0)
         ply.client.oldvelocity:Mul(0)
 
