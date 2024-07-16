@@ -497,7 +497,7 @@ function monster_check_attack(self)
 
     --print("CHECKING RANGE")
     if enemy_range == RANGE_MELEE then
-        if self:Skill() == SKILL_EASY and math.random(3) ~= 0 then
+        if self:Skill() == SKILL_EASY and math.random(0,2) ~= 0 then
             return false
         end
 
