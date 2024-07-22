@@ -199,8 +199,8 @@ if SERVER then
 
     function level_precleanup()
 
-        level.time = 0
-        level.framenum = 0
+        --level.time = 0
+        --level.framenum = 0
         level.sight_entity_framenum = 0
         level.sound_entity_framenum = 0
         level.sound2_entity_framenum = 0
@@ -227,6 +227,12 @@ if SERVER then
             ply:SetViewOffsetDucked(Vector(0,0,28))
             ply.next_burn = 0
             ply.client.trail = {}
+            ply.client.quad_framenum = 0
+            ply.client.invincible_framenum = 0
+            ply.client.breather_framenum = 0
+            ply.client.enviro_framenum = 0
+            ply.client.silencer_shots = 0
+            ply.pain_debounce_time = 0
         end
 
     end
@@ -415,6 +421,17 @@ if SERVER then
 
     end
 
+    function level_init_player_session(ply)
+
+        local session = session_get()
+        if session.pers then
+            local steam = util.SteamIDFrom64( ply:SteamID64() )
+            ply.client.pers = session.pers[steam] or ply.client.pers
+            ply.client.resp.coop_respawn = table.Copy(ply.client.pers)
+        end
+
+    end
+
     function level_init_player(ply, transition)
 
         --ply:SetHull( Vector(-16,-16,0), Vector(16,16,32) )
@@ -508,12 +525,7 @@ if SERVER then
             level.players[#level.players+1] = ply
         end
 
-        local session = session_get()
-        if session.pers then
-            local steam = util.SteamIDFrom64( ply:SteamID64() )
-            ply.client.pers = session.pers[steam] or ply.client.pers
-            ply.client.resp.coop_respawn = table.Copy(ply.client.pers)
-        end
+        level_init_player_session(ply)
 
     end
 
