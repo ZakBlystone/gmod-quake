@@ -42,7 +42,7 @@ function SWEP:FireWeapon()
     local damage = 6
     local kick = 12
     
-    owner:EmitSound( "quake2/weapons/sshotf1b.wav" )
+    owner:EmitSound( "quake2/weapons/sshotf1b.wav", 75, 100, self:GetShootVolume() )
 
     local forward = ang:Forward()
     local right = ang:Right()
@@ -52,6 +52,10 @@ function SWEP:FireWeapon()
 
     self:SetFrame( self:GetFrame() + 1 )
 
+    if self:HasQuad() then 
+        damage = damage * 4
+        kick = kick * 4
+    end
 
     fwd:Rotate( Angle(0,-5,0) )
     self:FireShotgun( start, fwd, damage, kick, 500, 500, DEFAULT_SSHOTGUN_COUNT / 2, MOD_SSHOTGUN )

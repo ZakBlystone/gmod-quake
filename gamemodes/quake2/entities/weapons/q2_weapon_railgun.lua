@@ -35,13 +35,18 @@ function SWEP:FireWeapon()
     local offset = Vector(8, 8, self:GetViewHeight() - 8)
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
+    if self:HasQuad() then 
+        damage = damage * 4
+        kick = kick * 4
+    end
+
     PlayerNoise(owner, start, PNOISE_WEAPON)
 
     weapon_fire_rail(owner, start, fwd, damage, kick)
 
     gi.WriteByte(svc_muzzleflash)
     gi.WriteShort(self:EntIndex())
-    gi.WriteByte(MZ_RAILGUN) -- TODO: is_silenced
+    gi.WriteByte(MZ_RAILGUN + (self:IsSilenced() and MZ_SILENCED or 0)) -- TODO: is_silenced
     gi.multicast(self:GetPos(), MULTICAST_PVS)
 
     self:ConsumeAmmo(1)

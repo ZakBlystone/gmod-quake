@@ -19,6 +19,7 @@
 - enemies can sight player through walls
 - parasite not playing sight sound sometimes
 - crusher entities don't crush things
+- gibbing monster being heal target causes lua error
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -55,12 +56,7 @@
 
 ## Not Implemented Yet
 ### Powerups:
-- quad damage
-- silencer
-- enviro-suit
-- rebreather
 - power screen
-- invulnerability
 
 ### Weapons:
 - grenade

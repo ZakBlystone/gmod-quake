@@ -42,10 +42,10 @@ function SWEP:FireWeapon()
     local damage = 4
     local kick = 8
     
-    owner:EmitSound( "quake2/weapons/shotgf1b.wav" )
+    owner:EmitSound( "quake2/weapons/shotgf1b.wav", 75, 100, self:GetShootVolume() )
 
     timer.Simple(.1, function()
-        owner:EmitSound( "quake2/weapons/shotgr1b.wav" )
+        owner:EmitSound( "quake2/weapons/shotgr1b.wav", 75, 100, self:GetShootVolume() )
     end)
 
     local forward = ang:Forward()
@@ -54,6 +54,10 @@ function SWEP:FireWeapon()
     local offset = Vector(24, 8, self:GetViewHeight() - 4)
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
+    if self:HasQuad() then 
+        damage = damage * 4
+        kick = kick * 4
+    end
 
     self:SetFrame( self:GetFrame() + 1 )
 

@@ -185,6 +185,87 @@ local function Pickup_Pack( ent, other )
 
 end
 
+local quad_drop_timeout_hack = nil
+local function Use_Quad( ent, item )
+
+	local timeout = 0
+	if not IsValid(ent) or item == nil then return end
+
+	ent.client.pers.inventory[item.index] = ent.client.pers.inventory[item.index] - 1
+	ValidateSelectedItem(ent)
+
+	if quad_drop_timeout_hack then
+		timeout = quad_drop_timeout_hack
+		quad_drop_timeout_hack = 0
+	else
+		timeout = 300
+	end
+
+	if ent.client.quad_framenum > level.framenum then
+		ent.client.quad_framenum = ent.client.quad_framenum + timeout
+	else
+		ent.client.quad_framenum = level.framenum + timeout
+	end
+	ent:EmitSound("quake2/items/damage.wav", 75, 100, 1, CHAN_ITEM)
+
+end
+
+local function Use_Breather( ent, item )
+
+	if not IsValid(ent) or item == nil then return end
+
+	ent.client.pers.inventory[item.index] = ent.client.pers.inventory[item.index] - 1
+	ValidateSelectedItem(ent)
+
+	if ent.client.breather_framenum > level.framenum then
+		ent.client.breather_framenum = ent.client.breather_framenum + 300
+	else
+		ent.client.breather_framenum = level.framenum + 300
+	end
+
+end
+
+local function Use_Envirosuit( ent, item )
+
+	if not IsValid(ent) or item == nil then return end
+
+	ent.client.pers.inventory[item.index] = ent.client.pers.inventory[item.index] - 1
+	ValidateSelectedItem(ent)
+
+	if ent.client.enviro_framenum > level.framenum then
+		ent.client.enviro_framenum = ent.client.enviro_framenum + 300
+	else
+		ent.client.enviro_framenum = level.framenum + 300
+	end
+
+end
+
+local function Use_Invulnerability( ent, item )
+
+	if not IsValid(ent) or item == nil then return end
+
+	ent.client.pers.inventory[item.index] = ent.client.pers.inventory[item.index] - 1
+	ValidateSelectedItem(ent)
+
+	if ent.client.invincible_framenum > level.framenum then
+		ent.client.invincible_framenum = ent.client.invincible_framenum + 300
+	else
+		ent.client.invincible_framenum = level.framenum + 300
+	end
+	ent:EmitSound("quake2/items/protect.wav", 75, 100, 1, CHAN_ITEM)
+
+end
+
+local function Use_Silencer( ent, item )
+
+	if not IsValid(ent) or item == nil then return end
+
+	ent.client.pers.inventory[item.index] = ent.client.pers.inventory[item.index] - 1
+	ValidateSelectedItem(ent)
+	ent.client.silencer_shots = ent.client.silencer_shots + 30
+
+end
+
 local function Pickup_Key( ent, other )
 
 	local client = other.client

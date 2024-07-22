@@ -33,7 +33,7 @@ function SWEP:FireWeapon()
     local owner = self:GetOwner()
     local ang = owner:EyeAngles()
     
-    owner:EmitSound( "quake2/weapons/blastf1a.wav" )
+    owner:EmitSound( "quake2/weapons/blastf1a.wav", 75, 100, self:GetShootVolume() )
 
     local forward = ang:Forward()
     local right = ang:Right()
@@ -42,6 +42,9 @@ function SWEP:FireWeapon()
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
     local damage = session.deathmatch ~= 0 and 15 or 10
+    if self:HasQuad() then 
+        damage = damage * 4 
+    end
     weapon_fire_blaster(owner, start, fwd, damage, 1000, 0, false)
 
     self:SetFrame(self:GetFrame() + 1)

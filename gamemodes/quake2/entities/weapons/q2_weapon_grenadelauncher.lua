@@ -44,6 +44,10 @@ function SWEP:FireWeapon()
 
     local radius = damage + 40
 
+    if self:HasQuad() then 
+        damage = damage * 4 
+    end
+
     local forward = ang:Forward()
     local right = ang:Right()
 
@@ -57,7 +61,7 @@ function SWEP:FireWeapon()
 
     gi.WriteByte(svc_muzzleflash)
     gi.WriteShort(self:EntIndex())
-    gi.WriteByte(MZ_GRENADE) -- TODO: is_silenced
+    gi.WriteByte(MZ_GRENADE + (self:IsSilenced() and MZ_SILENCED or 0))
     gi.multicast(self:GetPos(), MULTICAST_PVS)
 
     self:ConsumeAmmo(1)

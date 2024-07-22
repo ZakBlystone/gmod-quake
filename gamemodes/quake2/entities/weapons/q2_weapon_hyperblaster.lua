@@ -40,6 +40,9 @@ function SWEP:FireWeapon()
     local damage = 20
     local kick = 250
 
+    if self:HasQuad() then 
+        damage = damage * 4 
+    end
 
     if not owner:KeyDown(IN_ATTACK) then
         self:SetFrame( self:GetFrame() + 1 )
@@ -68,7 +71,7 @@ function SWEP:FireWeapon()
 
             gi.WriteByte(svc_muzzleflash)
             gi.WriteShort(self:EntIndex())
-            gi.WriteByte(MZ_HYPERBLASTER) -- TODO: is_silenced
+            gi.WriteByte(MZ_HYPERBLASTER + (self:IsSilenced() and MZ_SILENCED or 0))
             gi.multicast(self:GetPos(), MULTICAST_PVS)
             
             PlayerNoise(owner, start, PNOISE_WEAPON)
@@ -83,7 +86,7 @@ function SWEP:FireWeapon()
         end
 
         if self:GetFrame() == 12 then
-            owner:EmitSound("quake2/weapons/hyprbd1a.wav")
+            owner:EmitSound( "quake2/weapons/hyprbd1a.wav", 75, 100, self:GetShootVolume() )
             -- TODO: Stop looping sound
         end
 

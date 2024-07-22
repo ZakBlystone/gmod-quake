@@ -30,8 +30,13 @@ function SWEP:FireWeapon()
     local damage_radius = 120
     local kick = 2
 
-    owner:EmitSound( "quake2/weapons/rocklf1a.wav" )
-    owner:EmitSound( "quake2/weapons/rocklr1b.wav" )
+    if self:HasQuad() then 
+        damage = damage * 4
+        kick = kick * 4
+    end
+
+    owner:EmitSound( "quake2/weapons/rocklf1a.wav", 75, 100, self:GetShootVolume() )
+    owner:EmitSound( "quake2/weapons/rocklr1b.wav", 75, 100, self:GetShootVolume() )
 
     local forward = ang:Forward()
     local right = ang:Right()

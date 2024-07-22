@@ -155,6 +155,51 @@ function P_CalcBlend(ply)
     end
 
     --TODO: powerups
+    if client.quad_framenum > level.framenum then
+
+        local remaining = client.quad_framenum - level.framenum
+        if remaining == 30 then
+            ply:EmitSound("quake2/items/damage2.wav", 75, 100, 1, CHAN_ITEM)
+        end
+
+        if remaining > 30 or (remaining % 4) ~= 0 then
+            AddBlend(0, 0, 1, 0.08, client.ps.blend)
+        end
+
+    elseif client.invincible_framenum > level.framenum then
+
+        local remaining = client.invincible_framenum - level.framenum
+        if remaining == 30 then
+            ply:EmitSound("quake2/items/protect2.wav", 75, 100, 1, CHAN_ITEM)
+        end
+
+        if remaining > 30 or (remaining % 4) ~= 0 then
+            AddBlend(1, 1, 0, 0.08, client.ps.blend)
+        end
+
+    elseif client.enviro_framenum > level.framenum then
+
+        local remaining = client.enviro_framenum - level.framenum
+        if remaining == 30 then
+            ply:EmitSound("quake2/items/airout.wav", 75, 100, 1, CHAN_ITEM)
+        end
+
+        if remaining > 30 or (remaining % 4) ~= 0 then
+            AddBlend(0, 1, 0, 0.08, client.ps.blend)
+        end
+
+    elseif client.breather_framenum > level.framenum then
+
+        local remaining = client.breather_framenum - level.framenum
+        if remaining == 30 then
+            ply:EmitSound("quake2/items/airout.wav", 75, 100, 1, CHAN_ITEM)
+        end
+
+        if remaining > 30 or (remaining % 4) ~= 0 then
+            AddBlend(0.4, 1, 0.4, 0.08, client.ps.blend)
+        end
+
+    end
 
     if client.damage_alpha > 0 then
 

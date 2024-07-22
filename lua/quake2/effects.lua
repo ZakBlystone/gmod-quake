@@ -451,21 +451,27 @@ function CL_AddMuzzleFlash()
     local ent = Entity(idx)
 
     local weapon = MSG_ReadByte()
+    local silenced = bit.band(weapon, MZ_SILENCED) ~= 0
+    weapon = bit.band(weapon, bit.bnot(MZ_SILENCED))
+
+    local volume = 1
+    if silenced then volume = 0.2 end
+
     if weapon == MZ_CHAINGUN1 then
-        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
+        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ), 75, 100, volume)
     elseif weapon == MZ_CHAINGUN2 then
-        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
+        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ), 75, 100, volume)
     elseif weapon == MZ_CHAINGUN3 then
-        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ))
+        ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ), 75, 100, volume)
     elseif weapon == MZ_RAILGUN then
-        ent:EmitSound("quake2/weapons/railgf1a.wav")
+        ent:EmitSound("quake2/weapons/railgf1a.wav", 75, 100, volume)
     elseif weapon == MZ_GRENADE then
-        ent:EmitSound("quake2/weapons/grenlf1a.wav", 75, 100, 1, CHAN_WEAPON)
+        ent:EmitSound("quake2/weapons/grenlf1a.wav", 75, 100, volume, CHAN_WEAPON)
         timer.Simple(0.1, function()
-            ent:EmitSound("quake2/weapons/grenlr1b.wav", 75, 100, 1, CHAN_AUTO)
+            ent:EmitSound("quake2/weapons/grenlr1b.wav", 75, 100, volume, CHAN_AUTO)
         end)
     elseif weapon == MZ_HYPERBLASTER then
-        ent:EmitSound("quake2/weapons/hyprbf1a.wav", 75, 100, 1, CHAN_WEAPON)
+        ent:EmitSound("quake2/weapons/hyprbf1a.wav", 75, 100, volume, CHAN_WEAPON)
     else
         print("Unknown weapon type for AddMuzzleFlash: " .. tostring(weapon))
     end

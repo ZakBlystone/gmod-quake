@@ -517,6 +517,19 @@ if SERVER then
 
     end
 
+    function level_kill_player( ply, attacker, dmg )
+
+        if not ply.client then return end
+
+        local cl = ply.client
+        cl.quad_framenum = 0
+        cl.invincible_framenum = 0
+        cl.breather_framenum = 0
+        cl.enviro_framenum = 0
+        cl.silencer_shots = 0
+
+    end 
+
     function level_spawn_player(ply, transition)
 
         if not ply.client then

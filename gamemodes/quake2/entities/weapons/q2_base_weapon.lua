@@ -58,6 +58,10 @@ SWEP.SequenceInfo = {
     sequence = "idle",
 }
 
+local _bor = bit.bor
+local _band = bit.band
+local _bnot = bit.bnot
+
 local WEV_DEPLOY = 1
 
 local LERPMODE_EXTRAPOLATE = 1
@@ -68,11 +72,37 @@ function SWEP:SetupDataTables()
 
 	self:NetworkVar( "Int", 0, "Frame" )
 	self:NetworkVar( "Int", 1, "Event" )
+	self:NetworkVar( "Int", 2, "FX" )
+	self:NetworkVar( "Int", 3, "RFX" )
 
 	if CLIENT then
 		self:NetworkVarNotify( "Event", self.OnClientEvent )
 	end
 
+end
+
+function SWEP:HasFlagFX( flag )
+    return _band(self:GetFX(), flag) ~= 0
+end
+
+function SWEP:ClearFlagFX( flag )
+    self:SetFX( _band( self:GetFX(), _bnot(flag) ) )
+end
+
+function SWEP:SetFlagFX( flag )
+    self:SetFX( _bor( self:GetFX(), flag ) )
+end
+
+function SWEP:HasFlagRFX( flag )
+    return _band(self:GetRFX(), flag) ~= 0
+end
+
+function SWEP:ClearFlagRFX( flag )
+    self:SetRFX( _band( self:GetRFX(), _bnot(flag) ) )
+end
+
+function SWEP:SetFlagRFX( flag )
+    self:SetRFX( _bor( self:GetRFX(), flag ) )
 end
 
 function SWEP:Initialize()
@@ -326,7 +356,41 @@ function SWEP:FireRocket(start, dir, damage, speed, damage_radius, radius_damage
 
 end
 
+function SWEP:HasQuad()
+
+	local ent = self:GetOwner()
+	if IsValid(ent) and ent.client then
+		return (ent.client.quad_framenum - level.framenum) > 0
+	end
+
+end
+
+function SWEP:IsSilenced()
+
+	return self._shot_is_silenced == true
+
+end
+
+function SWEP:GetShootVolume()
+
+	return self:IsSilenced() and 0.2 or 1
+
+end
+
 function SWEP:QThink()
+
+	if SERVER then
+
+		local has_quad = self:HasQuad()
+		if has_quad then
+			self:SetFlagFX(EF_COLOR_SHELL)
+			self:SetFlagRFX(RF_SHELL_BLUE)
+		else
+			self:ClearFlagFX(EF_COLOR_SHELL)
+			self:ClearFlagRFX(RF_SHELL_BLUE)
+		end
+
+	end
 
 	self.nextthink = level.frametime
 
@@ -418,7 +482,11 @@ function SWEP:QThink()
 		local fired = false
 		for i=1, #self.FireFrames do
 			if self:GetFrame() == self.FireFrames[i] then
-				-- Quad Sound
+				if self:HasQuad() then
+					owner:EmitSound("quake2/items/damage3.wav", 75, 100, 1, CHAN_ITEM)
+				end
+				self._shot_is_silenced = owner.client.silencer_shots > 0
+				print(owner.client.silencer_shots )
 				self:FireWeapon()
 				fired = true
 				break
@@ -621,5 +689,55 @@ function SWEP:PostDrawViewModel( vm, weapon, ply )
 		self.new_frame, --new
 		self:FrameInterp() --interp
 	)
+
+	if self:HasFlagFX(EF_COLOR_SHELL) then
+
+		local shell_dist = 1
+		if self:HasFlagRFX(RF_SHELL_BLUE) then
+
+			self.md2:Draw( 
+				viewPos, 
+				viewAng, 
+				0,
+				self.old_frame,
+				self.new_frame,
+				self:FrameInterp(),
+				Color(0,0,255,100),
+				shell_dist
+			)
+
+		end
+
+		if self:HasFlagRFX(RF_SHELL_GREEN) then
+
+			self.md2:Draw( 
+				viewPos, 
+				viewAng, 
+				0,
+				self.old_frame,
+				self.new_frame,
+				self:FrameInterp(),
+				Color(0,255,0,100),
+				shell_dist
+			)
+
+		end
+
+		if self:HasFlagRFX(RF_SHELL_RED) then
+
+			self.md2:Draw( 
+				viewPos, 
+				viewAng, 
+				0,
+				self.old_frame,
+				self.new_frame,
+				self:FrameInterp(),
+				Color(255,0,0,100),
+				shell_dist
+			)
+
+		end
+
+	end
 
 end

@@ -237,7 +237,10 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
     if client and (client.invincible_framenum > level.framenum )
     and bit.band(dflags, DAMAGE_NO_PROTECTION) == 0 then
 
-        --TODO: Protect sound
+        if target.pain_debounce_time < level.time then
+            target:EmitSound("quake2/items/protect3.wav", 75, 100, 1, CHAN_AUTO)
+            target.pain_debounce_time = level.time + 2
+        end
 
         take = 0
         save = damage

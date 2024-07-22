@@ -36,15 +36,17 @@ function SWEP:FireWeapon()
     local ang = owner:EyeAngles()
     local forward = ang:Forward()
     local right = ang:Right()
+    local damage = 500
 
     local offset = Vector(8, 8, self:GetViewHeight() - 8)
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
     if self:GetFrame() == 9 then
-        owner:EmitSound( "quake2/weapons/bfg__f1y.wav" )
+        --owner:EmitSound( "quake2/weapons/bfg__f1y.wav" )
+        owner:EmitSound( "quake2/weapons/bfg__f1y.wav", 75, 100, self:GetShootVolume() )
         gi.WriteByte(svc_muzzleflash);
 		gi.WriteShort(self:EntIndex());
-		gi.WriteByte(MZ_BFG); --MZ_SILENCED
+		gi.WriteByte(MZ_BFG + (self:IsSilenced() and MZ_SILENCED or 0))
 		gi.multicast(self:GetPos(), MULTICAST_PVS);
 
         self:SetFrame(self:GetFrame() + 1)
@@ -57,12 +59,16 @@ function SWEP:FireWeapon()
         return
     end
 
+    if self:HasQuad() then 
+        damage = damage * 4
+    end
+
     owner.client.kick_origin = forward * -2
 	owner.client.v_dmg_pitch = -40;
 	owner.client.v_dmg_roll = math.random() * 8;
 	owner.client.v_dmg_time = level.time + DAMAGE_TIME;
 
-    weapon_fire_bfg(owner, start, fwd, 500, 400, 1000)
+    weapon_fire_bfg(owner, start, fwd, damage, 400, 1000)
 
     self:SetFrame(self:GetFrame() + 1)
     self:ConsumeAmmo(50)

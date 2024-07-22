@@ -37,6 +37,11 @@ function SWEP:FireWeapon()
     local damage = 8
     local kick = 2
 
+    if self:HasQuad() then 
+        damage = damage * 4
+        kick = kick * 4
+    end
+
     if not owner:KeyDown(IN_ATTACK) then
         owner.client.machinegun_shots = 0
         self:SetFrame( self:GetFrame() + 1 )
@@ -61,7 +66,7 @@ function SWEP:FireWeapon()
         return
     end
     
-    owner:EmitSound( "quake2/weapons/machgf" .. math.random(1,4) .. "b.wav" )
+    owner:EmitSound( "quake2/weapons/machgf" .. math.random(1,4) .. "b.wav", 75, 100, self:GetShootVolume() )
 
     -- TODO: Recoil
 

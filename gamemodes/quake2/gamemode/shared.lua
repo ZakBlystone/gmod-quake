@@ -80,12 +80,14 @@ Load("quake2/view.lua")
 Load("quake2/weapon.lua")
 Load("quake2/tempentities.lua")
 Load("quake2/cin.lua")
+Load("quake2/cmds.lua")
 
 Load("gmod/commands.lua")
 Load("gmod/utils.lua")
 Load("gmod/icon_capture.lua")
 Load("gmod/mount.lua")
 Load("gmod/test.lua")
+Load("gmod/map_raycaster.lua")
 
 Load("player_class/player_quake2.lua")
 

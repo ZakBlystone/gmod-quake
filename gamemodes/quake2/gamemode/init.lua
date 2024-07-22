@@ -35,6 +35,14 @@ function GM:PlayerSpawn( ply, transition )
 
 end
 
+function GM:DoPlayerDeath( ply, attacker, dmg )
+
+    level_kill_player( ply, attacker, dmg )
+
+    return BaseClass.DoPlayerDeath( self, ply, attacker, dmg )
+
+end
+
 function GM:PlayerInitialSpawn( ply, transition )
 
     level_init_player( ply, transition )

@@ -122,6 +122,7 @@ function ENT:TouchItem(other, tr)
 
         if self.item.use ~= nil then
             local item = self:GetItemIndex()
+            
             other.client.pers.selected_item = item
             other.client.ps.stats[STAT_SELECTED_ITEM] = item
         end

@@ -32,7 +32,7 @@ function SWEP:FireWeapon()
     if not IsValid(owner) then return end
 
     if frame == 5 then
-        owner:EmitSound( "quake2/weapons/chngnu1a.wav" )
+        owner:EmitSound( "quake2/weapons/chngnu1a.wav", 75, 100, self:GetShootVolume() )
     end
 
     if frame == 14 and not owner:KeyDown(IN_ATTACK) then
@@ -48,7 +48,7 @@ function SWEP:FireWeapon()
 
     if frame == 22 then
         -- TODO: Stop loop sound
-        owner:EmitSound( "quake2/weapons/chngnd1a.wav" )
+        owner:EmitSound( "quake2/weapons/chngnd1a.wav", 75, 100, self:GetShootVolume() )
     else
         -- TODO: Loop "weapons/chngnl1a.wav"
     end
@@ -91,7 +91,10 @@ function SWEP:FireWeapon()
         return
     end
 
-    -- TODO: Handle Quad
+    if self:HasQuad() then 
+        damage = damage * 4
+        kick = kick * 4
+    end
 
     local forward = ang:Forward()
     local right = ang:Right()
@@ -107,7 +110,7 @@ function SWEP:FireWeapon()
             PlayerNoise(owner, start, PNOISE_WEAPON)
             gi.WriteByte(svc_muzzleflash)
             gi.WriteShort(self:EntIndex())
-            gi.WriteByte((MZ_CHAINGUN1 + shots - 1)); -- TODO: handle is_silenced
+            gi.WriteByte((MZ_CHAINGUN1 + shots - 1) + (self:IsSilenced() and MZ_SILENCED or 0))
             gi.multicast(self:GetPos(), MULTICAST_PVS);
         end
 
