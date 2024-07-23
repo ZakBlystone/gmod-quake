@@ -13,6 +13,13 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+
+        if type(self.message) == "string" and string.len(self.message) > 0 then
+            level.level_name = self.message
+        else
+            level.level_name = game.GetMap()
+        end
+
         level_update_lightstyle(0, "m")
         level_update_lightstyle(1, "mmnmmommommnonmmonqnmmo")
         level_update_lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba")

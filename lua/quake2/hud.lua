@@ -40,6 +40,8 @@ if SERVER then
         gi.WriteByte(svc_layout)
         gi.WriteString(formatted_computer_message)
 
+        print(formatted_computer_message)
+
     end
 
     function InventoryMessage( ent )
@@ -284,6 +286,10 @@ local function ParseLayoutString(str, dbg)
                 tok = ""
             elseif line[k] == "'" then
                 q = not q
+                if not q then 
+                    tokens[#tokens+1] = tok
+                    tok = ""
+                end
             elseif line[k] ~= " " or q then
                 tok = tok .. line[k]
             end
@@ -455,6 +461,16 @@ local function ParseLayoutString(str, dbg)
 
 end
 
+if false then ParseLayoutString(
+[[
+    xv 32 yv 8 picn help
+    xv 202 yv 12 string2 'hard+' /* skill */
+    xv 0 yv 24 cstring2 'base3' /* level name */
+    xv 0 yv 54 cstring2 '' /* help 1 */
+    xv 0 yv 110 cstring2 'Locate communication center.' /* help 2 */
+    xv 50 yv 164 string2 ' kills     goals    secrets'
+    xv 50 yv 172 string2 '  0/ 49     0/2       0/2'
+]]) return end
 
 if SERVER then return end
 
@@ -539,6 +555,8 @@ local state = {
             if ptr ~= len then
                 ptr = ptr + 1
                 y = y + 8 * scale
+            else
+                ptr = ptr + 1
             end
         end
 

@@ -163,7 +163,21 @@ if SERVER then
         local session_spawn = session_get().spawnpoint
         if session_spawn then
             print("session spawnpoint is: " .. session_spawn)
-            local ent = G_Find(nil, "targetname", session_spawn)
+
+            local normal_spawn = nil
+            local coop_spawn = nil
+            local dm_spawn = nil
+            for ent in G_Find("targetname", session_spawn) do
+                if ent.classname == "q2_info_player_start" then
+                    normal_spawn = ent
+                elseif ent.classname == "q2_info_player_coop" then
+                    coop_spawn = ent
+                elseif ent.classname == "q2_info_player_deathmatch" then
+                    dm_spawn = ent
+                end
+            end
+
+            local ent = normal_spawn or coop_spawn or dm_spawn
             if ent then return ent end
         else
             print("no session spawnpoint")
@@ -901,6 +915,9 @@ if SERVER then
 
     function level_show_help( ply )
 
+        ply.client.showinventory = false
+        ply.client.showscores = false
+
         if ply.client.showhelp then
             ply.client.showhelp = false
             return true
@@ -908,6 +925,8 @@ if SERVER then
 
         ply.client.showhelp = true
         ply.client.pers.helpchanged = 0
+        HelpComputerMessage(ply)
+        gi.unicast(ply, false)
         return true
 
     end

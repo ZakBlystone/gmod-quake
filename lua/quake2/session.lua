@@ -1,15 +1,17 @@
 module("quake2", package.seeall)
 
 local default_session = {
-    skill = SKILL_HARD,--SKILL_HARDPLUS,
+    skill = SKILL_HARDPLUS,--SKILL_HARDPLUS,
     deathmatch = 0,
     coop = 1,
     singleplayer = 0,
     dmflags = 0,
     coop_pickup_weapons = 1,
-    disable_computer = true,
+    disable_computer = false,
     serverflags = 0x0,
     spawnpoint = nil,
+    helpmessage1 = nil,
+    helpmessage2 = nil,
 }
 
 current_session = current_session or table.Copy(default_session)
@@ -58,6 +60,9 @@ function session_write()
         session.pers[steam] = t
     end
 
+    session.helpmessage1 = level.helpmessage1
+    session.helpmessage2 = level.helpmessage2
+
     local f = file.Open("quake2/session.txt", "w", "DATA")
     assert(f)
 
@@ -92,6 +97,9 @@ function session_read()
     for _,v in pairs(session.pers) do
         for k in pairs(v) do convert_pers_from_save(v, k) end
     end
+
+    level.helpmessage1 = session.helpmessage1 or ""
+    level.helpmessage2 = session.helpmessage2 or ""
 
 end
 

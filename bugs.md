@@ -34,8 +34,6 @@
 - sometimes translucents do not sort properly against entities / world
 
 ## Level Specific Bugs
-##### base3.bsp
-- initial computer (F1) text is malformed
 ##### bunk1.bsp
 - floater should come down to attack player but doesn't
 ##### ware2.bsp
@@ -47,8 +45,6 @@
 - able to use elevator when machinery is off (func_wall 'k9' is not solid)
 ##### train.bsp
 - water rendering issues
-##### city1.bsp
-- crash when opening mission computer on city1, perhaps a infinite loop?
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
@@ -65,6 +61,8 @@
 - earthquake
 
 ## Fixed Stuff
+- crash when opening mission computer on city1 [FIXED]
+- initial computer (F1) text is malformed on base3 [FIXED]
 - fall damage not routed through T_Damage [FIXED]
 - monsters have proper hitboxes now [FIXED]
 - incorrect translucency on certain surfaces [FIXED]
