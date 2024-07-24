@@ -210,6 +210,11 @@ function GenerateAndMountContent_Quake2()
         "$vertexcolor" 1
         "$vertexalpha" 1
     }]]),
+            ["materials/models/quake2/hitbox_mat.vmt"] = GMA_StringFile([[
+    "VertexLitGeneric"
+    {
+        "$basetexture" "color/white"
+    }]]),
             ["gamemodes/quake2/q2_models.txt"] = GMA_StringFile(vtf_atlas),
         }
 
