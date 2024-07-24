@@ -40,8 +40,6 @@ if SERVER then
         gi.WriteByte(svc_layout)
         gi.WriteString(formatted_computer_message)
 
-        print(formatted_computer_message)
-
     end
 
     function InventoryMessage( ent )
