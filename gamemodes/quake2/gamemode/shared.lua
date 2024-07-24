@@ -17,6 +17,9 @@ local function Load(file)
     include(file)
 end
 
+Q2PATH_ROOT = "quake2/"
+Q2PATH_BASEQ2 = Q2PATH_ROOT .. "baseq2/"
+
 Load("utils/struct.lua")
 Load("utils/irt.lua")
 Load("utils/util.lua")

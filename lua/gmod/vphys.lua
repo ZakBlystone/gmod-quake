@@ -282,7 +282,7 @@ if CLIENT then
     end
 
     local s = SysTime()
-    quake2.PAK_Load("quake2/pak0.pak")
+    quake2.PAK_Load("pak0.pak")
     G_LOADED_MAP = G_LOADED_MAP or quake2.BSP_Load("maps/base1.bsp", true)
     print("Map load took: " .. (SysTime() - s) * 1000 .. "ms")
 

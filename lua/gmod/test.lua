@@ -16,7 +16,7 @@ else
 
     local function ListMaps()
 
-        quake2.PAK_Load("quake2/pak0.pak")
+        quake2.PAK_Load("pak0.pak")
         local maps = quake2.PAK_List("*.bsp")
         for _, map in ipairs(maps) do
             MsgC(Color(80,180,255), tostring(map) .. "\n")
@@ -31,7 +31,7 @@ else
         local co = coroutine.create( function()
 
             coroutine.yield("Loading Quake2 BSP: " .. qmap .. ".bsp")
-            quake2.PAK_Load("quake2/pak0.pak")
+            quake2.PAK_Load("pak0.pak")
             quake2.PCX_Load( "pics/colormap.pcx", true )
             local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
             if src_map then print("bsp loaded") else print("bsp not found") return end
@@ -109,14 +109,29 @@ else
 
         if not Q2_CONTENT_MOUNTED then
 
+            surface.CreateFont("Q2ContentMsg", {
+                font = "Courier New",
+                size = 24,
+                weight = 400,
+                antialias = true,
+            })
+
             file.CreateDir("quake2")
             local msg = {
-                "Quake2 content missing",
-                "Copy .pak files from from 'quake2/baseq2' into 'garrysmod/data/quake2' folder",
-                "and then press Retry",
+                "Quake2 content missing...",
                 "",
-                "You can also copy the 'video' folder over if you want cutscenes to work.",
+                "1. Locate your Quake II installation",
+                "2. Copy the 'baseq2' folder",
+                "3. Paste it into 'garrysmod/data/quake2'",
+                "4. Click 'Retry'",
             }
+
+            surface.SetFont("Q2ContentMsg")
+            local max_width = 0
+            for i=2, #msg do
+                local w,h = surface.GetTextSize(msg[i])
+                max_width = math.max(w, max_width)
+            end
 
             gui.EnableScreenClicker(true)
 
@@ -160,12 +175,17 @@ else
                     surface.DrawRect(0,0,w,h)
 
                     local count = #msg
+                    local offx = 0
                     for k,v in ipairs(msg) do
+                        local head = (k == 1)
                         local y = ScrH()/2 - count * 30 + (k-1) * 30
-                        draw.SimpleText(v, "DermaLarge", ScrW()/2, y, 
+                        local w,h = draw.SimpleText(v, 
+                        head and "DermaLarge" or "Q2ContentMsg", 
+                        ScrW()/2 - offx, y, 
                         Color(255,255,255), 
-                        TEXT_ALIGN_CENTER, 
+                        head and TEXT_ALIGN_CENTER or TEXT_ALIGN_LEFT, 
                         TEXT_ALIGN_CENTER)
+                        if head then offx = max_width/2 end
                     end
                 end,
             }, "EditablePanel")

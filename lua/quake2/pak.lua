@@ -12,6 +12,7 @@ PAK.File = Struct({ CHAR.name[56], INT32.offset, INT32.size })
 
 function PAK_Load( path )
 
+    path = Q2PATH_BASEQ2 .. path
     if loaded_paks[path] then return end
 
 	local stream = file.Open( path, "rb", "DATA" )

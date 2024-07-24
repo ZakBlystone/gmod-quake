@@ -144,9 +144,9 @@ end
 
 function GenerateAndMountContent_Quake2()
 
-    quake2.PAK_Load( "quake2/pak0.pak" )
+    quake2.PAK_Load( "pak0.pak" )
 
-    local b,e = pcall(quake2.PAK_Load, "quake2/pak1.pak" )
+    local b,e = pcall(quake2.PAK_Load, "pak1.pak" )
     if not b then print("Skip missing multiplayer content (pak1.pak)") end
 
     if SERVER then return true end

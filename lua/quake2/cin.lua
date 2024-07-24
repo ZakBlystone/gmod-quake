@@ -225,7 +225,7 @@ local cin_finished = false
 
 function SCR_PlayCinematic(name)
 
-    cin = LoadCinematic("quake2/video/" .. name .. ".cin")
+    cin = LoadCinematic(Q2PATH_BASEQ2 .. "video/" .. name .. ".cin")
     cin_name = name
     cin_finished = false
 
