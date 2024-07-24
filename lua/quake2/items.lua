@@ -95,6 +95,18 @@ local function Pickup_Adrenaline( ent, other )
 
 end
 
+local function Pickup_AncientHead( ent, other )
+
+	other:SetMaxHealth( other:GetMaxHealth() + 2 )
+
+	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session_get().deathmatch ~= 0 then
+		SetRespawn(ent, ent.item.quantity)
+	end
+
+	return true
+
+end
+
 local function Pickup_Bandolier( ent, other )
 
 	local client = other.client
