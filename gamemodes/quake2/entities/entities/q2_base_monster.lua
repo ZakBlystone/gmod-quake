@@ -17,6 +17,45 @@ ENT.UseGeneratedHitboxModel = true
 
 cvar_ai_noshoot = CreateConVar("q2_ai_noshoot", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
+function ENT:InitFields()
+
+    if not BaseClass.InitFields(self) then return false end
+
+    self.info = {
+        currentmove = nil,
+        ai_flags = 0,
+        next_frame = 0,
+        scale = 1.0,
+
+        stand = nil,
+        idle = nil,
+        search = nil,
+        walk = nil,
+        run = nil,
+        dodge = nil,
+        attack = nil,
+        melee = nil,
+        sight = nil,
+        check_attack = monster_check_attack,
+
+        pause_time = 0,
+        attack_finished = 0,
+
+        saved_goal = Vector(0,0,0),
+        search_time = 0,
+        trail_time = 0,
+        last_sighting = Vector(0,0,0),
+        attack_state = 0,
+        lefty = 0,
+        idle_time = 0,
+        link_count = 0,
+
+        power_armor_type = 0,
+        power_armor_power = 0,
+    }
+
+end
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -24,42 +63,9 @@ function ENT:Initialize()
     self:AddFlags(FL_OBJECT)
     self:AddFlags(FL_AIMTARGET)
 
-    if SERVER then
+    if SERVER and not self.LoadingSave then
 
         self:SetFlagSV(SVF_MONSTER)
-
-        self.info = {
-            currentmove = nil,
-            ai_flags = 0,
-            next_frame = 0,
-            scale = 1.0,
-
-            stand = nil,
-            idle = nil,
-            search = nil,
-            walk = nil,
-            run = nil,
-            dodge = nil,
-            attack = nil,
-            melee = nil,
-            sight = nil,
-            check_attack = monster_check_attack,
-
-            pause_time = 0,
-            attack_finished = 0,
-
-            saved_goal = Vector(0,0,0),
-            search_time = 0,
-            trail_time = 0,
-            last_sighting = Vector(0,0,0),
-            attack_state = 0,
-            lefty = 0,
-            idle_time = 0,
-            link_count = 0,
-
-            power_armor_type = 0,
-            power_armor_power = 0,
-        }
         
         self.pain_debounce_time = 0
 

@@ -4,15 +4,17 @@ AddCSLuaFile()
 
 cvar_show_door_triggers = CreateConVar("q2_debug_door_triggers", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
-DEFINE_BASECLASS( "q2_base_brush" )
+DEFINE_BASECLASS( "q2_base_entity" )
 
-ENT.Base = "q2_base_brush"
+ENT.Base = "q2_base_entity"
 ENT.PrintName = "Quake 2 Door Trigger"
 ENT.Author = "Zak"
 
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
+
+    if self.LoadingSave then return end
 
     if SERVER then 
         self:SetTrigger(true)
@@ -22,14 +24,30 @@ function ENT:Initialize()
 
 end
 
+function ENT:FillDebugKeys(t)
+
+    BaseClass.FillDebugKeys(self, t)
+
+    t[#t+1] = "owner"
+
+end
+
+function ENT:QThink()
+
+    BaseClass.QThink(self)
+
+    self:UpdateDebugStr()
+
+end
+
 function ENT:StartTouch(ent)
 
 end
 
 function ENT:DoorTouch(ent)
 
-    if IsValid(self.door) then
-        self.door:TriggerTouched(ent)
+    if IsValid(self.owner) then
+        self.owner:TriggerTouched(ent)
     end
 
 end

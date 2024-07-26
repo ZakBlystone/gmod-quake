@@ -254,7 +254,7 @@ function phys_flymove( ent, time, mask )
         local endpos = ent.origin + ent.velocity * time_left
         local trace = gi.trace(ent.origin, ent.mins, ent.maxs, endpos, ent, mask)
         if trace.allsolid then
-            print("ENT STUCKSOLID 1 : " .. tostring(ent))
+            --print("ENT STUCKSOLID 1 : " .. tostring(ent)) --TODO: FIX
             ent.velocity:SetUnpacked(0,0,0)
             return 3
         end
@@ -747,7 +747,7 @@ function door_spawn_trigger(ent)
     trigger:SetMoveType(MOVETYPE_NONE)
     trigger:SetTrigger(true)
     trigger:Spawn()
-    trigger.door = ent
+    trigger.owner = ent
     trigger:SetCollisionBounds(lmins, lmaxs)
 
     if bit.band(ent.spawnflags, DOOR_START_OPEN) ~= 0 then

@@ -14,6 +14,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     local sf = self.spawnflags
     print("SPAWNFLAGS: " .. sf)
 

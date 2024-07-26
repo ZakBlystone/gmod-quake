@@ -5,7 +5,7 @@ AddCSLuaFile()
 DEFINE_BASECLASS( "q2_base_point" )
 
 ENT.Base = "q2_base_point"
-ENT.PrintName = "Blaster"
+ENT.PrintName = "Areaportal"
 
 function ENT:Initialize()
 
@@ -18,24 +18,28 @@ function ENT:Initialize()
         self.analog:SetKeyValue("StartOpen", "0")
         self.analog:SetKeyValue("PortalVersion", "0")
         self.analog:Spawn()
+        if self.count == 1 then self:Open() end
     end
 
 end
 
 function ENT:Open()
 
+    self.count = 1
     self.analog:Fire("Open")
 
 end
 
 function ENT:Close()
 
+    self.count = 0
     self.analog:Fire("Close")
 
 end
 
 function ENT:AreaportalUse(other, activator)
 
+    self.count = (self.count == 0) and 1 or 0
     self.analog:Fire("Toggle")
 
 end

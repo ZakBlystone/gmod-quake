@@ -15,12 +15,15 @@ function ENT:Initialize()
     self:SetFlagSV(SVF_NOCLIENT)
 
     if SERVER then
-        if spawn_temp.noise == nil then
-            print("target_speaker with no noise set at: " .. tostring(self:GetPos()))
-            return
+        if self.sounds == 0 then
+            if spawn_temp.noise == nil then
+                print("target_speaker with no noise set at: " .. tostring(self:GetPos()))
+                return
+            end
+            self.sounds = SV_SoundIndex(spawn_temp.noise)
         end
 
-        self.sound_to_play = Sound("quake2/" .. spawn_temp.noise)
+        self.sound_to_play = Sound("quake2/" .. configstrings[CS_SOUNDS + self.sounds])
         if self.volume == 0 then self.volume = 1 end
         if self.attenuation == 0 then 
             self.attenuation = 1.0
@@ -30,13 +33,11 @@ function ENT:Initialize()
 
         print("SPEAKER SETUP: " .. tostring(self.sound_to_play) .. " : " .. self.volume)
 
-        self.sound_idx = SV_SoundIndex(spawn_temp.noise)
-
         if bit.band(self.spawnflags, 1) ~= 0 then
             self.loop_sound = true
             --self:EmitSound(self.sound_to_play, 75, 100, self.volume, chan, 0, 0)
             self:ClearFlagSV(SVF_NOCLIENT)
-            self:SetSkinNum(self.sound_idx)
+            self:SetSkinNum(self.sounds)
         end
         
         self.use = self.UseSpeaker
@@ -58,7 +59,7 @@ function ENT:Think()
                 self.created_sound_channel = true
 
                 local filename = "sound/quake2/" .. configstrings[CS_SOUNDS + loop]
-                print("LOOPING SOUND START: " .. filename)
+                --print("LOOPING SOUND START: " .. filename)
                 sound.PlayFile(filename, "noblock 3d", function(chan, errid, errstr)
 
                     if not errid then
@@ -100,10 +101,10 @@ function ENT:UseSpeaker()
             print("STOP LOOP: " .. self:GetSkinNum())
             self:SetSkinNum(0)
         else
-            if self.sound_idx ~= nil then 
-                self:SetSkinNum(self.sound_idx)
+            if self.sounds ~= nil then 
+                self:SetSkinNum(self.sounds)
                 self:ClearFlagSV(SVF_NOCLIENT)
-                print("START LOOP: " .. self.sound_idx)
+                print("START LOOP: " .. self.sounds)
             else
                 print("NO SOUND INDEX")
             end

@@ -29,7 +29,9 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    self:SetHealth( self.StartHealth )
+    if SERVER then
+        self:SetHealth( self.StartHealth )
+    end
 
 	if CLIENT then
 

@@ -121,10 +121,14 @@ function ENT:InitBox(mins, maxs, movetype)
         else
             self:SetMoveType(_G.MOVETYPE_NONE)
         end
+        self.rawmins = mins
+        self.rawmaxs = maxs
+
         self.mins = mins * QUAKE2_SCALE
         self.maxs = maxs * QUAKE2_SCALE
         self.size = self.maxs - self.mins
         self:SetCollisionBounds(self.mins, self.maxs)
+
         --self:SetSurroundingBoundsType(BOUNDS_COLLISION)
         --self:SetSurroundingBounds(self.mins, self.maxs)
 
@@ -355,7 +359,7 @@ function ENT:InitFields()
 
     if SERVER then quake2.spawn_temp = quake2.ent_spawn_temp[self] end
 
-    if self.__fields_initialized ~= nil then return end
+    if self.__fields_initialized ~= nil then return false end
     self.__fields_initialized = true
 
     if SERVER then self.origin = self:QGetPos() end
@@ -458,6 +462,11 @@ function ENT:InitFields()
 
     self:SetEvent(EV_NONE)
 
+    return true
+
+end
+
+function ENT:OnEntityCopyTableFinish(data)
 end
 
 function ENT:Initialize()

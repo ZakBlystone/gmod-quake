@@ -15,11 +15,23 @@ ENT.ShouldCreateClientPhysics = true
 ENT.DoorStartSound = Sound("quake2/doors/dr1_strt.wav")
 ENT.DoorEndSound = Sound("quake2/doors/dr1_end.wav")
 
+local meta = {}
+meta.__index = meta
+meta.__tostring = function(self)
+    return tostring(self.state) .. "+" .. tostring(self.wait)
+end
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    self:SetMoveType(_G.MOVETYPE_PUSH)
+
     if SERVER then
+
+        -- Don't change anything if loading from savegame
+        if self.LoadingSave then return end
+
         G_SetMoveDir(self.q2_angles, self.movedir)
         self.blocked = self.DoorBlocked
         self.use = door_use
@@ -94,7 +106,23 @@ function ENT:Initialize()
 
     end
 
-    self:SetMoveType(_G.MOVETYPE_PUSH)
+end
+
+function ENT:QThink()
+
+    BaseClass.QThink(self)
+
+    self:UpdateDebugStr()
+
+end
+
+function ENT:FillDebugKeys(t)
+
+    setmetatable(self.moveinfo, meta)
+
+    BaseClass.FillDebugKeys(self, t)
+
+    t[#t+1] = "moveinfo"
 
 end
 

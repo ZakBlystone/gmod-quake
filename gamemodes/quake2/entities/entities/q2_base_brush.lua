@@ -28,7 +28,7 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
-        self.q2_angles = self:GetAngles()
+        self.q2_angles = self.q2_angles or self:GetAngles()
         
         if not self.UseSourceAnalog then
             if self.model ~= nil then
@@ -73,6 +73,15 @@ function ENT:Initialize()
         end
 
     end
+
+end
+
+function ENT:OnRemove()
+
+    if IsValid(self.analog) then
+        self.analog:Remove()
+    end
+    BaseClass.OnRemove(self)
 
 end
 

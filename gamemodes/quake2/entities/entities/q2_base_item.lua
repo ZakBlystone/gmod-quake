@@ -24,6 +24,34 @@ function ENT:SetupDataTables()
 
 end
 
+function ENT:SVInitializeItem()
+
+    local item = self.item
+    if item == nil then print("NO ITEM TO INIT") return end
+
+    print("INITIALIZE ITEM: " .. tostring(item.classname))
+
+    if item.classname == "key_power_cube" then
+        self.spawnflags = 0
+        if session_get().coop ~= 0 then
+            self.spawnflags = bit.lshift(1, 8 + level.power_cubes)
+            level.power_cubes = level.power_cubes + 1
+        end
+    end
+
+    self:SetItemIndex( item.index )
+    self:SetTrigger(true)
+    --self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
+    self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_CUSTOMBOXTEST, FSOLID_TRIGGER))
+    self:SetFlagFX( item.world_model_flags )
+
+    self.think = self.DropItemToFloor
+    self.nextthink = level.time + 2 * level.frametime
+    self.count = item.count or self.count
+    self.style = item.style or self.style
+
+end
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -32,29 +60,13 @@ function ENT:Initialize()
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then
-        local item = item_find_by_class(spawn_temp.item)
-        if item ~= nil then
-            self:SetItemIndex( item.index )
+        if self.item == nil then
+            local item = item_find_by_class(spawn_temp.item)
+            if item == nil then item = item_find_by_class("item_ancient_head") end
+            
+            self.item = item
         end
-
-        self:SetTrigger(true)
-        --self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
-        self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_CUSTOMBOXTEST, FSOLID_TRIGGER))
-        self:SetFlagFX( item.world_model_flags )
-
-        if item.classname == "key_power_cube" then
-            self.spawnflags = 0
-            if session_get().coop ~= 0 then
-                self.spawnflags = bit.lshift(1, 8 + level.power_cubes)
-                level.power_cubes = level.power_cubes + 1
-            end
-        end
-
-        self.item = item
-        self.think = self.DropItemToFloor
-        self.nextthink = level.time + 2 * level.frametime
-        self.count = item.count or self.count
-        self.style = item.style or self.style
+        self:SVInitializeItem()
     else
         local item = item_get_by_index( self:GetItemIndex() )
         self.item = item

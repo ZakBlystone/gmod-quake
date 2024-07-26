@@ -29,6 +29,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
 
         self:InitBox( Vector(-24,-24,-24), Vector(24,24,32), MOVETYPE_STEP )

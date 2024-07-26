@@ -21,6 +21,8 @@ function ENT:Initialize()
     self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_CUSTOMBOXTEST))
 
     if SERVER then
+        if self.LoadingSave then return end
+
         local flags = self.spawnflags
         local frame = 0
         if bit.band(flags, 2) ~= 0 then frame = 1
@@ -37,7 +39,7 @@ function ENT:Initialize()
         self:SetFlagAI( AI_GOOD_GUY )
         self.takedamage = DAMAGE_YES
 
-        print("MY FLAGS: " .. flags)
+        --print("MY FLAGS: " .. flags)
 
         self:SetFrame(frame)
     end

@@ -656,7 +656,11 @@ hudmtx:SetScale( Vector( ScrW() / vwidth, ScrH() / vheight ) )
 local debug_fmt = "SVGCT: %ikb / %imb\nSVGC: %ikb\nSVGCF: %ikb\nCLGC: %ikb\nX: %0.2f\nY: %0.2f\nZ: %0.2f\nSVTime: %0.2f\nCLTime: %0.2f\nSpeed: %0.2f"
 local debug_gckb_p = 0
 
+cvar_hud_showdebugstats = CreateConVar("q2_debug_showstats", "0", FCVAR_ARCHIVE, "Show debug stats on HUD")
+
 local function DrawDebugStats(state)
+
+    if not cvar_hud_showdebugstats:GetBool() then return end
 
     local pos = LocalPlayer():GetPos()
     local gc = collectgarbage("count")
