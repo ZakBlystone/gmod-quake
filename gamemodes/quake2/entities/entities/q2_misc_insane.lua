@@ -33,6 +33,8 @@ function ENT:Initialize()
 
     if SERVER then
 
+        if self.LoadingSave then return end
+
         self:InitBox( Vector(-16,-16,-24), Vector(16,16,32), MOVETYPE_STEP )
         self.die = self.InsaneDie
         self.pain = self.InsanePain

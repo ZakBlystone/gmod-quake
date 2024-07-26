@@ -11,6 +11,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    -- TODO: handle for savegames
+
     if SERVER then
         self.use = self.SecretUse
         level.total_secrets = level.total_secrets + 1

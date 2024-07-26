@@ -11,6 +11,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
         if self.message == nil or #self.message ~= 2 or 
             self.message[1] < 'a' or self.message[1] > 'z' or

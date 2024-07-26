@@ -23,6 +23,8 @@ function ENT:Initialize()
         self:SetTrigger(true)
         self.sound_to_play = self.TriggerSounds[ self.sounds ]
 
+        if self.LoadingSave then return end
+
         if self.wait == 0 then
             self.wait = 0.2
         end

@@ -12,6 +12,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
         self.think = self.LaserStart
         self.nextthink = level.time + 1

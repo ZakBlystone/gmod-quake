@@ -16,6 +16,10 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    self._is_explobox = true
+
+    if self.LoadingSave then return end
+
     self:InitBox(Vector(-16,-16,0), Vector(16,16,40), MOVETYPE_STEP)
 
     if SERVER then
@@ -32,7 +36,6 @@ function ENT:Initialize()
         self.touch = self.BarrelTouch
         self.think = self.QDropToFloor
         self.nextthink = level.time + 2 * level.frametime
-        self._is_explobox = true
     end
 
 end

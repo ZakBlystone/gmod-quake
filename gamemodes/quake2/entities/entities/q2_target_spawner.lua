@@ -11,6 +11,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
         self.use = self.SpawnerUse
 

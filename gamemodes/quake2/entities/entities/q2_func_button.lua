@@ -18,6 +18,9 @@ function ENT:Initialize()
 
     if SERVER then
 
+        -- Don't change anything if loading from savegame
+        if self.LoadingSave then return end
+
         G_SetMoveDir(self.q2_angles, self.movedir)
         self.angles:Mul(0)
         self.movetype = MOVETYPE_STOP

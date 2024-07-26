@@ -15,6 +15,8 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+
+        if self.LoadingSave then return end
         
         self.movetype = MOVETYPE_NONE
 

@@ -11,6 +11,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    -- TODO: handle for savegames
+
     if SERVER then
         self.use = self.GoalUse
         level.total_goals = level.total_goals + 1

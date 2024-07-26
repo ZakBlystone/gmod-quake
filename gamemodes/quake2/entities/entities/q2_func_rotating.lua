@@ -22,6 +22,8 @@ function ENT:Initialize()
 
     if SERVER then
 
+        if self.LoadingSave then return end
+
         if bit.band(self.spawnflags, 32) ~= 0 then
             self.movetype = MOVETYPE_STOP
         else

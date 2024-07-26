@@ -22,6 +22,9 @@ function ENT:Initialize()
 
     if SERVER then
 
+        -- Don't change anything if loading from savegame
+        if self.LoadingSave then return end
+
         self.angles:SetUnpacked(0,0,0)
         self.movedir:Mul(0)
 

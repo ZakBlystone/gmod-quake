@@ -635,14 +635,14 @@ function phys_accelerate(move)
 
 end
 
-local function phys_anglemove_done(ent)
+function phys_anglemove_done(ent)
 
     ent.avelocity:Mul(0)
     if ent.moveinfo.endfunc then ent.moveinfo.endfunc(ent) end
 
 end
 
-local function phys_anglemove_final(ent)
+function phys_anglemove_final(ent)
 
     local move = nil
     if ent.moveinfo.state == STATE_UP then
@@ -663,7 +663,7 @@ local function phys_anglemove_final(ent)
 
 end
 
-local function phys_anglemove_begin(ent)
+function phys_anglemove_begin(ent)
 
     local dest_delta = nil
     if ent.moveinfo.state == STATE_UP then
@@ -767,7 +767,7 @@ function door_calc_move_speed(self)
 
 end
 
-local function door_hit_top(self)
+function door_hit_top(self)
 
     -- TODO team stuff
 
@@ -789,7 +789,7 @@ local function door_hit_top(self)
 
 end
 
-local function door_hit_bottom(self)
+function door_hit_bottom(self)
 
     -- TODO team stuff
 

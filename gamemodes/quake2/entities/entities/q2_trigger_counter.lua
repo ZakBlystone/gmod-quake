@@ -11,6 +11,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     self.wait = -1
 
     if self.count == 0 then self.count = 2 end

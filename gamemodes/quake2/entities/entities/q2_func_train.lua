@@ -20,6 +20,8 @@ function ENT:Initialize()
 
     if SERVER then
         
+        if self.LoadingSave then return end
+
         self.nextthink = level.time + 1
         self.movetype = MOVETYPE_PUSH
         self.blocked = func_train_blocked

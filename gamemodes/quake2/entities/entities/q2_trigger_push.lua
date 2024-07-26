@@ -13,6 +13,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
         G_SetMoveDir(self.q2_angles, self.movedir)
         self:SetTrigger(true)

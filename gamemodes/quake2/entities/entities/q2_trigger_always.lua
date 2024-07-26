@@ -11,6 +11,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    -- TODO: Should this activate for saves?
+
     if self.delay < 0.2 then
         self.delay = 0.2
     end

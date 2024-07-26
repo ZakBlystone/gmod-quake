@@ -12,7 +12,11 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    self._is_rocket = true
+
     if SERVER then
+
+        if self.LoadingSave then return end
     
         local aimdir = self.aimdir or Vector(0,0,1)
 
@@ -31,7 +35,6 @@ function ENT:Initialize()
         self:SetCollisionBounds(Vector(-1,-1,-1), Vector(1,1,1))
         self:SetFlagFX( EF_ROCKET )
         self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
-        self._is_rocket = true
 
     end
 

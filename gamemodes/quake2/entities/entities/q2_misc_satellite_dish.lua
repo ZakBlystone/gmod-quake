@@ -15,6 +15,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     self:InitBox(Vector(-64,-64,0), Vector(64,64,128))
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 

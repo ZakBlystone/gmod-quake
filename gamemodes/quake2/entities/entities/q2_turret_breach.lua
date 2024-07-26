@@ -13,6 +13,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
         
         self.movetype = MOVETYPE_PUSH

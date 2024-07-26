@@ -16,6 +16,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
         self:InitBox(Vector(-8,-8,-16), Vector(8,8,16), MOVETYPE_NONE)
         self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))

@@ -11,6 +11,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
     
+    if self.LoadingSave then return end
+
     if self.wait == 0.0 then
         self.wait = 1.0
     end

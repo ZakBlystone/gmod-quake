@@ -12,6 +12,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then
 
         if type(self.message) == "string" and string.len(self.message) > 0 then

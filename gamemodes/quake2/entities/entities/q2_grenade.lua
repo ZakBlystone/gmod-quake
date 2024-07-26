@@ -19,6 +19,8 @@ function ENT:Initialize()
 
     if SERVER then
 
+        if self.LoadingSave then return end
+
         self.nextthink = level.time + (self.delay or 0)
         self.think = self.Explode
         self.touch = self.GrenadeTouch

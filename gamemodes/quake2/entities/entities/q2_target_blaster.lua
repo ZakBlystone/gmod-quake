@@ -12,6 +12,8 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+        if self.LoadingSave then return end
+
         self.use = self.BlasterUse
         G_SetMoveDir( self:GetAngles(), self.movedir )
 

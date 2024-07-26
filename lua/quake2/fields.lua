@@ -81,7 +81,7 @@ fields = {
     {"attack", "info.attack", F_FUNCTION, FFL_NOSPAWN},
     {"melee", "info.melee", F_FUNCTION, FFL_NOSPAWN},
     {"sight", "info.sight", F_FUNCTION, FFL_NOSPAWN},
-    {"checkattack", "info.check_attack", F_FUNCTION, FFL_NOSPAWN},
+    {"check_attack", "info.check_attack", F_FUNCTION, FFL_NOSPAWN},
     {"currentmove", "info.currentmove", F_MMOVE, FFL_NOSPAWN},
     {"endfunc", "moveinfo.endfunc", F_FUNCTION, FFL_NOSPAWN},
     {"lip", "lip", F_INT, FFL_SPAWNTEMP},
@@ -131,6 +131,9 @@ fields = {
     {"end_origin", "moveinfo.end_origin", F_VECTOR, FFL_NOSPAWN},
     {"start_angles", "moveinfo.start_angles", F_VECTOR, FFL_NOSPAWN},
     {"end_angles", "moveinfo.end_angles", F_VECTOR, FFL_NOSPAWN},
+    {"accel", "moveinfo.accel", F_FLOAT, FFL_NOSPAWN},
+    {"speed", "moveinfo.speed", F_FLOAT, FFL_NOSPAWN},
+    {"decel", "moveinfo.decel", F_FLOAT, FFL_NOSPAWN},
     {"dir", "moveinfo.dir", F_VECTOR, FFL_NOSPAWN},
     {"distance", "moveinfo.distance", F_FLOAT, FFL_NOSPAWN},
     {"wait", "moveinfo.wait", F_FLOAT, FFL_NOSPAWN},
@@ -270,10 +273,7 @@ function field_parse(key, value, ent)
 end
 
 local str_null = "\xFF"
-local func_lookup_table = {}
-for k,v in pairs(quake2) do
-    if type(v) == "function" then func_lookup_table[v] = k end
-end
+local ent_meta = FindMetaTable("Entity")
 
 local function save_function(ent_table, func, var_name)
 
@@ -282,8 +282,14 @@ local function save_function(ent_table, func, var_name)
         if k == var_name then continue end
         if v == func then return "entity." .. k end
     end
-    local lookup = func_lookup_table[func]
-    if lookup then return "quake2." .. lookup end
+    for k,v in pairs(ent_meta) do
+        if v == func then return "entity." .. k end
+    end
+    for k,v in pairs(quake2) do
+        if v == func then return "quake2." .. k end 
+    end
+
+    print(ent_table.ClassName .. " : unable to find function assigned to " .. tostring(var_name))
 
 end
 
@@ -302,6 +308,9 @@ local function load_function(ent_table, func)
     local mode, name = (func or ""):match("([%w_]+)%.([%w_]+)")
     if mode == "entity" then
         for k,v in pairs(ent_table) do
+            if k == name then return v end
+        end
+        for k,v in pairs(ent_meta) do
             if k == name then return v end
         end
     elseif mode == "quake2" then
@@ -440,6 +449,7 @@ function save_entity_table(ent, edict_index)
     binwrite.uint32(ent:GetCollisionGroup())
     binwrite.vector3f(ent.rawmins or Vector(0,0,0))
     binwrite.vector3f(ent.rawmaxs or Vector(0,0,0))
+    binwrite.uint32(ent:GetSolidFlags())
     binwrite.uint8(ent:GetSolid())
     binwrite.uint8(ent.movetype)
     binwrite.uint8(ent.deadflag)
@@ -499,16 +509,17 @@ function load_entity_table(ent, tbl, edict_index)
     local rfx = binread.uint32()
     local event = binread.uint32()
     local health = binread.int32()
-    local clipmask = binread.uint32()
+    local collisiongroup = binread.uint32()
     local mins = binread.vector3f()
     local maxs = binread.vector3f()
+    local solidflags = binread.uint32()
     local solid = binread.uint8()
     local movetype = binread.uint8()
     local deadflag = binread.uint8()
 
     ent.origin = origin
     ent.deadflag = deadflag
-    ent:SetCollisionBounds(realmins, realmaxs)
+    --ent:SetCollisionBounds(realmins, realmaxs)
     ent:QSetPos( origin )
     ent:SetAngles( angles )
     ent:SetFrame( frame )
@@ -517,12 +528,14 @@ function load_entity_table(ent, tbl, edict_index)
     ent:SetRFX( rfx )
     ent:SetEvent( event )
     ent:SetHealth( health )
-    ent:SetCollisionGroup( clipmask )
+    ent:SetCollisionGroup( collisiongroup )
     ent:SetSolid(solid)
+    ent:SetSolidFlags(solidflags)
 
     --print(tostring(origin))
     --print(tostring(angles))
 
+    ent.angles = Vector(angles.pitch, angles.yaw, angles.roll)
     ent.rawmins = mins
     ent.rawmaxs = maxs
     ent.movetype = movetype
@@ -532,6 +545,11 @@ function load_entity_table(ent, tbl, edict_index)
     end
 
     binread.finish()
+
+    return {
+        realmins = realmins,
+        realmaxs = realmaxs,
+    }
 
 end
 
@@ -579,13 +597,15 @@ concommand.Add("q2_load_ent", function(p,c,a)
     ent:InitFields()
     ent.LoadingSave = true
 
-    load_entity_table(ent, held_ent, edict_index)
+    local res = load_entity_table(ent, held_ent, edict_index)
 
     ent:Spawn()
     ent:Activate()
 
     if not (ent.rawmaxs - ent.rawmins):IsZero() then
         ent:InitBox( ent.rawmins, ent.rawmaxs, ent.movetype )
+    else
+        ent:SetCollisionBounds( res.realmins, res.realmaxs )
     end
 
 end)
@@ -606,19 +626,19 @@ concommand.Add("q2_saveslot", function(p,c,a)
     end
 
     local ent_list = {}
+    local total_bytes = 0
     for _,v in ipairs(ents_to_save) do
         --print(tostring(v) .. " -> " .. tostring(v.PrintName))
         local tbl = save_entity_table(v, edict_index)
         --file.Write("tmp_ent_table.dat", tbl)
-        if tbl then
-            ent_list[#ent_list+1] = tbl
-        end
+        ent_list[#ent_list+1] = tbl
+        total_bytes = total_bytes + #tbl
     end
 
     local slot = tonumber(a[1])
     save_slots[slot] = ent_list
 
-    print("Save took " .. (SysTime() - t0) * 1000 .. "ms")
+    print("Save took " .. (SysTime() - t0) * 1000 .. "ms (" .. bit.rshift(total_bytes,10) .. "kb)")
 
 end)
 
@@ -649,18 +669,20 @@ concommand.Add("q2_loadslot", function(p,c,a)
 
     end
 
-    print("Loaded: " .. total_bytes .. " bytes")
+    print("Loaded: " .. bit.rshift(total_bytes,10) .. "kb")
 
     for k,v in ipairs(slot) do
 
         local ent = edict_index[k]
-        load_entity_table(ent, v, edict_index)
+        local res = load_entity_table(ent, v, edict_index)
 
         ent:Spawn()
         ent:Activate()
     
         if not (ent.rawmaxs - ent.rawmins):IsZero() then
             ent:InitBox( ent.rawmins, ent.rawmaxs, ent.movetype )
+        else
+            ent:SetCollisionBounds( res.realmins, res.realmaxs )
         end
     end
 

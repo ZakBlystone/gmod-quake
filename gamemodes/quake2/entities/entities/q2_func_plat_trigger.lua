@@ -14,6 +14,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
+    if self.LoadingSave then return end
+
     if SERVER then 
         self:SetTrigger(true)
         self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
@@ -28,8 +30,8 @@ end
 
 function ENT:PlatTouch(ent)
 
-    if IsValid(self.plat) then
-        self.plat:TriggerTouched(ent)
+    if IsValid(self.owner) then
+        self.owner:TriggerTouched(ent)
     end
 
 end

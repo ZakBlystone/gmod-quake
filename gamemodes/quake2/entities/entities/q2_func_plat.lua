@@ -23,6 +23,9 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+        -- Don't change anything if loading from savegame
+        if self.LoadingSave then return end
+
         self.nextthink = level.time + 1
         self.movetype = MOVETYPE_PUSH
         self.blocked = self.Blocked
@@ -132,7 +135,7 @@ function ENT:SpawnTrigger()
     trigger:SetMoveType(MOVETYPE_NONE)
     trigger:SetCollisionBounds(lmins, lmaxs)
     trigger:SetTrigger(true)
-    trigger.plat = self
+    trigger.owner = self
 
 end
 

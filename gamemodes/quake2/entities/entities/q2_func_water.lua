@@ -17,6 +17,8 @@ function ENT:Initialize()
 
     if SERVER then
 
+        if self.LoadingSave then return end
+
         G_SetMoveDir(self.q2_angles, self.movedir)
         self.use = self.WaterUse
         self.angles:Mul(0)
