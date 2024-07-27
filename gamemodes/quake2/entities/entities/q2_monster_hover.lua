@@ -95,14 +95,14 @@ end
 function ENT:StartAttack()
 
     self.info.currentmove = self.Hover_Move_Start_Attack
-    print("STARTING ATTACK")
+    --print("STARTING ATTACK")
 
 end
 
 function ENT:Attack()
 
     self.info.currentmove = self.Hover_Move_Attack1
-    print("ATTACK")
+    --print("ATTACK")
 
 end
 

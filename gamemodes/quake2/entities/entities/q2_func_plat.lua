@@ -52,7 +52,7 @@ function ENT:Initialize()
 
         if self.dmg == 0 then self.dmg = 2 end
         if spawn_temp.lip == 0 then spawn_temp.lip = 8 end
-        print("SPAWN WITH LIP: " .. spawn_temp.lip)
+        --print("SPAWN WITH LIP: " .. spawn_temp.lip)
 
         self.pos1 = self:QGetPos()
         self.pos2 = self:QGetPos()
@@ -85,7 +85,7 @@ function ENT:Initialize()
         self.move.accel = self.accel
         self.move.decel = self.decel
 
-        print("INIT NEXT THINK: " .. self.nextthink)
+        --print("INIT NEXT THINK: " .. self.nextthink)
         --self:SetMoveType(_G.MOVETYPE_PUSH) -- WE PUSH
         --self:SetSaveValue("m_flMoveDoneTime", CurTime() + 1000)
 
@@ -204,7 +204,7 @@ function ENT:GoUp()
 
     -- TODO: Team slave
 
-    print("GO UP HAPPEN")
+    --print("GO UP HAPPEN")
     self.move.state = STATE_UP
     self:MoveCalc(self.move.start_origin, self.HitTop)
 

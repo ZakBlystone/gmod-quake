@@ -71,7 +71,7 @@ end
 
 function ENT:BombTouch(other, tr)
 
-    print("BOMB TOUCHED, REMOVE")
+    --print("BOMB TOUCHED, REMOVE")
 
     G_UseTargets(self, self.activator)
 

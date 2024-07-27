@@ -136,7 +136,7 @@ function ENT:TriggerTouched(other, plane)
     if level.time < self.touch_debounce_time then return end
     self.touch_debounce_time = level.time + 1
 
-    print("USING DOOR: " .. tostring(self))
+    --print("USING DOOR: " .. tostring(self))
     door_use(self, other, other)
 
 end

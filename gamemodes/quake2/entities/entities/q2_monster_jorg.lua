@@ -90,15 +90,15 @@ end
 
 function ENT:Attack()
 
-    print("JORG WANTS ATTACK")
+    --print("JORG WANTS ATTACK")
 
     if math.random() <= 0.75 then
-        print("ATTACK 1")
+        --print("ATTACK 1")
         self.info.currentmove = self.Jorg_Move_Start_Attack1
         self:DoSound(self.Sound_Attack1, CHAN_AUTO)
         -- TODO: loop 'boss3/w_loop.wav'
     else
-        print("ATTACK 2")
+        --print("ATTACK 2")
         self.info.currentmove = self.Jorg_Move_Attack2
         self:DoSound(self.Sound_Attack2, CHAN_AUTO)
     end

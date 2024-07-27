@@ -192,7 +192,7 @@ end
 
 function ENT:FireWeapon()
 
-    print("SHOOTED")
+    --print("SHOOTED")
     local ang = self:GetAngles()
     local forward = ang:Forward()
     local start = self:MuzzlePos( MZ2_GLADIATOR_RAILGUN_1 )

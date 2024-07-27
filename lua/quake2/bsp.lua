@@ -44,7 +44,7 @@ end
 
 if SERVER then
 
-	local gmod_contents = {}
+	--[[local gmod_contents = {}
 	for k,v in pairs(_G) do
 		if k:find("CONTENTS_") then
 			gmod_contents[k] = v
@@ -65,7 +65,7 @@ if SERVER then
 				MsgC(Color(255,180,80), k .. " == " .. gmod_contents[v] .. "\n")
 			end
 		end
-	end
+	end]]
 
 end
 

@@ -97,7 +97,7 @@ function ENT:BFGThink()
             continue
         end
 
-        print(v)
+        --print(v)
 
         local min, max = v:WorldSpaceAABB()
         local point = (min + max) * 0.5

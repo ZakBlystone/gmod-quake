@@ -253,7 +253,6 @@ if SERVER then
 
     function level_postcleanup()
 
-        print("RECREATE TEMP GOAL")
         local tg = ents.FindByName("ai_temp_goal")
         if not IsValid(tg) then
             tg = ents.Create("q2_base_entity")
@@ -649,8 +648,6 @@ if SERVER then
         noise:SetOwner( ply )
         noise:Spawn()
         noise:SetFlagSV(SVF_NOCLIENT)
-
-        print("Allocate Noise: " .. #level.noise_table)
 
         level.noise_table[#level.noise_table+1] = noise
         return noise

@@ -17,7 +17,6 @@ function ENT:Initialize()
     if self.LoadingSave then return end
 
     local sf = self.spawnflags
-    print("SPAWNFLAGS: " .. sf)
 
     self.takedamage = DAMAGE_NO
 

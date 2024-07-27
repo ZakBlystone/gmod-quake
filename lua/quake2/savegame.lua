@@ -82,8 +82,6 @@ for _,v in ipairs(files) do
 
 end
 
-PrintTable(classname_hash)
-
 local save_field_blacklist = {
     ["s.origin"] = true,
     ["s.angles"] = true,

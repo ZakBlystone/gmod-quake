@@ -35,7 +35,7 @@ end
 
 function ENT:WaterUse(other, activator)
 
-    print("MOVE WATER")
+    --print("MOVE WATER")
     if self.is_closed then
         self.analog:Fire("open")
     else

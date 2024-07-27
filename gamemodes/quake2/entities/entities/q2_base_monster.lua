@@ -399,7 +399,7 @@ end
 
 function ENT:TriggerUsed(other, activator)
 
-    print("OK MONSTER WANTS TO SPAWN NOW: " .. tostring(self))
+    --print("OK MONSTER WANTS TO SPAWN NOW: " .. tostring(self))
 
     self.think = self.TriggerSpawn
     self.nextthink = level.time + level.frametime
@@ -434,7 +434,7 @@ function ENT:Start_Go()
     if self.target ~= nil then
 
         local notcombat, fixup, target = false, false, nil
-        print("LOOK FOR: " .. tostring(self.target))
+        --print("LOOK FOR: " .. tostring(self.target))
         for v in G_Find("targetname", self.target) do
             if v:GetClass() == "q2_point_combat" then
                 self.combattarget = self.target
@@ -715,7 +715,7 @@ function ENT:Die( other, dmg )
 
     if self.item then
         --TODO: drop an item
-        print("DROP ITEM: " .. tostring(self.item))
+        --print("DROP ITEM: " .. tostring(self.item))
     end
 
     if self.deathtarget ~= nil then self.target = self.deathtarget end
@@ -773,4 +773,4 @@ function ENT:BossExplode()
 
 end
 
-print("RELOAD MONSTER")
+--print("RELOAD MONSTER")

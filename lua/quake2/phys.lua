@@ -399,7 +399,6 @@ function phys_step( ent )
     if ent.velocity:Length() ~= 0 then
         if was_on_ground or (ent.CanSwim or ent.CanFly) then
             if not (ent:Health() <= 0 and not move_check_bottom(ent)) then
-                print("Apply friction to : " .. tostring(ent))
                 local vel = ent.velocity
                 local speed = math.sqrt(vel.x * vel.x + vel.y * vel.y)
                 if speed ~= 0 then
@@ -834,14 +833,13 @@ function door_go_up(self, activator)
 
     if not IsValid(activator) then return end
 
-    if self.moveinfo.state == STATE_UP then print("STATE IS UP, DON'T") return end
+    if self.moveinfo.state == STATE_UP then return end
     if self.moveinfo.state == STATE_TOP then
 
         if self.moveinfo.wait >= 0 then
             self.nextthink = level.time + self.moveinfo.wait
         end
 
-        print("STATE IS TOP, WAIT")
         return
 
     end
@@ -875,7 +873,6 @@ function door_use(self, other, activator)
 
     -- TODO team chain
 
-    print("DOOR USED: " .. tostring(self))
     if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
         if self.moveinfo.state == STATE_UP or self.moveinfo.state == STATE_TOP then
             -- TODO teamchain

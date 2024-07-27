@@ -29,7 +29,7 @@ function ENT:SVInitializeItem()
     local item = self.item
     if item == nil then print("NO ITEM TO INIT") return end
 
-    print("INITIALIZE ITEM: " .. tostring(item.classname))
+    --print("INITIALIZE ITEM: " .. tostring(item.classname))
 
     if item.classname == "key_power_cube" then
         self.spawnflags = 0

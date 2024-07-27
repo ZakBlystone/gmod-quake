@@ -73,7 +73,7 @@ function ENT:CheckAttack()
 
     if not IsValid(self.enemy) then return false end
 
-    print("BOSS 2 CHECK ATTACK")
+    --print("BOSS 2 CHECK ATTACK")
 
     if self.enemy:Health() > 0 then
 

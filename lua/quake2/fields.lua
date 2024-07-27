@@ -225,7 +225,7 @@ function field_parse(key, value, ent)
 
     local field = field_lookup[key]
     if field == nil then 
-        print(key .. " is not a valid field") 
+        --print(key .. " is not a valid field") 
         return 
     end
 

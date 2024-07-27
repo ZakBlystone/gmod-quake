@@ -678,15 +678,15 @@ function ENT:OnTakeDamage(dmg)
     self:SetHealth( prev_health - dmg:GetDamage() )
 
     if self:Health() > 0 then
-        print("->TAKE DAMAGE PAIN: " .. tostring(self) .. " " .. dmg:GetDamage())
+        --print("->TAKE DAMAGE PAIN: " .. tostring(self) .. " " .. dmg:GetDamage())
         self:Pain( dmg:GetAttacker(), dmg )
     end
 
     if self:Health() <= 0 and prev_health > 0 then
-        print("->TAKE DAMAGE DEATH: " .. tostring(self) .. " " .. dmg:GetDamage())
+        --print("->TAKE DAMAGE DEATH: " .. tostring(self) .. " " .. dmg:GetDamage())
         self:Die( dmg:GetAttacker(), dmg )
     elseif self:Health() <= 0 then
-        print("->ALREADY DEAD: " .. tostring(self) .. " : " .. prev_health .. " -> " .. tostring(self:Health()) )
+        --print("->ALREADY DEAD: " .. tostring(self) .. " : " .. prev_health .. " -> " .. tostring(self:Health()) )
     end
 
     if self.ShouldGib and self:Health() <= self.GibHealth then

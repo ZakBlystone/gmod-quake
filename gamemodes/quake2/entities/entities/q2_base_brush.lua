@@ -101,9 +101,9 @@ function ENT:InitClientPhysics(target)
             self.has_client_physics = true
             self.client_physics_target = target
             phys:EnableMotion(false)
-            print("INITIALIZED CL_PHYSICS ON: " .. tostring(self))
+            --print("INITIALIZED CL_PHYSICS ON: " .. tostring(self))
         else
-            print("FAILED CL_PHYSICS ON: " .. tostring(self))
+            --print("FAILED CL_PHYSICS ON: " .. tostring(self))
         end
 
     end

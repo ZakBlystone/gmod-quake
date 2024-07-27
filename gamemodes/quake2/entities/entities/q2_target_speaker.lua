@@ -31,7 +31,7 @@ function ENT:Initialize()
             self.attenuation = 0
         end
 
-        print("SPEAKER SETUP: " .. tostring(self.sound_to_play) .. " : " .. self.volume)
+        --print("SPEAKER SETUP: " .. tostring(self.sound_to_play) .. " : " .. self.volume)
 
         if bit.band(self.spawnflags, 1) ~= 0 then
             self.loop_sound = true
