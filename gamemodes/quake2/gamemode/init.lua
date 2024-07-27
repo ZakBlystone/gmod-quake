@@ -43,6 +43,14 @@ function GM:DoPlayerDeath( ply, attacker, dmg )
 
 end
 
+function GM:PlayerDeathThink( ply )
+
+    if not level_player_death_think( ply ) then return true end
+
+    return BaseClass.PlayerDeathThink( self, ply )
+
+end
+
 function GM:PlayerInitialSpawn( ply, transition )
 
     level_init_player( ply, transition )

@@ -198,6 +198,8 @@ if SERVER then
 
     function level_init()
 
+        print("***LEVEL INIT***")
+
         local tg = ents.FindByName("ai_temp_goal")
         if not IsValid(tg) then
             tg = ents.Create("q2_base_entity")
@@ -208,6 +210,9 @@ if SERVER then
         end
         level.ai_temp_goal = tg
         level.is_quake2 = #ents.FindByClass("q2_worldspawn") > 0
+
+        -- cannot save checkpoint immediately, entities are still setting up
+        level.pending_save_ticks = 2
 
     end
 
@@ -555,6 +560,34 @@ if SERVER then
 
     end 
 
+    local cvar_force_coop_respawn = CreateConVar(
+        "q2_force_coop_respawn", "0", FCVAR_ARCHIVE)
+
+    function level_player_death_think(ply)
+
+        if session_get().coop == 0 and not cvar_force_coop_respawn:GetBool() then 
+            
+            if (ply.NextSpawnTime or 0) > CurTime() then return end
+
+            if ply:IsBot() or 
+                ply:KeyPressed( IN_ATTACK ) or 
+                ply:KeyPressed( IN_ATTACK2 ) or 
+                ply:KeyPressed( IN_JUMP ) then
+                
+                if level.save_checkpoint then
+                    loadgame_from_binary(level.save_checkpoint)
+                end
+
+                print("WE RESPAWN THE PLAYER")
+                ply:Spawn()
+            end
+
+            return false
+        end
+        return true
+
+    end
+
     function level_spawn_player(ply, transition)
 
         if not ply.client then
@@ -655,6 +688,15 @@ if SERVER then
     end
 
     function level_run_frame()
+
+        if level.pending_save_ticks then
+            level.pending_save_ticks = level.pending_save_ticks - 1
+            if level.pending_save_ticks <= 0 then
+                print("***SAVING CHECKPOINT***")
+                level.save_checkpoint = savegame_to_binary()
+                level.pending_save_ticks = nil
+            end
+        end
 
         level.frame_gc = collectgarbage("count")
 

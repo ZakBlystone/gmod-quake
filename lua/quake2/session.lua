@@ -3,10 +3,10 @@ module("quake2", package.seeall)
 local default_session = {
     skill = SKILL_HARDPLUS,--SKILL_HARDPLUS,
     deathmatch = 0,
-    coop = 1,
+    coop = 0,
     singleplayer = 0,
     dmflags = 0,
-    coop_pickup_weapons = 1,
+    coop_pickup_weapons = 0,
     disable_computer = false,
     serverflags = 0x0,
     spawnpoint = nil,
