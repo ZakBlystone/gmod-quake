@@ -2,7 +2,14 @@ module("quake2", package.seeall)
 
 if CLIENT then return end
 
-SAVEGAME_VERSION = 1
+SAVEGAME_VERSION = 2
+
+SAVEF_DEFAULT = 0
+SAVEF_PLAYERS = 1
+SAVEF_PLAYERPERSIST = 2
+SAVEF_PLAYERTRANSFORMS = 4
+
+SAVEMASK_REQUIRES_PLAYERS = bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
 
 local str_null = "\xFF"
 local ent_meta = FindMetaTable("Entity")
@@ -316,7 +323,13 @@ local function should_serialize_entity(ent)
 
 end
 
-function savegame_to_binary(save_single_entity)
+function savegame_to_binary(flags, save_single_entity)
+
+    flags = flags or SAVEF_DEFAULT
+
+    if bit.band(flags, SAVEMASK_REQUIRES_PLAYERS) ~= 0 then
+        flags = bit.bor(flags, SAVEF_PLAYERS)
+    end
 
     -- choose what entities to save (concrete quake2 entities)
     local ents_to_save = {}
@@ -329,6 +342,7 @@ function savegame_to_binary(save_single_entity)
 
     binwrite.begin()
     binwrite.uint32(SAVEGAME_VERSION)
+    binwrite.uint32(flags)
     binwrite.nullstr(game.GetMap())
     binwrite.uint32(#ents_to_save)
 
@@ -372,6 +386,51 @@ function savegame_to_binary(save_single_entity)
         binwrite.uint32(0xFFFFFFFF)
     end
 
+    -- write players
+    if bit.band(flags, SAVEF_PLAYERS) ~= 0 then
+        print("Save players: " .. #level.players)
+        binwrite.uint32(#level.players)
+        for _, ply in ipairs(level.players) do
+            binwrite.int32(edict_index[ply:EntIndex()])
+
+            -- write player transforms
+            if bit.band(flags, SAVEF_PLAYERTRANSFORMS) ~= 0 then
+                print("Save player transforms: " .. tostring(ply))
+                binwrite.vector3f(ply:GetPos())
+                binwrite.angle3f(ply:GetAngles())
+                binwrite.angle3f(ply:EyeAngles())
+            end
+
+            -- write player persistent data
+            if bit.band(flags, SAVEF_PLAYERPERSIST) ~= 0 then
+                print("Save player persist: " .. tostring(ply))
+                local pers = ply.client.pers
+                binwrite.int32(pers.health)
+                binwrite.int32(pers.max_health)
+                binwrite.int32(pers.selected_item)
+                binwrite.int32(pers.max_bullets)
+                binwrite.int32(pers.max_shells)
+                binwrite.int32(pers.max_rockets)
+                binwrite.int32(pers.max_grenades)
+                binwrite.int32(pers.max_cells)
+                binwrite.int32(pers.max_slugs)
+
+                binwrite.int32(pers.weapon and pers.weapon.index or -1)
+                binwrite.int32(pers.lastweapon and pers.lastweapon.index or -1)
+
+                binwrite.int32(pers.power_cubes)
+                binwrite.int32(pers.score)
+                binwrite.int32(pers.game_helpchanged)
+                binwrite.int32(pers.helpchanged)
+                binwrite.int32(pers.spectator and 1 or 0)
+
+                for i=1, 256 do
+                    binwrite.int32(pers.inventory[i])
+                end
+            end
+        end
+    end
+
     return binwrite.finish()
 
 end
@@ -388,6 +447,8 @@ function loadgame_from_binary(bin)
             version .. " != " .. SAVEGAME_VERSION)
         return
     end
+
+    local flags = binread.uint32()
 
     -- check to ensure save is for current map
     local mapname = binread.nullstr()
@@ -457,6 +518,71 @@ function loadgame_from_binary(bin)
 
     end
 
+    -- read players
+    if bit.band(flags, SAVEF_PLAYERS) ~= 0 then
+        local num = binread.uint32()
+        print("Load players: " .. num)
+        for i=1, num do
+            local plyid = binread.int32()
+            local ply = edict_index[plyid]
+
+            local pos = ply:GetPos()
+            local angles = ply:GetAngles()
+            local eyeangles = ply:EyeAngles()
+
+            -- read player transforms
+            if bit.band(flags, SAVEF_PLAYERTRANSFORMS) ~= 0 then
+                print("Load player transforms: " .. tostring(ply))
+                pos = binread.vector3f()
+                angles = binread.angle3f()
+                eyeangles = binread.angle3f()
+            end
+
+            -- read player persistent data
+            if bit.band(flags, SAVEF_PLAYERPERSIST) ~= 0 then
+                print("Load player persist: " .. tostring(ply))
+                local pers = ply.client.pers
+                pers.health = binread.int32()
+                pers.max_health = binread.int32()
+                pers.selected_item = binread.int32()
+                pers.max_bullets = binread.int32()
+                pers.max_shells = binread.int32()
+                pers.max_rockets = binread.int32()
+                pers.max_grenades = binread.int32()
+                pers.max_cells = binread.int32()
+                pers.max_slugs = binread.int32()
+
+                local weapon = binread.int32()
+                local lastweapon = binread.int32()
+
+                if weapon ~= -1 then
+                pers.weapon = item_get_by_index(weapon)
+                end
+
+                if lastweapon ~= -1 then
+                pers.lastweapon = item_get_by_index(lastweapon)
+                end
+
+                pers.power_cubes = binread.int32()
+                pers.score = binread.int32()
+                pers.game_helpchanged = binread.int32()
+                pers.helpchanged = binread.int32()
+                pers.spectator = (binread.int32() ~= 0)
+
+                for i=1, 256 do
+                    pers.inventory[i] = binread.int32()
+                end
+            end
+
+            if IsValid(ply) then
+                ply:Spawn()
+                ply:SetPos(pos)
+                ply:SetAngles(angles)
+                ply:SetEyeAngles(eyeangles)
+            end
+        end
+    end
+
     binread.finish()
 
     return entities
@@ -469,7 +595,7 @@ concommand.Add("q2_save_ent", function(p,c,a)
     local ent = p:GetEyeTrace().Entity
     if not IsValid(ent) then return end
 
-    held_ent = savegame_to_binary(ent)
+    held_ent = savegame_to_binary(SAVEF_DEFAULT, ent)
 
 end)
 
@@ -494,7 +620,9 @@ concommand.Add("q2_saveslot", function(p,c,a)
     local t0 = SysTime()
 
     local slot = tonumber(a[1])
-    save_slots[slot] = savegame_to_binary()
+    save_slots[slot] = savegame_to_binary(
+        bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
+    )
 
     print("Save took " .. (SysTime() - t0) * 1000 .. 
         "ms (" .. bit.rshift(#save_slots[slot],10) .. "kb)")

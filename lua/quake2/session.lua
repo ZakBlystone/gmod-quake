@@ -48,7 +48,7 @@ end
 function session_save_mapstate()
 
     local session = session_get()
-    local binary = savegame_to_binary()
+    local binary = savegame_to_binary(SAVEF_PLAYERTRANSFORMS)
     local compress = util.Compress(binary)
     local base64 = util.Base64Encode(compress)
     session.map_states[level.mapname] = base64
