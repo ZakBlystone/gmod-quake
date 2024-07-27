@@ -540,10 +540,6 @@ function load_entity_table(ent, tbl, edict_index)
     ent.rawmaxs = maxs
     ent.movetype = movetype
 
-    if classname == "q2_func_door_trigger" then
-        print("DOOR TRIGGER: " .. tostring(realmins) .. " " .. tostring(realmaxs))
-    end
-
     binread.finish()
 
     return {
@@ -624,6 +620,10 @@ concommand.Add("q2_saveslot", function(p,c,a)
     for k,v in ipairs(ents_to_save) do
         edict_index[safe_ent_index(v)] = k
     end
+    for _, ply in ipairs(level.players) do
+        local hash = bit.band(util.CRC(ply:SteamID()), 0x7FFFFFFF)
+        edict_index[ply:EntIndex()] = -hash
+    end
 
     local ent_list = {}
     local total_bytes = 0
@@ -634,6 +634,18 @@ concommand.Add("q2_saveslot", function(p,c,a)
         ent_list[#ent_list+1] = tbl
         total_bytes = total_bytes + #tbl
     end
+
+    binwrite.begin()
+    binwrite.uint32(#level.timers)
+    print("save " .. #level.timers .. " timers")
+    for _,v in ipairs(level.timers) do
+        binwrite.int32(edict_index[safe_ent_index(v.ent)] or 0)
+        binwrite.int32(edict_index[safe_ent_index(v.activator)] or 0)
+        binwrite.float32(v.time - level.time)
+        binwrite.int32(v.idx)
+    end
+    local timers = binwrite.finish()
+    ent_list._timers = timers
 
     local slot = tonumber(a[1])
     save_slots[slot] = ent_list
@@ -655,6 +667,12 @@ concommand.Add("q2_loadslot", function(p,c,a)
 
     local total_bytes = 0
     local edict_index = {}
+
+    for _, ply in ipairs(level.players) do
+        local hash = bit.band(util.CRC(ply:SteamID()), 0x7FFFFFFF)
+        edict_index[-hash] = ply
+    end
+
     for k,v in ipairs(slot) do
 
         binread.begin_str(v)
@@ -685,6 +703,22 @@ concommand.Add("q2_loadslot", function(p,c,a)
             ent:SetCollisionBounds( res.realmins, res.realmaxs )
         end
     end
+
+    level.timers = {}
+    binread.begin_str(slot._timers)
+    local num = binread.uint32()
+    print("load " .. num .. " timers")
+    for i=1, num do
+        level.timers[#level.timers+1] = {
+            ent = edict_index[binread.int32()],
+            activator = edict_index[binread.int32()],
+            time = level.time + binread.float32(),
+            idx = binread.int32(),
+        }
+    end
+    binread.finish()
+
+    PrintTable(level.timers)
 
     print("Load took " .. (SysTime() - t0) * 1000 .. "ms")
 

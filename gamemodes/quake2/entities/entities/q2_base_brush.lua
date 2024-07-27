@@ -33,7 +33,7 @@ function ENT:Initialize()
         if not self.UseSourceAnalog then
             if self.model ~= nil then
                 self:SetModel( self.model )
-                self:SetAngles(Angle(0,0,0))
+                self:QSetAngles(Angle(0,0,0))
                 self:SetSolid(SOLID_BSP)
                 self:SetMoveType(MOVETYPE_NONE)
                 self.mins, self.maxs = self:GetCollisionBounds()

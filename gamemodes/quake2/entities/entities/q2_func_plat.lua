@@ -23,13 +23,14 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+        self.move = self.moveinfo
+
         -- Don't change anything if loading from savegame
         if self.LoadingSave then return end
 
         self.nextthink = level.time + 1
         self.movetype = MOVETYPE_PUSH
         self.blocked = self.Blocked
-        self.move = self.moveinfo
         
         if self.speed == 0 then
             self.speed = 20

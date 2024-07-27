@@ -35,6 +35,8 @@ if not G_ENTITY_META_DETOUR_Q2 then
     G_ENTITY_META_DETOUR_Q2 = true
     local RawSetPos = entity_meta.SetPos
     local RawGetPos = entity_meta.GetPos
+    local RawGetAngles = entity_meta.GetAngles
+    local RawSetAngles = entity_meta.SetAngles
 
     entity_meta.GetPos = function(ent, raw)
         if (not ent.IsQuake2 or not ent.origin) or raw then
@@ -51,6 +53,23 @@ if not G_ENTITY_META_DETOUR_Q2 then
         --MsgC(Color(255,80,100), "SetPos: " .. tostring(v) .. "\n")
         ent.origin:Set(v)
     end
+
+    local a_angle = Angle()
+    entity_meta.GetAngles = function(ent, raw)
+        if (not ent.IsQuake2 or not ent.angles) or raw then
+            return RawGetAngles(ent)
+        end
+        a_angle:SetUnpacked(ent.angles:Unpack())
+        return a_angle
+    end
+
+    entity_meta.SetAngles = function(ent, v, raw)
+        if (not ent.IsQuake2 or not ent.angles) or raw then
+            return RawSetAngles(ent, v)
+        end
+
+        ent.angles:SetUnpacked(v:Unpack())
+    end
 end
 
 if SERVER then
@@ -61,6 +80,14 @@ if SERVER then
 
     function ENT:QGetPos()
         return self:GetPos(true)
+    end
+
+    function ENT:QSetAngles(v)
+        self:SetAngles(v, true)
+    end
+
+    function ENT:QGetAngles()
+        return self:GetAngles(true)
     end
 
 end
@@ -298,6 +325,8 @@ function ENT:QThink()
     if self.deadflag == DEAD_DEAD then
         self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
     end
+
+    self:QSetAngles(self:GetAngles())
 
 end
 

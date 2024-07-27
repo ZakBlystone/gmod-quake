@@ -111,11 +111,7 @@ if SERVER then
 
         if ent.delay ~= nil and ent.delay ~= 0 and not nodelay then
 
-            level_timer(level.time + ent.delay, function()
-            
-                G_UseTargets(ent, activator, true)
-
-            end)
+            level_timer(level.time + ent.delay, ent, activator)
             return
 
         end

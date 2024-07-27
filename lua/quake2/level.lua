@@ -288,13 +288,13 @@ if SERVER then
 
     end
 
-    function level_timer(time, func)
+    function level_timer(time, ent, activator)
 
         --print( string.rep("\t", indent) .. "CREATE TIMER: " .. tostring(t_idx))
 
-
         level.timers[#level.timers+1] = {
-            func = func,
+            ent = ent,
+            activator = activator,
             time = time,
             idx = t_idx,
         }
@@ -688,7 +688,8 @@ if SERVER then
             if t.time <= level.time then
                 --print(string.rep("\t", indent) .. "EXEC TIMER[" .. i .. "]: " .. tostring(t.idx))
                 --indent = indent + 1
-                t.func()
+                --t.func()
+                G_UseTargets(t.ent, t.activator, true)
                 --indent = indent - 1
                 table.remove(level.timers,i)
             else
