@@ -20,7 +20,7 @@ function ENT:Initialize()
     
         local aimdir = self.aimdir or Vector(0,0,1)
 
-        self:SetAngles( aimdir:Angle() )
+        self:QSetAngles( aimdir:Angle() )
         self.movetype = MOVETYPE_FLYMISSILE
         self.clipmask = MASK_SHOT
         self:SetFlagFX(EF_GRENADE)

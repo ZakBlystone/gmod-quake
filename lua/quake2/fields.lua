@@ -106,6 +106,7 @@ fields = {
     {"q2_angles", "q2_angles", F_ANGLES, FFL_NOSPAWN},
     {"flags", "flags", F_INT, FFL_NOSPAWN},
     {"svflags", "svflags", F_INT, FFL_NOSPAWN},
+    {"clipmask", "clipmask", F_INT, FFL_NOSPAWN},
     {"timestamp", "timestamp", F_FLOAT, FFL_NOSPAWN},
     {"movedir", "movedir", F_VECTOR, FFL_NOSPAWN},
     {"pos1", "pos1", F_VECTOR, FFL_NOSPAWN},

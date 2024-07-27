@@ -65,7 +65,7 @@ function ENT:BombPrethink()
     local ang = v:Angle()
     ang.r = diff + 10
 
-    self:SetAngles(ang)
+    self:QSetAngles(ang)
 
 end
 

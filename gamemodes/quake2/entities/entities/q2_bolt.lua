@@ -14,11 +14,17 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+
+        self.remove_after = 4
+        self.force_solid = true
+
+        if self.LoadingSave then return end
+
         local delay = 2.5
         local aimdir = self.aimdir or Vector(0,0,1)
         local speed = self.speed == 0 and 100 or self.speed
 
-        self:SetAngles( aimdir:Angle() )
+        self:QSetAngles( aimdir:Angle() )
 
         self.velocity = aimdir * speed
         self.movetype = MOVETYPE_FLYMISSILE
@@ -28,9 +34,7 @@ function ENT:Initialize()
         self.nextthink = level.time + 0.5
         self.think = self.ReLoop
         self.touch = self.BoltTouch
-        self.remove_after = 4
 
-        self.force_solid = true
         self:SetSolid(SOLID_NONE)
         --self:SetSolid(SOLID_BBOX)
         --self:SetMoveType(MOVETYPE_NONE)
