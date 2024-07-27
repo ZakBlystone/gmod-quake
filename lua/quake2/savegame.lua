@@ -2,6 +2,8 @@ module("quake2", package.seeall)
 
 if CLIENT then return end
 
+SAVEGAME_VERSION = 1
+
 local str_null = "\xFF"
 local ent_meta = FindMetaTable("Entity")
 
@@ -19,7 +21,8 @@ local function save_function(ent_table, func, var_name)
         if v == func then return "quake2." .. k end 
     end
 
-    print(ent_table.ClassName .. " : unable to find function assigned to " .. tostring(var_name))
+    print(ent_table.ClassName .. 
+        " : unable to find function assigned to " .. tostring(var_name))
 
 end
 
@@ -48,7 +51,8 @@ local function load_function(ent_table, func)
     else
         error("Malformed func str '" .. tostring(func) .. "'")
     end
-    ErrorNoHalt("Could not find function: " .. tostring(name) .. " [" .. tostring(mode) .. "]\n")
+    ErrorNoHalt("Could not find function: " .. 
+        tostring(name) .. " [" .. tostring(mode) .. "]\n")
 
 end
 
@@ -58,6 +62,27 @@ local function load_move(ent_table, move)
     return ent_table[move]
 
 end
+
+-- build a hash of all custom entities
+-- need to use file.Find for this because entities haven't loaded yet
+local classname_hash = {}
+local files = file.Find("gamemodes/quake2/entities/entities/*.lua", "GAME")
+for _,v in ipairs(files) do
+
+    local classname = string.match(v, "^(q2_[^%.]*)")
+    assert(classname)
+
+    local hash = tonumber(util.CRC(classname))
+    if classname_hash[hash] then 
+        error("ENTITYNAME HASH COLLISION: " .. 
+            classname .. " <-> " .. classname_hash[hash]) 
+    end
+    classname_hash[hash] = classname
+    classname_hash[classname] = hash
+
+end
+
+PrintTable(classname_hash)
 
 local save_field_blacklist = {
     ["s.origin"] = true,
@@ -89,7 +114,9 @@ local save_writers = {
     [F_VECTOR] = binwrite.vector3f,
     [F_ANGLEHACK] = binwrite.float32,
     [F_EDICT] = binwrite.int32,
-    [F_ITEM] = function(it) return binwrite.nullstr(it and it.classname or str_null) end,
+    [F_ITEM] = function(it) 
+        return binwrite.nullstr(it and it.classname or str_null) 
+    end,
     [F_CLIENT] = nil,
     [F_FUNCTION] = binwrite.nullstr,
     [F_MMOVE] = binwrite.nullstr,
@@ -106,7 +133,9 @@ local load_readers = {
     [F_EDICT] = binread.int32,
     [F_ITEM] = function()
         local str = binread.nullstr()
-        if str ~= str_null then return item_find_by_class(str) end
+        if str ~= str_null then 
+            return item_find_by_class(str) 
+        end
     end,
     [F_CLIENT] = nil,
     [F_FUNCTION] = binread.nullstr,
@@ -132,9 +161,6 @@ end
 
 function save_entity_table(ent, edict_index)
 
-    binwrite.begin()
-    binwrite.nullstr(ent:GetClass())
-
     local ent_table = ent:GetTable()
     for _,v in ipairs(fields) do
         local name = v[1]
@@ -151,7 +177,9 @@ function save_entity_table(ent, edict_index)
 
         local handler = save_handlers[dtype]
         if handler then data = handler(ent_table, data, name) end
-        if dtype == F_EDICT then data = edict_index[safe_ent_index(data)] or 0 end
+        if dtype == F_EDICT then 
+            data = edict_index[safe_ent_index(data)] or 0 
+        end
 
         --print("WRITE: " .. path .. " -> " .. tostring(data))
 
@@ -170,29 +198,23 @@ function save_entity_table(ent, edict_index)
     binwrite.vector3f(maxs)
     binwrite.vector3f(ent:QGetPos())
     binwrite.angle3f(ent:GetAngles())
-    binwrite.int32(ent:GetFrame())
-    binwrite.int32(ent:GetSkinNum())
+    binwrite.uint16(ent:GetFrame())
+    binwrite.uint16(ent:GetSkinNum())
     binwrite.uint32(ent:GetFX())
     binwrite.uint32(ent:GetRFX())
-    binwrite.uint32(ent:GetEvent())
-    binwrite.int32(ent:Health())
-    binwrite.uint32(ent:GetCollisionGroup())
+    binwrite.uint8(ent:GetEvent())
+    binwrite.int16(ent:Health())
     binwrite.vector3f(ent.rawmins or Vector(0,0,0))
     binwrite.vector3f(ent.rawmaxs or Vector(0,0,0))
     binwrite.uint32(ent:GetSolidFlags())
     binwrite.uint8(ent:GetSolid())
+    binwrite.uint8(ent:GetCollisionGroup())
     binwrite.uint8(ent.movetype)
     binwrite.uint8(ent.deadflag)
-
-    local output = binwrite.finish()
-    return output
 
 end
 
 function load_entity_table(ent, tbl, edict_index)
-
-    binread.begin_str(tbl)
-    local classname = binread.nullstr()
 
     local ent_table = ent:GetTable()
     for _,v in ipairs(fields) do
@@ -215,7 +237,9 @@ function load_entity_table(ent, tbl, edict_index)
 
         local handler = load_handlers[dtype]
         if handler then src_data = handler(ent_table, src_data) end
-        if dtype == F_EDICT then src_data = edict_index[src_data] end
+        if dtype == F_EDICT then 
+            src_data = edict_index[src_data] 
+        end
 
         --print("READ: " .. path .. " -> " .. tostring(src_data))
 
@@ -233,23 +257,22 @@ function load_entity_table(ent, tbl, edict_index)
     local realmaxs = binread.vector3f()
     local origin = binread.vector3f()
     local angles = binread.angle3f()
-    local frame = binread.int32()
-    local skinnum = binread.int32()
+    local frame = binread.uint16()
+    local skinnum = binread.uint16()
     local fx = binread.uint32()
     local rfx = binread.uint32()
-    local event = binread.uint32()
-    local health = binread.int32()
-    local collisiongroup = binread.uint32()
+    local event = binread.uint8()
+    local health = binread.int16()
     local mins = binread.vector3f()
     local maxs = binread.vector3f()
     local solidflags = binread.uint32()
     local solid = binread.uint8()
+    local collisiongroup = binread.uint8()
     local movetype = binread.uint8()
     local deadflag = binread.uint8()
 
     ent.origin = origin
     ent.deadflag = deadflag
-    --ent:SetCollisionBounds(realmins, realmaxs)
     ent:QSetPos( origin )
     ent:SetAngles( angles )
     ent:SetFrame( frame )
@@ -262,16 +285,12 @@ function load_entity_table(ent, tbl, edict_index)
     ent:SetSolid(solid)
     ent:SetSolidFlags(solidflags)
 
-    --print(tostring(origin))
-    --print(tostring(angles))
-
     ent.angles = Vector(angles.pitch, angles.yaw, angles.roll)
     ent.rawmins = mins
     ent.rawmaxs = maxs
     ent.movetype = movetype
 
-    binread.finish()
-
+    -- return values to be applied after entity spawns
     return {
         realmins = realmins,
         realmaxs = realmaxs,
@@ -288,64 +307,23 @@ local function should_serialize_entity(ent)
 
 end
 
-local held_ent = nil
-concommand.Add("q2_save_ent", function(p,c,a)
+function savegame_to_binary(save_single_entity)
 
-    local edict_index = {}
-    for k,v in ipairs(level.entities) do
-        edict_index[safe_ent_index(v)] = k
-    end
-
-    local ent = p:GetEyeTrace().Entity
-    if not IsValid(ent) then return end
-
-    local tbl = save_entity_table(ent, edict_index)
-    print(#tbl .. " bytes.")
-
-    held_ent = tbl
-
-end)
-
-concommand.Add("q2_load_ent", function(p,c,a)
-
-    if held_ent == nil then return end
-
-    local edict_index = {}
-    for k,v in ipairs(level.entities) do
-        edict_index[k] = v
-    end
-
-    binread.begin_str(held_ent)
-    local classname = binread.nullstr()
-    binread.finish()
-
-    local ent = ents.Create(classname)
-    ent:InitFields()
-    ent.LoadingSave = true
-
-    local res = load_entity_table(ent, held_ent, edict_index)
-
-    ent:Spawn()
-    ent:Activate()
-
-    if not (ent.rawmaxs - ent.rawmins):IsZero() then
-        ent:InitBox( ent.rawmins, ent.rawmaxs, ent.movetype )
-    else
-        ent:SetCollisionBounds( res.realmins, res.realmaxs )
-    end
-
-end)
-
-local save_slots = {}
-concommand.Add("q2_saveslot", function(p,c,a)
-
-    local t0 = SysTime()
+    -- choose what entities to save (concrete quake2 entities)
     local ents_to_save = {}
     for _,v in ipairs(level.entities) do
+        if save_single_entity and v ~= save_single_entity then continue end
         if not should_serialize_entity(v) then continue end
+        assert(classname_hash[v:GetClass()])
         ents_to_save[#ents_to_save+1] = v
     end
 
+    binwrite.begin()
+    binwrite.uint32(SAVEGAME_VERSION)
+    binwrite.nullstr(game.GetMap())
+    binwrite.uint32(#ents_to_save)
+
+    -- build edict index for all saved entities (including players)
     local edict_index = {}
     for k,v in ipairs(ents_to_save) do
         edict_index[safe_ent_index(v)] = k
@@ -355,71 +333,98 @@ concommand.Add("q2_saveslot", function(p,c,a)
         edict_index[ply:EntIndex()] = -hash
     end
 
-    local ent_list = {}
-    local total_bytes = 0
+    -- if saving a single entity, fill edict table with level entities
+    if save_single_entity then
+        for _,v in ipairs(level.entities) do
+            edict_index[safe_ent_index(v)] = v:EntIndex()
+        end
+    end
+
+    -- write classnames
     for _,v in ipairs(ents_to_save) do
-        --print(tostring(v) .. " -> " .. tostring(v.PrintName))
-        local tbl = save_entity_table(v, edict_index)
-        --file.Write("tmp_ent_table.dat", tbl)
-        ent_list[#ent_list+1] = tbl
-        total_bytes = total_bytes + #tbl
+        binwrite.uint32(classname_hash[v:GetClass()])
     end
 
-    binwrite.begin()
-    binwrite.uint32(#level.timers)
-    print("save " .. #level.timers .. " timers")
-    for _,v in ipairs(level.timers) do
-        binwrite.int32(edict_index[safe_ent_index(v.ent)] or 0)
-        binwrite.int32(edict_index[safe_ent_index(v.activator)] or 0)
-        binwrite.float32(v.time - level.time)
-        binwrite.int32(v.idx)
-    end
-    local timers = binwrite.finish()
-    ent_list._timers = timers
-
-    local slot = tonumber(a[1])
-    save_slots[slot] = ent_list
-
-    print("Save took " .. (SysTime() - t0) * 1000 .. "ms (" .. bit.rshift(total_bytes,10) .. "kb)")
-
-end)
-
-concommand.Add("q2_loadslot", function(p,c,a)
-
-    local slot = save_slots[tonumber(a[1])]
-    if not slot then print("Unknown slot: " .. tostring(slot)) return end
-
-    local t0 = SysTime()
-    for _,v in ipairs(level.entities) do
-        if not should_serialize_entity(v) then continue end
-        v:Remove()
+    -- write entities
+    for _,v in ipairs(ents_to_save) do
+        save_entity_table(v, edict_index)
     end
 
-    local total_bytes = 0
+    -- write level timers
+    if not save_single_entity then
+        binwrite.uint32(#level.timers)
+        for _,v in ipairs(level.timers) do
+            binwrite.int32(edict_index[safe_ent_index(v.ent)] or 0)
+            binwrite.int32(edict_index[safe_ent_index(v.activator)] or 0)
+            binwrite.float32(v.time - level.time)
+            binwrite.int32(v.idx)
+        end
+    else
+        binwrite.uint32(0xFFFFFFFF)
+    end
+
+    return binwrite.finish()
+
+end
+
+function loadgame_from_binary(bin)
+
+    binread.begin_str(bin)
+    local version = binread.uint32()
+
+    -- check save data version
+    if version ~= SAVEGAME_VERSION then
+        binread.finish()
+        ErrorNoHalt("Savegame version doesn't match " .. 
+            version .. " != " .. SAVEGAME_VERSION)
+        return
+    end
+
+    -- check to ensure save is for current map
+    local mapname = binread.nullstr()
+    if mapname ~= level.mapname then
+        binread.finish()
+        ErrorNoHalt("Savegame map doesn't match " .. 
+            mapname .. " != " .. level.mapname)
+        return
+    end
+
+    local num = binread.uint32()
+    local entities = {}
     local edict_index = {}
 
+    if num == 1 then
+        -- if loading a single entity, link level entities into index
+        -- leave level entities in-tact
+        for _,v in ipairs(level.entities) do
+            edict_index[v:EntIndex()] = v
+        end
+    else
+        -- if loading entire level, delete all level entities that
+        -- might get serialized over
+        for _,v in ipairs(level.entities) do
+            if not should_serialize_entity(v) then continue end
+            v:Remove()
+        end
+    end
+
+    -- create entities, adding each one to the edict index
+    for i=1, num do
+        local ent = ents.Create(classname_hash[binread.uint32()])
+        ent:InitFields()
+        ent.LoadingSave = true
+        edict_index[i] = ent
+        entities[#entities+1] = ent
+    end
+
+    -- add players to edict index
     for _, ply in ipairs(level.players) do
         local hash = bit.band(util.CRC(ply:SteamID()), 0x7FFFFFFF)
         edict_index[-hash] = ply
     end
 
-    for k,v in ipairs(slot) do
-
-        binread.begin_str(v)
-        local classname = binread.nullstr()
-        binread.finish()
-
-        local ent = ents.Create(classname)
-        ent:InitFields()
-        ent.LoadingSave = true
-        edict_index[k] = ent
-        total_bytes = total_bytes + #v
-
-    end
-
-    print("Loaded: " .. bit.rshift(total_bytes,10) .. "kb")
-
-    for k,v in ipairs(slot) do
+    -- read entities
+    for k,v in ipairs(entities) do
 
         local ent = edict_index[k]
         local res = load_entity_table(ent, v, edict_index)
@@ -432,35 +437,95 @@ concommand.Add("q2_loadslot", function(p,c,a)
         else
             ent:SetCollisionBounds( res.realmins, res.realmaxs )
         end
+
     end
 
-    level.timers = {}
-    binread.begin_str(slot._timers)
-    local num = binread.uint32()
-    print("load " .. num .. " timers")
-    for i=1, num do
-        level.timers[#level.timers+1] = {
-            ent = edict_index[binread.int32()],
-            activator = edict_index[binread.int32()],
-            time = level.time + binread.float32(),
-            idx = binread.int32(),
-        }
+    -- read timers
+    local num_timers = binread.uint32()
+    if num_timers ~= 0xFFFFFFFF then
+
+        level.timers = {}
+        print("load " .. num_timers .. " timers")
+        for i=1, num_timers do
+            level.timers[#level.timers+1] = {
+                ent = edict_index[binread.int32()],
+                activator = edict_index[binread.int32()],
+                time = level.time + binread.float32(),
+                idx = binread.int32(),
+            }
+        end
+
     end
+
     binread.finish()
 
-    PrintTable(level.timers)
+    return entities
 
-    print("Load took " .. (SysTime() - t0) * 1000 .. "ms")
+end
+
+local held_ent = nil
+concommand.Add("q2_save_ent", function(p,c,a)
+
+    local ent = p:GetEyeTrace().Entity
+    if not IsValid(ent) then return end
+
+    held_ent = savegame_to_binary(ent)
+
+end)
+
+concommand.Add("q2_load_ent", function(p,c,a)
+
+    if held_ent == nil then return end
+
+    local tr = p:GetEyeTrace()
+
+    local spawned = loadgame_from_binary(held_ent)
+    for _,v in ipairs(spawned) do
+        local mins, maxs = v:GetCollisionBounds()
+        v:QSetPos((tr.HitPos - mins) + Vector(0,0,16))
+        v:QDropToFloor()
+    end
+
+end)
+
+local save_slots = {}
+concommand.Add("q2_saveslot", function(p,c,a)
+
+    local t0 = SysTime()
+
+    local slot = tonumber(a[1])
+    save_slots[slot] = savegame_to_binary()
+
+    print("Save took " .. (SysTime() - t0) * 1000 .. 
+        "ms (" .. bit.rshift(#save_slots[slot],10) .. "kb)")
+
+    file.Write("tmp_save_slot.dat", save_slots[slot])
+
+end)
+
+concommand.Add("q2_loadslot", function(p,c,a)
+
+    local slot = save_slots[tonumber(a[1])]
+    if not slot then print("Unknown slot: " .. tonumber(a[1])) return end
+
+    local t0 = SysTime()
+
+    loadgame_from_binary(slot)
+
+    print("Load took " .. (SysTime() - t0) * 1000 .. 
+        "ms (" .. bit.rshift(#slot,10) .. "kb)")
 
 end)
 
 concommand.Add("q2_remove_all_ents", function(p,c,a)
 
     for _,v in ipairs(level.entities) do
+
         if not IsValid(v) then continue end
         if v:GetClass() == "q2_base_entity" then continue end
         if not v.IsQuake2 or v.IsWeaponEntity then continue end
         v:Remove()
+
     end
 
 end)
