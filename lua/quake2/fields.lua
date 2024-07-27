@@ -18,6 +18,7 @@ F_IGNORE = 12
 
 FFL_SPAWNTEMP = 1
 FFL_NOSPAWN = 2
+FFL_TIMEFIX = 4
 
 fields = {
     {"classname", "classname", F_LSTRING},
@@ -115,7 +116,12 @@ fields = {
     {"avelocity", "avelocity", F_VECTOR, FFL_NOSPAWN},
     {"yaw_speed", "yaw_speed", F_FLOAT, FFL_NOSPAWN},
     {"ideal_yaw", "ideal_yaw", F_FLOAT, FFL_NOSPAWN},
-    {"touch_debounce_time", "touch_debounce_time", F_FLOAT, FFL_NOSPAWN},
+    {"nextthink", "nextthink", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
+    {"touch_debounce_time", "touch_debounce_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
+    {"pain_debounce_time", "pain_debounce_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
+    {"damage_debounce_time", "damage_debounce_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
+    {"fly_sound_debounce_time", "fly_sound_debounce_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
+    --{"last_move_time", "last_move_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX}, TODO: NOT USED CURRENTLY
     {"deadflag", "deadflag", F_INT, FFL_NOSPAWN},
     {"show_hostile", "show_hostile", F_FLOAT, FFL_NOSPAWN},
     {"powerarmor_time", "powerarmor_time", F_FLOAT, FFL_NOSPAWN},
@@ -148,15 +154,15 @@ fields = {
     {"ai_flags", "info.ai_flags", F_INT, FFL_NOSPAWN},
     {"next_frame", "info.next_frame", F_INT, FFL_NOSPAWN},
     {"scale", "info.scale", F_FLOAT, FFL_NOSPAWN},
-    {"pause_time", "info.pause_time", F_FLOAT, FFL_NOSPAWN},
+    {"pause_time", "info.pause_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
     {"attack_finished", "info.attack_finished", F_FLOAT, FFL_NOSPAWN},
     {"saved_goal", "info.saved_goal", F_VECTOR, FFL_NOSPAWN},
-    {"search_time", "info.search_time", F_FLOAT, FFL_NOSPAWN},
-    {"trail_time", "info.trail_time", F_FLOAT, FFL_NOSPAWN},
+    {"search_time", "info.search_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
+    {"trail_time", "info.trail_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
     {"last_sighting", "info.last_sighting", F_VECTOR, FFL_NOSPAWN},
     {"attack_state", "info.attack_state", F_INT, FFL_NOSPAWN},
     {"lefty", "info.lefty", F_INT, FFL_NOSPAWN},
-    {"idle_time", "info.idle_time", F_FLOAT, FFL_NOSPAWN},
+    {"idle_time", "info.idle_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
     {"link_count", "info.link_count", F_INT, FFL_NOSPAWN},
     {"power_armor_type", "info.power_armor_type", F_INT, FFL_NOSPAWN},
     {"power_armor_power", "info.power_armor_power", F_INT, FFL_NOSPAWN},

@@ -12,6 +12,7 @@ local default_session = {
     spawnpoint = nil,
     helpmessage1 = nil,
     helpmessage2 = nil,
+    map_states = {},
 }
 
 current_session = current_session or table.Copy(default_session)
@@ -42,6 +43,28 @@ local function convert_pers_from_save(t, k)
             t[k] = item_get_by_index(t[k])
         end
     end
+end
+
+function session_save_mapstate()
+
+    local session = session_get()
+    local binary = savegame_to_binary()
+    local compress = util.Compress(binary)
+    local base64 = util.Base64Encode(compress)
+    session.map_states[level.mapname] = base64
+
+end
+
+function session_load_mapstate()
+
+    local session = session_get()
+    local map_state = session.map_states[level.mapname]
+    if map_state then
+        local decode = util.Base64Decode(map_state)
+        local decompress = util.Decompress(decode)
+        loadgame_from_binary(decompress)
+    end
+
 end
 
 function session_write()

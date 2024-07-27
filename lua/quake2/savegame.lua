@@ -165,7 +165,7 @@ function save_entity_table(ent, edict_index)
         local path = v[2] or name
         local dtype = v[3]
         if save_field_blacklist[path] or dtype == F_IGNORE then continue end
-        if v[4] and bit.band(v[4], FFL_SPAWNTEMP) ~= 0 then continue end
+        if bit.band(v[4] or 0, FFL_SPAWNTEMP) ~= 0 then continue end
 
         local data = ent_table
         local p = {}
@@ -178,24 +178,26 @@ function save_entity_table(ent, edict_index)
         if dtype == F_EDICT then 
             data = edict_index[safe_ent_index(data)] or 0 
         end
+        if bit.band(v[4] or 0, FFL_TIMEFIX) ~= 0 then
+            data = data or 0
+            data = data ~= 0 and (data - level.time) or 0
+        end
 
         --print("WRITE: " .. path .. " -> " .. tostring(data))
 
         save_writers[dtype](data or type_defaults[dtype])
     end
 
-    if ent.nextthink ~= 0 then
-        binwrite.float32(ent.nextthink - level.time)
-    else
-        binwrite.float32(0)
-    end
-
     local mins, maxs = ent:GetCollisionBounds()
+
+    if ent:GetClass() == "q2_misc_deadsoldier" then
+        print("SAVE: " .. ent:GetClass() .. " : " .. tostring(ent:QGetAngles()))
+    end
 
     binwrite.vector3f(mins)
     binwrite.vector3f(maxs)
     binwrite.vector3f(ent:QGetPos())
-    binwrite.angle3f(ent:GetAngles())
+    binwrite.angle3f(ent:QGetAngles())
     binwrite.uint16(ent:GetFrame())
     binwrite.uint16(ent:GetSkinNum())
     binwrite.uint32(ent:GetFX())
@@ -220,7 +222,7 @@ function load_entity_table(ent, tbl, edict_index)
         local path = v[2] or name
         local dtype = v[3]
         if save_field_blacklist[path] or dtype == F_IGNORE then continue end
-        if v[4] and bit.band(v[4], FFL_SPAWNTEMP) ~= 0 then continue end
+        if bit.band(v[4] or 0, FFL_SPAWNTEMP) ~= 0 then continue end
 
         local src_data = load_readers[dtype]() --tbl[path]
         local dst_data = ent
@@ -238,6 +240,9 @@ function load_entity_table(ent, tbl, edict_index)
         if dtype == F_EDICT then 
             src_data = edict_index[src_data] 
         end
+        if bit.band(v[4] or 0, FFL_TIMEFIX) ~= 0 then
+            src_data = src_data ~= 0 and (src_data + level.time) or 0
+        end
 
         --print("READ: " .. path .. " -> " .. tostring(src_data))
 
@@ -247,9 +252,6 @@ function load_entity_table(ent, tbl, edict_index)
             dst_data[name] = nil
         end
     end
-
-    ent.nextthink = binread.float32()
-    if ent.nextthink ~= 0 then ent.nextthink = ent.nextthink + level.time end
 
     local realmins = binread.vector3f()
     local realmaxs = binread.vector3f()
@@ -275,10 +277,6 @@ function load_entity_table(ent, tbl, edict_index)
     ent:SetAngles( angles )
     ent:SetFrame( frame )
     ent:SetSkinNum( skinnum )
-    ent:SetFX( fx )
-    ent:SetRFX( rfx )
-    ent:SetEvent( event )
-    ent:SetHealth( health )
     ent:SetCollisionGroup( collisiongroup )
     ent:SetSolid(solid)
     ent:SetSolidFlags(solidflags)
@@ -288,11 +286,24 @@ function load_entity_table(ent, tbl, edict_index)
     ent.rawmaxs = maxs
     ent.movetype = movetype
 
-    -- return values to be applied after entity spawns
-    return {
-        realmins = realmins,
-        realmaxs = realmaxs,
-    }
+    if ent:GetClass() == "q2_misc_deadsoldier" then
+        print(ent:GetClass() .. " -> " .. tostring(angles))
+    end
+
+    ent:Spawn()
+    ent:Activate()
+    ent:SetFX( fx )
+    ent:SetRFX( rfx )
+    ent:SetEvent( event )
+    ent:SetHealth( health )
+    ent:QSetAngles( angles )
+
+    if not (maxs - mins):IsZero() then
+        ent:InitBox( mins, maxs, movetype )
+    else
+        ent:SetCollisionBounds( realmins, realmaxs )
+    end
+
 
 end
 
@@ -425,16 +436,7 @@ function loadgame_from_binary(bin)
     for k,v in ipairs(entities) do
 
         local ent = edict_index[k]
-        local res = load_entity_table(ent, v, edict_index)
-
-        ent:Spawn()
-        ent:Activate()
-    
-        if not (ent.rawmaxs - ent.rawmins):IsZero() then
-            ent:InitBox( ent.rawmins, ent.rawmaxs, ent.movetype )
-        else
-            ent:SetCollisionBounds( res.realmins, res.realmaxs )
-        end
+        load_entity_table(ent, v, edict_index)
 
     end
 

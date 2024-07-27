@@ -211,6 +211,8 @@ if SERVER then
         level.ai_temp_goal = tg
         level.is_quake2 = #ents.FindByClass("q2_worldspawn") > 0
 
+        session_load_mapstate()
+
         -- cannot save checkpoint immediately, entities are still setting up
         level.pending_save_ticks = 2
 
@@ -1145,6 +1147,7 @@ if SERVER then
 
         print("*** write session spawnpoint: " .. tostring(spawn))
         session_get().spawnpoint = spawn
+        session_save_mapstate()
         session_write()
 
         print("mapname is : " .. tostring(mapname))

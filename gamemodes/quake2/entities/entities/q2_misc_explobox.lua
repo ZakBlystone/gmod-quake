@@ -35,12 +35,13 @@ function ENT:Initialize()
         self.takedamage = DAMAGE_YES
         self.touch = self.BarrelTouch
         self.think = self.QDropToFloor
+        self.die = self.ExploBoxDie
         self.nextthink = level.time + 2 * level.frametime
     end
 
 end
 
-function ENT:Die( attacker, dmg )
+function ENT:ExploBoxDie( attacker, dmg )
 
     if not IsValid(attacker) then return end
 
