@@ -444,7 +444,7 @@ function loadgame_from_binary(bin)
     if version ~= SAVEGAME_VERSION then
         binread.finish()
         ErrorNoHalt("Savegame version doesn't match " .. 
-            version .. " != " .. SAVEGAME_VERSION)
+            version .. " != " .. SAVEGAME_VERSION .. "\n")
         return
     end
 
@@ -455,7 +455,7 @@ function loadgame_from_binary(bin)
     if mapname ~= level.mapname then
         binread.finish()
         ErrorNoHalt("Savegame map doesn't match " .. 
-            mapname .. " != " .. level.mapname)
+            mapname .. " != " .. level.mapname .. "\n")
         return
     end
 
@@ -526,9 +526,14 @@ function loadgame_from_binary(bin)
             local plyid = binread.int32()
             local ply = edict_index[plyid]
 
-            local pos = ply:GetPos()
-            local angles = ply:GetAngles()
-            local eyeangles = ply:EyeAngles()
+            local pos, angles, eyeangles
+            if IsValid(ply) then
+                pos = ply:GetPos()
+                angles = ply:GetAngles()
+                eyeangles = ply:EyeAngles()
+            else
+                ErrorNoHalt("PLAYER NOT FOUND!\n")
+            end
 
             -- read player transforms
             if bit.band(flags, SAVEF_PLAYERTRANSFORMS) ~= 0 then
@@ -585,7 +590,10 @@ function loadgame_from_binary(bin)
 
     binread.finish()
 
-    return entities
+    return {
+        entities = entities,
+        flags = flags,
+    }
 
 end
 
@@ -655,5 +663,14 @@ concommand.Add("q2_remove_all_ents", function(p,c,a)
         v:Remove()
 
     end
+
+end)
+
+concommand.Add("q2_checkpoint", function(p,c,a)
+
+    print("Saved checkpoint")
+    level.save_checkpoint = savegame_to_binary(
+        bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
+    )
 
 end)

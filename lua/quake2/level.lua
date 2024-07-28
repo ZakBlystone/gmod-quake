@@ -576,12 +576,15 @@ if SERVER then
                 ply:KeyPressed( IN_ATTACK2 ) or 
                 ply:KeyPressed( IN_JUMP ) then
                 
+                local already_spawned = false
                 if level.save_checkpoint then
-                    loadgame_from_binary(level.save_checkpoint)
+                    local res = loadgame_from_binary(level.save_checkpoint)
+                    if res and bit.band(res.flags, SAVEF_PLAYERS) ~= 0 then
+                        already_spawned = true
+                    end
                 end
 
-                print("WE RESPAWN THE PLAYER")
-                ply:Spawn()
+                if not already_spawned then ply:Spawn() end
             end
 
             return false
