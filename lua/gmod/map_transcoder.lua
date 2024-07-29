@@ -336,6 +336,32 @@ local function ConvertWAL( filename )
     
 end
 
+local function ConvertWALChain( chain )
+
+    if #chain == 1 then
+        return ConvertWAL( "textures/" .. chain[1] .. ".wal" )
+    end
+
+    local pal = quake2.PCX_GetPalette()
+    local frames = {}
+    local width, height
+    for _,v in ipairs(chain) do
+        local wal = quake2.WAL_Load( "textures/" .. v .. ".wal" )
+        if not width then width, height = wal.width, wal.height end
+        assert(wal.width == width and wal.height == height)
+        local pix = {}
+        for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
+        frames[#frames+1] = pix
+    end
+    return VTF_Write(frames, width, height, {
+        resample = true, 
+        mips = true, 
+        format = IMAGE_FORMAT_BGR888,
+        animation = true,
+    })
+
+end
+
 function Transcode_Quake2( src_map, out_file )
 
     local QUAKE2_SCALE = quake2.QUAKE2_SCALE
@@ -1138,6 +1164,7 @@ function Transcode_Quake2( src_map, out_file )
     local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_TRANS33) --quake2.SURF_NODRAW
     local _texinfo = OpenLump( LUMP_TEXINFO, true )
 
+    local __texdata_emitted_frame ={}
     local __texdata_idx = {}
     local __texdata_table = {}
     local __texdata_num = 0
@@ -1181,6 +1208,21 @@ function Transcode_Quake2( src_map, out_file )
 
         local mat_name = t.name
         local mat_flags = 0
+        local mat_frames = {t.name}
+        if t.next > 0 then 
+
+            mat_frames = {}
+            local m = t
+            for i=1, 1000 do
+                if not m then break end
+                if table.HasValue(mat_frames, m.name) then break end
+                mat_frames[#mat_frames+1] = m.name
+                if m ~= t then __texdata_emitted_frame[m.name] = true end
+                m = m.next > 0 and src_map.texinfo[m.next+1] or nil
+            end
+
+        end
+
         if is_water then mat_flags = bit.bor(mat_flags, 1) end
         if is_lava then mat_flags = bit.bor(mat_flags, 2) end
         if is_translucent33 then mat_flags = bit.bor(mat_flags, 4) end
@@ -1188,12 +1230,13 @@ function Transcode_Quake2( src_map, out_file )
 
         mat_name = mat_name .. mat_flags
 
-        if not __texdata_idx[mat_name] then
+        if not __texdata_idx[mat_name] and not __texdata_emitted_frame[t.name] then
             __texdata_idx[mat_name] = __texdata_num
             __texdata_table[#__texdata_table+1] = { 
                 name = string.lower(t.name),
                 mat_name = string.lower(mat_name),
                 mat_flags = mat_flags,
+                mat_frames = mat_frames,
                 idx = __texdata_num,
                 is_water = is_water,
                 is_lava = is_lava,
@@ -1336,7 +1379,8 @@ function Transcode_Quake2( src_map, out_file )
         if not emitted_vtf[v.name] then
             local vtf = dev_texture_vtf
             if not dev_textures then
-                vtf = ConvertWAL("textures/" .. v.name .. ".wal")
+                --vtf = ConvertWAL("textures/" .. v.name .. ".wal")
+                vtf = ConvertWALChain( v.mat_frames )
             end
             if vtf then 
                 pak:AddData(vtf, "materials/quake2/" .. v.name .. ".vtf") 
@@ -1348,6 +1392,8 @@ function Transcode_Quake2( src_map, out_file )
     coroutine.yield("Writing Materials")
     for _,v in ipairs(__texdata_table) do
         if emitted_vtf[v.name] then
+
+            local animated = #v.mat_frames > 1
 
             -- TODO: Material builder
             if v.is_water then
@@ -1380,6 +1426,25 @@ UnLitGeneric
     "$basetexture" "quake2/]] .. v.name .. [["
     "$translucent" 1
     "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
+}
+]], "materials/quake2/" .. v.mat_name .. ".vmt")
+
+            elseif animated then
+
+                pak:AddData([[
+LightmappedGeneric
+{
+    "$basetexture" "quake2/]] .. v.name .. [["
+    "$surfaceprop" "concrete"
+
+	Proxies
+	{
+		BrushAnimate
+		{
+			resultVar	$frame
+			default		0
+		}
+    }
 }
 ]], "materials/quake2/" .. v.mat_name .. ".vmt")
 

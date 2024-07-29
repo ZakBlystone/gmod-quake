@@ -32,6 +32,8 @@ function ENT:Initialize()
         if self.wait == 0 then self.wait = 3 end
         if spawn_temp.lip == 0 then spawn_temp.lip = 4 end
 
+        self:SetFlagFX(EF_ANIM01)
+
         self.pos1 = self:QGetPos()
         local mx, my, mz = self.movedir:Unpack()
         local abs_movedir = Vector(

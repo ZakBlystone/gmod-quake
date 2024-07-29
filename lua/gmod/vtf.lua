@@ -73,6 +73,7 @@ local default_params = {
     alpha = false,
     srgb = true,
     format = IMAGE_FORMAT_RGBA8888,
+    animation = false,
 }
 
 local function MipDimensions( level, width, height )
@@ -85,65 +86,14 @@ local function MipDimensions( level, width, height )
 
 end
 
-function VTF_Write( pixels, width, height, params )
+local function VTF_GenMipchain( pixels, width, height, mipmap )
 
-    if params == nil then 
-        params = default_params
-    else
-        for k,v in pairs(default_params) do
-            if params[k] == nil then params[k] = default_params[k] end
-        end
-    end
-
-    --TEXTUREFLAGS_POINTSAMPLE
-    --, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_EIGHTBITALPHA
-    local flags = 0
-    local frames = 1
-    local first_frame = 0
-    local image_format = params.format
-    local lores_image_format = IMAGE_FORMAT_DXT1
-    local lores_width = 16
-    local lores_height = 16
-    local depth = 1
-    local did_resample = false
     local mips = {}
-
-    --params.mips = false
-
-    if not params.mips then
-        flags = bit.bor(flags, TEXTUREFLAGS_NOMIP)
-    end
-
-    if params.clamp_s then flags = bit.bor(flags, TEXTUREFLAGS_CLAMPS) end
-    if params.clamp_t then flags = bit.bor(flags, TEXTUREFLAGS_CLAMPT) end
-    if params.alpha then flags = bit.bor(flags, TEXTUREFLAGS_EIGHTBITALPHA) end
-    if params.add_flags then flags = bit.bor(flags, params.add_flags) end
-    if params.nolod then flags = bit.bor(flags, TEXTUREFLAGS_NOLOD) end
-    if params.srgb then flags = bit.bor(flags, TEXTUREFLAGS_PWL_CORRECTED) end
-    if params.point_sample then flags = bit.bor(flags, TEXTUREFLAGS_POINTSAMPLE) end
-
-    if not util.IsPowerOfTwo(width) or not util.IsPowerOfTwo(height) then
-
-        local rwidth, rheight = 
-            util.NextPowerOfTwo(width), 
-            util.NextPowerOfTwo(height)
-
-        if params.resample then
-            pixels = util.ResampleTex(pixels, width, height, rwidth, rheight)
-        else
-            pixels = util.PadTex(pixels, width, height, rwidth, rheight)
-        end
-
-        width, height = rwidth, rheight
-        did_resample = true
-
-    end
+    local low_res_mip = nil
 
     mips[1] = pixels
 
-    local low_res_mip = nil
-
-    if params.mips then
+    if mipmap then
 
         local m_width = width
         local m_height = height
@@ -175,6 +125,89 @@ function VTF_Write( pixels, width, height, params )
         end
 
     end
+
+    return mips, low_res_mip
+
+end
+
+function VTF_Write( inputs, width, height, params )
+
+    if params == nil then 
+        params = default_params
+    else
+        for k,v in pairs(default_params) do
+            if params[k] == nil then params[k] = default_params[k] end
+        end
+    end
+
+    --TEXTUREFLAGS_POINTSAMPLE
+    --, TEXTUREFLAGS_TRILINEAR, TEXTUREFLAGS_EIGHTBITALPHA
+    local animation = params.animation
+    local flags = 0
+    local frames = 1
+    local first_frame = 0
+    local image_format = params.format
+    local lores_image_format = IMAGE_FORMAT_DXT1
+    local lores_width = 16
+    local lores_height = 16
+    local depth = 1
+    local did_resample = false
+    local mips = {}
+
+    --params.mips = false
+
+    if not params.mips then
+        flags = bit.bor(flags, TEXTUREFLAGS_NOMIP)
+    end
+
+    if animation then
+        frames = #inputs
+    end
+
+    if params.clamp_s then flags = bit.bor(flags, TEXTUREFLAGS_CLAMPS) end
+    if params.clamp_t then flags = bit.bor(flags, TEXTUREFLAGS_CLAMPT) end
+    if params.alpha then flags = bit.bor(flags, TEXTUREFLAGS_EIGHTBITALPHA) end
+    if params.add_flags then flags = bit.bor(flags, params.add_flags) end
+    if params.nolod then flags = bit.bor(flags, TEXTUREFLAGS_NOLOD) end
+    if params.srgb then flags = bit.bor(flags, TEXTUREFLAGS_PWL_CORRECTED) end
+    if params.point_sample then flags = bit.bor(flags, TEXTUREFLAGS_POINTSAMPLE) end
+
+    if not util.IsPowerOfTwo(width) or not util.IsPowerOfTwo(height) then
+
+        local rwidth, rheight = 
+            util.NextPowerOfTwo(width), 
+            util.NextPowerOfTwo(height)
+
+        if animation then
+
+            for k, frame in ipairs(inputs) do
+                if params.resample then
+                    inputs[k] = util.ResampleTex(inputs[k], width, height, rwidth, rheight)
+                else
+                    inputs[k] = util.PadTex(inputs[k], width, height, rwidth, rheight)
+                end
+            end
+
+        else
+
+            if params.resample then
+                inputs = util.ResampleTex(inputs, width, height, rwidth, rheight)
+            else
+                inputs = util.PadTex(inputs, width, height, rwidth, rheight)
+            end
+
+        end
+
+        width, height = rwidth, rheight
+        did_resample = true
+
+    end
+
+    local mips, low_res_mip = VTF_GenMipchain( 
+        animation and inputs[1] or inputs,
+        width, 
+        height, 
+        params.mips )
 
     if low_res_mip then
 
@@ -223,22 +256,38 @@ function VTF_Write( pixels, width, height, params )
 
     end
 
+    local frame_mips = {}
+    if animation then
+        frame_mips[1] = mips
+        for i=2, #inputs do
+            frame_mips[i] = VTF_GenMipchain( 
+                inputs[i],
+                width, 
+                height, 
+                params.mips )
+        end
+    else
+        frame_mips[1] = mips
+    end
+
     if image_format == IMAGE_FORMAT_RGBA8888 then
 
         for i=#mips, 1, -1 do
-            local mip = mips[i]
-            for i=1, #mip do 
-                output[#output+1] = StrULong( mip[i] )
+            for j=1, #frame_mips do
+                for k=1, #frame_mips[j][i] do 
+                    output[#output+1] = StrULong( frame_mips[j][i][k] )
+                end
             end
         end
 
     elseif image_format == IMAGE_FORMAT_BGR888 then
 
         for i=#mips, 1, -1 do
-            local mip = mips[i]
-            for i=1, #mip do 
-                local r,g,b,a = util.UnpackPix(mip[i])
-                output[#output+1] = strchar(b,g,r)
+            for j=1, #frame_mips do
+                for k=1, #frame_mips[j][i] do 
+                    local r,g,b,a = util.UnpackPix(frame_mips[j][i][k])
+                    output[#output+1] = strchar(b,g,r)
+                end
             end
         end
 

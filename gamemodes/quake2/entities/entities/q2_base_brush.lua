@@ -136,6 +136,17 @@ end
 
 function ENT:Draw()
 
+    local autoanim = math.floor(2 * (level.time / 1000))
+    if self:HasFlagFX(EF_ANIM01) then
+        self:SetFrame(bit.band(autoanim, 1))
+    elseif self:HasFlagFX(EF_ANIM23) then
+        self:SetFrame(2 + bit.band(autoanim, 1))
+    elseif self:HasFlagFX(EF_ANIM_ALL) then
+        self:SetFrame(autoanim)
+    elseif self:HasFlagFX(EF_ANIM_ALLFAST) then
+        self:SetFrame(math.floor(level.time / 100))
+    end
+
     if not self.UseSourceAnalog then self:DrawModel() end
 
 end
@@ -212,6 +223,18 @@ if CLIENT then
     local matcolor_trans = CreateMaterial("brushdbg_mat2", "LightmappedGeneric", {
         ["$translucent"] = "1",
         ["$alpha"] = "0.5",
+    })
+
+    matproxy.Add({
+        name = "BrushAnimate",
+        init = function( self, mat, values )
+            self.ResultTo = values.resultvar
+        end,
+        bind = function( self, mat, ent )
+            if ent.GetFrame then
+                mat:SetInt(self.ResultTo, ent:GetFrame() )
+            end
+        end,
     })
 
     hook.Add("PreDrawOpaqueRenderables", "q2_draw_brushes", function()

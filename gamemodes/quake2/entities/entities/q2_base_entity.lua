@@ -625,17 +625,6 @@ function ENT:Draw()
         render.DrawWireframeBox(self:GetPos(), Angle(0,0,0), mins, maxs, Color(255,100,100))
     end
 
-    local autoanim = 2 * math.floor(level.time / 1000)
-    if self:HasFlagFX(EF_ANIM01) then
-        self:SetFrame(bit.band(autoanim, 1))
-    elseif self:HasFlagFX(EF_ANIM23) then
-        self:SetFrame(2 + bit.band(autoanim, 1))
-    elseif self:HasFlagFX(EF_ANIM_ALL) then
-        self:SetFrame(autoanim)
-    elseif self:HasFlagFX(EF_ANIM_ALLFAST) then
-        self:SetFrame(math.floor(level.time / 100))
-    end
-
 end
 
 function ENT:DamageEffects(dmg)
