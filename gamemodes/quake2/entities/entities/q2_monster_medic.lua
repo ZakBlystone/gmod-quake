@@ -371,7 +371,9 @@ function ENT:HookRetract()
     self:DoSound(self.Sound_Hook_Retract)
 
     --TODO: Handle case where enemy is not AI
-    self.enemy:ClearFlagAI(AI_RESURRECTING)
+    if self.enemy.IsQuake2 then
+        self.enemy:ClearFlagAI(AI_RESURRECTING)
+    end
 
 end
 

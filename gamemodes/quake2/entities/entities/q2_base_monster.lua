@@ -4,6 +4,8 @@ AddCSLuaFile()
 
 DEFINE_BASECLASS( "q2_base_model" )
 
+ENT.m_iClass = CLASS_COMBINE
+ENT.Type = "ai"
 ENT.Base = "q2_base_model"
 ENT.Skin_Num = 0
 ENT.Animated = true
@@ -709,6 +711,8 @@ function ENT:Die( other, dmg )
 
     -- Death use
 
+    self.m_iClass = CLASS_NONE
+
     self.CanFly = false
     self.CanSwim = false
     self.info.ai_flags = bit.band(self.info.ai_flags, AI_GOOD_GUY)
@@ -723,6 +727,16 @@ function ENT:Die( other, dmg )
     if self.target == nil then return end
 
     G_UseTargets(self, self.enemy)
+
+end
+
+function ENT:Pain( other, dmg )
+
+    BaseClass.Pain(self, other, dmg)
+
+    if IsValid(other) and other:IsNPC() then
+        self.enemy = other
+    end
 
 end
 

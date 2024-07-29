@@ -176,6 +176,8 @@ end
 
 function ENT:DrainAttack()
 
+    if not IsValid(self.enemy) then return end
+
     local ang = self:GetAngles()
     local f = ang:Forward()
     local r = ang:Right()

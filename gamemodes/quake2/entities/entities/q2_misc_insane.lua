@@ -4,6 +4,7 @@ AddCSLuaFile()
 
 DEFINE_BASECLASS( "q2_base_monster" )
 
+ENT.m_iClass = CLASS_CITIZEN_PASSIVE
 ENT.Base = "q2_base_monster"
 ENT.PrintName = "Insane"
 ENT.Spawnable = true

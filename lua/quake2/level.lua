@@ -153,6 +153,7 @@ if SERVER then
         entities = {},
         entity_index = {},
         players = player.GetAll(),
+        npcs = {},
         power_cubes = 0,
     }
 
@@ -746,7 +747,19 @@ if SERVER then
         level.framenum = level.framenum + 1
         level.time = level.framenum * level.frametime
 
-    
+        for _,v in ipairs(level.npcs) do
+            local off = v:GetViewOffset()
+            v.origin = v:GetPos()
+            v.absmin, v.absmax = v:WorldSpaceAABB()
+            v.mins, v.maxs = v:GetCollisionBounds()
+            v.size = v.maxs - v.mins
+            v.velocity = v:GetVelocity()
+            v.viewheight = off.z / 2
+            v.health = v:Health()
+            v.takedamage = DAMAGE_YES
+            v.groundentity = v:GetGroundEntity()
+        end
+
         for _,v in ipairs(level.players) do
             local off = v:GetViewOffset()
             if v:Crouching() then off = v:GetViewOffsetDucked() end
@@ -957,6 +970,18 @@ if SERVER then
         table.RemoveByValue(level.players, ply)
 
     end
+
+    hook.Add("OnEntityCreated", "q2_level_addnpc", function(ent)
+        if IsValid(ent) and ent:IsNPC() and not ent.IsQuake2 then
+            level.npcs[#level.npcs+1] = ent
+        end
+    end)
+
+    hook.Add("EntityRemoved", "q2_level_removenpc", function( ent )
+        if IsValid(ent) and ent:IsNPC() and not ent.IsQuake2 then
+            table.RemoveByValue(level.npcs, ent)
+        end
+    end)
 
     function level_show_help( ply )
 

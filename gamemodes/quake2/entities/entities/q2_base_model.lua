@@ -55,6 +55,14 @@ end
 
 function ENT:CurrentSkin() return 0 end
 
+function ENT:QThink()
+
+    BaseClass.QThink(self)
+
+    self:SetSkinNum( self:CurrentSkin() )
+
+end
+
 function ENT:OnTakeDamage(dmg)
 
     BaseClass.OnTakeDamage(self, dmg)
@@ -100,7 +108,7 @@ function ENT:Draw()
         self.md2:Draw( 
             self:GetPos(), 
             ang, 
-            self:CurrentSkin(),
+            self:GetSkinNum(),
             old_frame,
             new_frame,
             self:FrameInterp()
@@ -113,7 +121,7 @@ function ENT:Draw()
                 self.md2:Draw( 
                     self:GetPos(), 
                     ang, 
-                    self:CurrentSkin(),
+                    self:GetSkinNum(),
                     old_frame,
                     new_frame,
                     self:FrameInterp(),
@@ -128,7 +136,7 @@ function ENT:Draw()
                 self.md2:Draw( 
                     self:GetPos(), 
                     ang, 
-                    self:CurrentSkin(),
+                    self:GetSkinNum(),
                     old_frame,
                     new_frame,
                     self:FrameInterp(),
@@ -148,7 +156,7 @@ function ENT:Draw()
                 0,
                 old_frame,
                 new_frame,
-                self:FrameInterp(),
+                self:GetSkinNum(),
                 Color(255,255,255,80)
             )
 
@@ -161,7 +169,7 @@ function ENT:Draw()
         self.md2_secondary:Draw( 
             self:GetPos(), 
             ang, 
-            self:CurrentSkin(),
+            self:GetSkinNum(),
             old_frame,
             new_frame,
             self:FrameInterp()

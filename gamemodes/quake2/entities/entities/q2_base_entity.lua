@@ -37,6 +37,7 @@ if not G_ENTITY_META_DETOUR_Q2 then
     local RawGetPos = entity_meta.GetPos
     local RawGetAngles = entity_meta.GetAngles
     local RawSetAngles = entity_meta.SetAngles
+    local RawSetHealth = entity_meta.SetHealth
 
     entity_meta.GetPos = function(ent, raw)
         if (not ent.IsQuake2 or not ent.origin) or raw then
@@ -70,6 +71,7 @@ if not G_ENTITY_META_DETOUR_Q2 then
 
         ent.angles:SetUnpacked(v:Unpack())
     end
+
 end
 
 if SERVER then
