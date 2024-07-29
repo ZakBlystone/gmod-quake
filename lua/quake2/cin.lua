@@ -223,7 +223,14 @@ local cin = nil
 local cin_name = nil
 local cin_finished = false
 
+local cvar_novids = CreateConVar("q2_novids", "0", FCVAR_ARCHIVE, "Disable cinematics")
+
 function SCR_PlayCinematic(name)
+
+    if cvar_novids:GetBool() then
+        hook.Run("Quake2CinematicComplete", cin_name, false)
+        return
+    end
 
     cin = LoadCinematic(Q2PATH_BASEQ2 .. "video/" .. name .. ".cin")
     cin_name = name
