@@ -159,8 +159,10 @@ function ENT:TouchDoor(other)
     if level.time < self.touch_debounce_time then return end
     self.touch_debounce_time = level.time + 5
 
-    gi.centerprintf(other, "%s", self.message)
-    other:EmitSound("quake2/misc/talk1.wav")
+    if self.message ~= nil then
+        gi.centerprintf(other, "%s", self.message)
+        other:EmitSound("quake2/misc/talk1.wav")
+    end
 
 end
 

@@ -629,6 +629,8 @@ end
 
 function SCR_CenterPrint( str )
 
+    str = string.gsub(str, "\\n", "\n")
+
     state.center_time = 2.5
     state.center_string = str
 
