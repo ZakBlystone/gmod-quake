@@ -1,0 +1,369 @@
+if true then return end
+
+module("gmod", package.seeall)
+
+local meta = {}
+meta.__index = meta
+
+local vmeta = FindMetaTable("Vector")
+local vdot = vmeta.Dot
+local vset = vmeta.Set
+local vmul = vmeta.Mul
+local vadd = vmeta.Add
+local vunpack = vmeta.Unpack
+local vsetunpacked = vmeta.SetUnpacked
+local vnormalize = vmeta.Normalize
+local band = bit.band
+local bor = bit.bor
+
+function meta:Init()
+
+    local bsp = self.bsp
+    local rplanes = {}
+    local rbrushsides = {}
+    for _,v in ipairs(bsp.planes) do
+        local n = v.normal
+        local d = v.dist
+        rplanes[#rplanes+1] = {
+            x = n.x,
+            y = n.y,
+            z = n.z,
+            d = d,
+        }
+    end
+
+    for _,leaf in ipairs(bsp.leafs) do
+        local sides = {}
+        rbrushsides[leaf] = sides
+
+        for i=leaf.first_leaf_brush, leaf.first_leaf_brush + leaf.num_leaf_brushes - 1 do
+            local brush = bsp.brushes[ bsp.leafbrushes[i+1] + 1 ]
+            if band( brush.contents, leaf.contents ) == 0 then continue end
+            for j=brush.first_brushside, brush.first_brushside + brush.num_brushsides-1 do
+                sides[#sides+1] = {
+                    brush = brush,
+                    side = bsp.brushsides[j+1],
+                }
+            end
+        end
+    end
+    self.rplanes = rplanes
+    self.rbrushsides = rbrushsides
+
+    return self
+
+end
+
+function meta:FindBrushSide(leaf, px, py, pz)
+
+    local bsp = self.bsp
+    local rplanes = self.rplanes
+    local rbrushsides = self.rbrushsides[leaf]
+
+    if #rbrushsides == 0 then return end
+
+    local g = -math.huge
+    local inside = true
+    local bside = nil
+    local current_brush = rbrushsides[1].brush
+    for _, brushside in ipairs(rbrushsides) do
+
+        -- reset
+        if brushside.brush ~= current_brush then
+            if inside then return bside, current_brush end
+            current_brush = brushside.brush
+            g = -math.huge
+            inside = true
+            bside = nil
+        end
+
+        local side = brushside.side
+        local plane = rplanes[side.plane + 1]
+        local d = (px * plane.x + py * plane.y + pz * plane.z) - plane.d
+        if d > 0.01 then inside = false end
+        if d > g then bside, g = side, d end
+
+    end
+
+    if inside then return bside, current_brush end
+
+end
+
+local node_stack = {}
+local node_stack_num = 0
+for i=1, 1000 do node_stack[i] = {} end
+local temp_vector = Vector()
+function meta:Trace(tdata)
+
+    local pos = tdata.start
+    local dir = tdata.dir
+    local bsp = self.bsp
+    local nodes = bsp.nodes
+    local rplanes = self.rplanes
+    local planes = bsp.planes
+    local leafs = bsp.leafs
+    local node = nodes[ bsp.models[tdata.model].head + 1 ]
+    local tmax = tdata.tmax
+    local tmin = tdata.tmin
+
+    local dx,dy,dz = vunpack(dir)
+    local px,py,pz = vunpack(pos)
+
+    node_stack_num = 0
+    tdata.hit = false
+    tdata.t = tmax
+
+    for i=1, 1000 do
+
+        if node.contents == nil then
+
+            local plane = rplanes[ node.plane + 1 ]
+            local nx,ny,nz,d = plane.x, plane.y, plane.z, plane.d
+
+            local denom = nx * dx + ny * dy + nz * dz
+            local dist = d - (nx * px + ny * py + nz * pz)
+            local near = dist <= 0
+            local child0 = node.back >= 0 and nodes[ node.back+1 ] or leafs[ -node.back ]
+            local child1 = node.front >= 0 and nodes[ node.front+1 ] or leafs[ -node.front ]
+
+            local t = denom ~= 0 and dist / denom or 0
+            if 0 <= t and t <= tmax then
+
+                if t >= tmin then
+
+                    node_stack_num = node_stack_num + 1
+                    local st = node_stack[node_stack_num]
+                    st.node = near and child0 or child1
+                    st.tmax = tmax
+                    tmax = t
+
+                else
+
+                    near = not near
+
+                end
+
+            end
+
+            node = near and child1 or child0
+
+        else
+
+            if not tdata.hit and band( node.contents, tdata.mask ) ~= 0 then
+
+                tdata.hit = true
+                tdata.leaf = node
+                tdata.t = tmin
+                tdata.steps = i
+                tdata.x = px + dx * tmin
+                tdata.y = py + dy * tmin
+                tdata.z = pz + dz * tmin
+                tdata.side, tdata.brush = self:FindBrushSide(node,
+                    tdata.x,
+                    tdata.y,
+                    tdata.z
+                )
+                if tdata.side then
+                    tdata.texinfo = bsp.texinfo[ tdata.side.texinfo + 1 ]
+                    tdata.plane = planes[ tdata.side.plane + 1 ]
+                end
+                return
+
+            end
+
+            if node_stack_num == 0 then return end
+
+            local st = node_stack[node_stack_num]
+            node_stack_num = node_stack_num - 1
+
+            tmin = tmax
+            node = st.node
+            tmax = st.tmax
+
+        end
+
+    end
+
+end
+
+function MapRaycaster(bsp_data)
+
+    return setmetatable({bsp = bsp_data}, meta):Init()
+
+end
+
+if CLIENT then
+
+    local function resolve_uv(x, y, z, texinfo, wal)
+
+        local uaxis = texinfo.u_axis
+        local uoffset = texinfo.u_offset
+        local vaxis = texinfo.v_axis
+        local voffset = texinfo.v_offset
+
+        local u = x * uaxis[1] + y * uaxis[2] + z * uaxis[3] + uoffset
+        local v = x * vaxis[1] + y * vaxis[2] + z * vaxis[3] + voffset
+        return math.floor(u % wal.width), math.floor(v % wal.height)
+
+    end
+
+    local t0 = SysTime()
+    RAYCASTER_TEST_MAP = nil
+    RAYCASTER_TEST_MAP = RAYCASTER_TEST_MAP or quake2.BSP_Load("maps/bunk1.bsp")
+
+    local t1 = SysTime()
+    print("MAP LOAD TOOK: " .. (t1 - t0)*1000 .. "ms")
+
+    local entities = quake2.BSP_ParseEntities(RAYCASTER_TEST_MAP)
+    local camera_entity = nil
+
+    for _,v in ipairs(entities) do
+        if v.classname == "info_player_intermission" then
+            camera_entity = v
+        end
+    end
+
+    local rc = MapRaycaster(RAYCASTER_TEST_MAP)
+    local wal_cache = {}
+
+    local tr = {
+        start = EyePos() / quake2.QUAKE2_SCALE,
+        dir = EyeAngles():Forward(),
+        tmin = 0,
+        tmax = 10000,
+        mask = bit.bor(CONTENTS_SOLID, CONTENTS_WINDOW, quake2.CONTENTS_LAVA),
+        model = 1,
+    }
+
+    local pal = quake2.PCX_GetPalette()
+
+    local function resolve_color(tr)
+
+        if tr.hit then
+
+            if not tr.texinfo then return 255,0,255,255 end
+            local x, y, z = tr.x, tr.y, tr.z
+            local wal = wal_cache[tr.texinfo.name]
+            if not wal then
+                wal = quake2.WAL_Load( "textures/" .. tr.texinfo.name .. ".wal" )
+                wal_cache[tr.texinfo.name] = wal
+            end
+
+            local u0,v0 = resolve_uv(x, y, z, tr.texinfo, wal)
+            local wd = wal.data[ 1 + u0 + v0 * wal.width ]
+            if not wd then return 255,0,255,255 end
+            local pel = pal[ wd + 1 ]
+            local r,g,b,a = util.UnpackPix(pel)
+            return r,g,b,a
+
+        end
+
+        return 255,0,255,255
+
+    end
+
+    local _setdrawcolor = surface.SetDrawColor
+    local _drawrect = surface.DrawRect
+
+    local mesh_pos = mesh.Position
+    local mesh_color = mesh.Color
+    local mesh_advance = mesh.AdvanceVertex
+
+    hook.Add("HUDPaint", "raycaster_test", function()
+
+        local t0 = SysTime()
+        local ang = EyeAngles()
+        tr.start = EyePos() / quake2.QUAKE2_SCALE
+
+        --[[if camera_entity then
+            tr.start = camera_entity.origin
+            ang = camera_entity.angles or camera_entity.angle
+        end]]
+
+        tr.dir = ang:Forward()
+
+        local right = ang:Right()
+        local up = ang:Up()
+
+        tr.dir:Mul(1)
+        local vec = Vector()
+        local px,py,pz = tr.start:Unpack()
+        local dx,dy,dz = tr.dir:Unpack()
+        local ux,uy,uz = up:Unpack()
+        local rx,ry,rz = right:Unpack()
+        local max_steps = 0
+        local fov = 45
+        local tan_fov = math.tan(math.rad(fov/2))
+
+        render.SetColorMaterialIgnoreZ()
+        mesh.Begin(MATERIAL_POINTS, 128*128)
+
+        local ox,oy = 800, 800
+
+        for y = 1, 128 do
+
+            for x = 1, 128 do
+
+                local u,v = (x - 64) / 64, -(y - 64) / 64
+                u = u * tan_fov
+                v = v * tan_fov
+
+                vsetunpacked( tr.dir,
+                    dx + ux * v + rx * u,
+                    dy + uy * v + ry * u,
+                    dz + uz * v + rz * u
+                )
+                vnormalize(tr.dir)
+                rc:Trace(tr)
+                max_steps = math.max(max_steps, tr.steps)
+
+                local r,g,b,a = resolve_color(tr)
+                vsetunpacked(vec,x+ox,y+oy,0)
+                mesh_pos( vec )
+                mesh_color(r,g,b,255)
+                mesh_advance()
+                --local r,g,b,a = resolve_color(tr)
+                --_setdrawcolor(r,g,b,a)
+                --_drawrect(800+x,800+y,1,1)
+
+            end
+
+        end
+
+        mesh.End()
+
+        local t1 = SysTime()
+        print(max_steps, (t1 - t0) * 1000 .. "ms")
+
+    end)
+
+    hook.Add("PostDrawOpaqueRenderables", "raycaster_test", function()
+    
+        --[[tr.start = EyePos() / quake2.QUAKE2_SCALE
+        tr.dir = EyeAngles():Forward()
+        rc:Trace(tr)
+    
+        local hitpos = EyePos() + tr.dir * tr.t
+        --print(hitpos, (tr.texinfo and tr.texinfo.name or ""))
+
+        render.SetColorMaterial()
+
+        if tr.hit then
+
+            local wal = wal_cache[tr.texinfo.name]
+            if not wal then
+                wal = quake2.WAL_Load( "textures/" .. tr.texinfo.name .. ".wal" )
+                wal_cache[tr.texinfo.name] = wal
+            end
+
+            local u0,v0 = resolve_uv(tr.start + tr.dir * tr.t, tr.texinfo, wal)
+            local pel = pal[ wal.data[ u0 + v0 * wal.width ] + 1 ]
+            local r,g,b,a = util.UnpackPix(pel)
+
+            render.DrawBox( hitpos, Angle(0,0,0), Vector(-1,-1,-1), Vector(1,1,1), Color(r,g,b) )
+
+        end]]
+
+    end)
+
+end
