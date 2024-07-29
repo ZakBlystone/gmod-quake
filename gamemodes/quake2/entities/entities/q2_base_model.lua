@@ -114,6 +114,22 @@ function ENT:Draw()
             self:FrameInterp()
         )
 
+        self.flashlight_ang = ang
+        self.flashlight_old_frame = old_frame
+        self.flashlight_new_frame = new_frame
+        self.flashlight_func = self.flashlight_func or function()
+            self.md2:Draw( 
+                self:GetPos(), 
+                self.flashlight_ang, 
+                self:GetSkinNum(),
+                self.flashlight_old_frame,
+                self.flashlight_new_frame,
+                self:FrameInterp()
+            )
+        end 
+
+        render.RenderFlashlights( self.flashlight_func )
+
         if self:HasFlagFX(EF_COLOR_SHELL) then
 
             if self:HasFlagRFX(RF_SHELL_RED) then

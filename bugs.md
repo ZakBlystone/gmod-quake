@@ -1,13 +1,11 @@
 ## General Game Bugs
 - bullet traces can hit bolts
-- dead enemies will randomly impulse after animation plays impulse seems based on last velocity vector from T_Damage
 - dropping boxes on enemies doesn't kill them, no 'blocking' functionality
 - func_train hitches on each path_corner
 - conveyor belts hitch when moving
 - explosions do damage through walls
 - some on-screen messages aren't showing up, but sound plays
 - possible bug? mutant clips through ceilings on jump (seen in jail5), might happen in vanilla q2 tho
-- dead enemies do not persist, when returning to map they all respawn
 - moving brush entities phase through blocking entities (player / monsters)
   - monsters that need to be pushed up into position by brushes affected by this (ex. flyers in fact2)
 - newline character (\n) appears in some messages (seen in fact2)
@@ -61,6 +59,9 @@
 - earthquake
 
 ## Fixed Stuff
+- quake2 entities accept flashlight rendering [FIXED]
+- dead enemies do not persist, when returning to map they all respawn [FIXED]
+- dead enemies will randomly impulse after animation plays impulse seems based on last velocity vector from T_Damage [FIXED]
 - crash when opening mission computer on city1 [FIXED]
 - initial computer (F1) text is malformed on base3 [FIXED]
 - fall damage not routed through T_Damage [FIXED]

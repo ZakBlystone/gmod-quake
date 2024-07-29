@@ -240,6 +240,8 @@ if CLIENT then
                     render.DrawBox(Vector(0,0,0), Angle(0,0,0), mins, maxs, v.DebugColor)
                 end
                 v:Draw()
+                v.flashlight_func = v.flashlight_func or function() v:Draw() end
+                render.RenderFlashlights( v.flashlight_func )
                 if colorize then render.BrushMaterialOverride(nil) end
 
             end
