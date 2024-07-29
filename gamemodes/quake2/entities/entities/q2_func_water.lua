@@ -19,7 +19,7 @@ function ENT:Initialize()
 
         if self.LoadingSave then return end
 
-        G_SetMoveDir(self.q2_angles, self.movedir)
+        --G_SetMoveDir(self.q2_angles, self.movedir)
         self.use = self.WaterUse
         self.angles:Mul(0)
 
@@ -27,7 +27,7 @@ function ENT:Initialize()
         if self.wait == 0 then self.wait = -1 end
         if self.wait == -1 then self.spawnflags = bit.bor(self.spawnflags, DOOR_TOGGLE) end
 
-        self.is_closed = true
+        self.count = 1
 
     end
 
@@ -35,50 +35,69 @@ end
 
 function ENT:WaterUse(other, activator)
 
-    --print("MOVE WATER")
-    if self.is_closed then
+    if self.count == 1 then
         self.analog:Fire("open")
     else
         self.analog:Fire("close")
     end
-    self.is_closed = not self.is_closed
-    --door_use(self, other, activator)
+    self.count = (self.count == 0) and 1 or 0
 
 end
 
 function ENT:PreInitAnalog(analog)
 
-    G_SetMoveDir(self.q2_angles, self.movedir)
+    if not self.LoadingSave then
 
-    if bit.band(self.spawnflags, DOOR_START_OPEN) ~= 0 then
-        self.movedir = self.movedir * -1
+        G_SetMoveDir(self.q2_angles, self.movedir)
+
+        if self.speed == 0 then self.speed = 25 end
+
+        if bit.band(self.spawnflags, DOOR_START_OPEN) ~= 0 then
+            self.movedir = self.movedir * -1
+        end
+
     end
-
-    if self.speed == 0 then self.speed = 25 end
-    analog:SetKeyValue("speed", self.speed)
-    analog:SetKeyValue("movedir", tostring(self.movedir:Angle()))
 
 end
 
 function ENT:PostInitAnalog(analog)
 
-    local mx,my,mz = self.movedir:Unpack()
-    local abs_dir = Vector(
-        math.abs(mx),
-        math.abs(my),
-        math.abs(mz)
-    )
+    if not self.LoadingSave then
 
-    analog:SetKeyValue("movedistance", abs_dir:Dot(self.size) - spawn_temp.lip)
+        local mx,my,mz = self.movedir:Unpack()
+        local abs_dir = Vector(
+            math.abs(mx),
+            math.abs(my),
+            math.abs(mz)
+        )    
 
-    if bit.band(self.spawnflags, DOOR_START_OPEN) ~= 0 then
-        local pos1 = analog:GetPos() - self.movedir * (abs_dir:Dot(self.size) - spawn_temp.lip)
-        local pos2 = analog:GetPos()
-        analog:SetSaveValue("m_vecPosition1", tostring(pos1))
-        analog:SetSaveValue("m_vecPosition2", tostring(pos2))
-        analog:SetPos( pos1 )
+        self.moveinfo.distance = abs_dir:Dot(self.size) - spawn_temp.lip
+
+        local pos1 = self.origin - self.movedir * (abs_dir:Dot(self.size) - spawn_temp.lip)
+        local pos2 = self.origin
+
+        self.pos1 = pos2
+        self.pos2 = pos1
+
+        if bit.band(self.spawnflags, DOOR_START_OPEN) ~= 0 then
+            self.pos1 = pos1
+            self.pos2 = pos2
+        end
+
     end
 
+    analog:SetKeyValue("speed", self.speed)
+    analog:SetKeyValue("movedir", tostring(self.movedir:Angle()))
+    analog:SetKeyValue("movedistance", self.moveinfo.distance)
+
+    analog:SetSaveValue("m_vecPosition1", tostring(self.pos1))
+    analog:SetSaveValue("m_vecPosition2", tostring(self.pos2))
+    analog:SetPos( self.pos1 )
+
     analog:SetSolid(SOLID_BSP)
+
+    if self.LoadingSave and self.count == 0 then
+        self.analog:Fire("open")
+    end
 
 end
