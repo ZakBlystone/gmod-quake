@@ -267,6 +267,12 @@ local function TestBSPSurfaces( mapfile, path )
 		local c = ColorRand() --Color(facenum*4, 50, 50)
 		--facenum = facenum + 1
 
+		if bit.band(f.flags, SURFDRAW_PLANEBACK) ~= 0 then
+			c.r = 255
+			c.g = 0
+			c.b = 0
+		end
+
 		local texinfo = texinfos[f.texinfo+1]
 
 		mesh.Begin( MATERIAL_TRIANGLES, f.numedges - 2 )
@@ -296,7 +302,8 @@ local function TestBSPSurfaces( mapfile, path )
 		if not b then print(e) end
 
 		--render.DrawLine(f.center, f.center + planes[f.planenum+1].normal * 20, Color(255,100,100))
-        --render.DrawLine(f.center, f.center + f.winding_normal * 20, Color(100,255,100))
+        render.DrawLine(f.center, f.center + f.winding_normal * 20, Color(100,255,100))
+		render.SetMaterial(wall_mat)
 
 	end
 

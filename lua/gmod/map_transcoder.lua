@@ -442,6 +442,70 @@ function Transcode_Quake2( src_map, out_file )
 
     end
 
+    local function reverseFaceWinding(face)
+
+        local temp = {}
+        for j=face.first_edge+1, face.first_edge+face.num_edges do
+            local e = src_map.faceedges[j]
+            temp[#temp+1] = e
+        end
+        for j=face.first_edge+1, face.first_edge+face.num_edges do
+            local e = -temp[#temp]
+            table.remove(temp, #temp)
+            src_map.faceedges[j] = e
+        end
+
+    end
+
+    local function triangulateFace(face, indices, vertices)
+
+        local prim_index_hash = {}
+        local function edge(i)
+
+            local l = src_map.faceedges[i]
+            local edges = src_map.edges
+            local verts = src_map.verts
+            if l > 0 then
+                return verts[1+edges[l+1][1]], verts[1+edges[l+1][2]]
+            else
+                return verts[1+edges[-l+1][2]], verts[1+edges[-l+1][1]]
+            end
+    
+        end
+
+        local num_verts = 0
+        local num_indices = 0
+        local function emit_vertex(v)
+            local hash = util.hash_vec(v)
+            if prim_index_hash[hash] then
+                indices[#indices+1] = prim_index_hash[hash]
+                num_indices = num_indices + 1
+            else
+                prim_index_hash[hash] = #vertices
+                indices[#indices+1] = #vertices
+                vertices[#vertices+1] = v
+                num_verts = num_verts + 1
+                num_indices = num_indices + 1
+            end
+        end
+
+        for i=face.first_edge+2, face.first_edge + face.num_edges do
+
+            local v0, v1 = edge(face.first_edge+1)
+            local v2, v3 = edge(i)
+
+            emit_vertex(v0)
+            emit_vertex(v2)
+            emit_vertex(v3)
+
+		end
+
+        return num_indices, num_verts
+
+    end
+
+    --if true then return end
+
     -- conversion steps
 
     local entities, worldspawn_entity = quake2.BSP_ParseEntities(src_map, QUAKE2_SCALE)
@@ -772,6 +836,10 @@ function Transcode_Quake2( src_map, out_file )
 
 	end
 
+    local emit_primitives = {}
+    local emit_verts = {}
+    local emit_indices = {}
+
     -- write faces
     coroutine.yield("Writing Faces")
     local min,max = math.min,math.max
@@ -806,6 +874,27 @@ function Transcode_Quake2( src_map, out_file )
             lh = 0
         end
 
+        -- emit triangulated primitive for face
+        local prim_id = nil
+
+        -- emit primitives maybe to fix projected textures?
+        if false then 
+            prim_id = #emit_primitives
+
+            local prim = {
+                first_index = #emit_indices,
+                first_vert = #emit_verts,
+            }
+
+            local num_indices, num_verts = 
+            triangulateFace(v, emit_indices, emit_verts)
+
+            prim.num_indices = num_indices
+            prim.num_verts = num_verts
+            
+            emit_primitives[#emit_primitives+1] = prim
+        end
+
         _faces:WriteUShort(v.plane_side == 0 and v.plane or v.plane+1)
         _faces:WriteByte(v.plane_side)
         _faces:WriteByte(face_onnode[k] and 1 or 0)
@@ -823,13 +912,44 @@ function Transcode_Quake2( src_map, out_file )
         _faces:WriteLong(lminu) _faces:WriteLong(lminv) -- lightmaptextureminsinluxels
         _faces:WriteLong(lw) _faces:WriteLong(lh) -- lightmaptexturesizeinluxels
         _faces:WriteLong(0) -- origFace
-        _faces:WriteUShort(0) -- numPrims
-        _faces:WriteUShort(0) -- firstPrimID
+        _faces:WriteUShort(prim_id and 1 or 0) -- numPrims
+        _faces:WriteUShort(prim_id and prim_id or 0) -- firstPrimID
         _faces:WriteULong(0) -- smoothingGroups
 
     end
 
     _faces:Close()
+
+    -- write primitive verts
+    coroutine.yield("Writing PrimVerts")
+    local _primverts = OpenLump( LUMP_PRIMVERTS, true )
+    for _,v in ipairs( emit_verts ) do
+        _primverts:WriteFloat(v.x * QUAKE2_SCALE)
+        _primverts:WriteFloat(v.y * QUAKE2_SCALE)
+        _primverts:WriteFloat(v.z * QUAKE2_SCALE)
+    end
+    _primverts:Close()
+
+    -- write primitive indices
+    coroutine.yield("Writing PrimIndices")
+    local _primindices = OpenLump( LUMP_PRIMINDICES, true )
+    for _,v in ipairs( emit_indices ) do
+        _primindices:WriteUShort(v)
+    end
+    _primindices:Close()
+
+    -- write primtives
+    coroutine.yield("Writing Primitives")
+    local _prims = OpenLump( LUMP_PRIMITIVES, true )
+    for _,v in ipairs( emit_primitives ) do
+        _prims:WriteByte(0)
+        _prims:WriteByte(0)
+        _prims:WriteUShort(v.first_index)
+        _prims:WriteUShort(v.num_indices)
+        _prims:WriteUShort(v.first_vert)
+        _prims:WriteUShort(v.num_verts)
+    end
+    _prims:Close()
 
     -- write faceids
     coroutine.yield("Writing FaceIDs")
