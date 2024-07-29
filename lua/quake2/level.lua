@@ -795,6 +795,13 @@ if SERVER then
             if not IsValid(v.mynoise2) then 
                 v.mynoise2 = level_alloc_noise(v, PLAYER_NOISE_IMPACT) 
             end
+            v.next_health_tick = v.next_health_tick or 0
+            if v.next_health_tick <= level.time then
+                if v:Health() > v:GetMaxHealth() then
+                    v:SetHealth(v:Health() - 1)
+                end
+                v.next_health_tick = level.time + 1
+            end
             --v.client.ps.stats[STAT_HEALTH_ICON] = gi.imageindex("i_health")
             --v.client.ps.stats[STAT_HEALTH] = v:Health()
             --v.client.ps.stats[STAT_PICKUP_ICON] = 0
@@ -1165,6 +1172,8 @@ if SERVER then
 
         if did_changelevel then return end
         did_changelevel = true
+
+        -- TODO: before changing level, clamp players' health to max
 
         local cin, map, spawn, t
         cin, map = string.match(mapname, "([%w%._]*)%+([%*%w%._]*)")

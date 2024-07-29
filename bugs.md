@@ -8,7 +8,6 @@
 - possible bug? mutant clips through ceilings on jump (seen in jail5), might happen in vanilla q2 tho
 - moving brush entities phase through blocking entities (player / monsters)
   - monsters that need to be pushed up into position by brushes affected by this (ex. flyers in fact2)
-- newline character (\n) appears in some messages (seen in fact2)
 - explosive damage does not propagate to other explosives sometimes
 - doors are not "teamed" properly (ex. left door does not auto-open right door)
 - enemy AI path-finding doesn't work correctly
@@ -59,6 +58,8 @@
 - earthquake
 
 ## Fixed Stuff
+- player health not ticking down when exceeding max health [FIXED]
+- newline character (\n) appears in some messages (seen in fact2) [FIXED]
 - quake2 entities accept flashlight rendering [FIXED]
 - dead enemies do not persist, when returning to map they all respawn [FIXED]
 - dead enemies will randomly impulse after animation plays impulse seems based on last velocity vector from T_Damage [FIXED]
