@@ -25,6 +25,7 @@ function ENT:Initialize()
         local speed = self.speed == 0 and 100 or self.speed
 
         self:QSetAngles( aimdir:Angle() )
+        self.angles = aimdir:Angle()
 
         self.velocity = aimdir * speed
         self.movetype = MOVETYPE_FLYMISSILE
