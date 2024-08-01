@@ -173,7 +173,7 @@ function phys_toss( ent )
     if ent.avelocity:LengthSqr() > 0 then
         local p,y,r = (ent.avelocity * level.frametime):Unpack()
         local av = Angle( p,y,r )
-        ent:SetAngles( ent:GetAngles() + av )
+        ent:QSetAngles( ent:QGetAngles() + av )
     end
 
     if ent.velocity:LengthSqr() == 0 then return end
