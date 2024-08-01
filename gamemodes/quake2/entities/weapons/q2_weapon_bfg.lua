@@ -41,7 +41,7 @@ function SWEP:FireWeapon()
     local offset = Vector(8, 8, self:GetViewHeight() - 8)
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
-    if self:GetFrame() == 9 then
+    if self:GetCFrame() == 9 then
         --owner:EmitSound( "quake2/weapons/bfg__f1y.wav" )
         owner:EmitSound( "quake2/weapons/bfg__f1y.wav", 75, 100, self:GetShootVolume() )
         gi.WriteByte(svc_muzzleflash);
@@ -49,13 +49,13 @@ function SWEP:FireWeapon()
 		gi.WriteByte(MZ_BFG + (self:IsSilenced() and MZ_SILENCED or 0))
 		gi.multicast(self:GetPos(), MULTICAST_PVS);
 
-        self:SetFrame(self:GetFrame() + 1)
+        self:AdvanceFrame()
         PlayerNoise(owner, start, PNOISE_WEAPON)
         return
     end
     
     if owner.client.pers.inventory[owner.client.ammo_index] < 50 then
-        self:SetFrame(self:GetFrame() + 1)
+        self:AdvanceFrame()
         return
     end
 
@@ -70,11 +70,11 @@ function SWEP:FireWeapon()
 
     weapon_fire_bfg(owner, start, fwd, damage, 400, 1000)
 
-    self:SetFrame(self:GetFrame() + 1)
+    self:AdvanceFrame()
     self:ConsumeAmmo(50)
 
     PlayerNoise(owner, start, PNOISE_WEAPON)
 
-    self:SetFrame( self:GetFrame() + 1 )
+    self:AdvanceFrame()
 
 end

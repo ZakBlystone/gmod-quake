@@ -31,6 +31,8 @@ SWEP.SequenceInfo = {
 
 function SWEP:FireWeapon()
 
+    if level.framenum % level.rate_mult ~= 0 then return end
+
     local session = session_get()
     local owner = self:GetOwner()
     local ang = owner:EyeAngles()
@@ -44,18 +46,19 @@ function SWEP:FireWeapon()
 
     if not owner:KeyDown(IN_ATTACK) then
         owner.client.machinegun_shots = 0
-        self:SetFrame( self:GetFrame() + 1 )
+        --self:SetFrame( self:GetFrame() + 1 )
+        self:AdvanceFrame()
         return
     end
 
-    if self:GetFrame() == 5 then
-        self:SetFrame(4)
+    if self:GetCFrame() == 5 then
+        self:SetCFrame(4)
     else
-        self:SetFrame(5)
+        self:SetCFrame(5)
     end
 
     if self:GetAmmo() < 1 then
-        self:SetFrame(6)
+        self:SetCFrame(6)
 
         if level.time >= self.pain_debounce_time then
             owner:EmitSound( "quake2/weapons/noammo.wav" )
@@ -65,7 +68,7 @@ function SWEP:FireWeapon()
         self:NoAmmoWeaponChange()
         return
     end
-    
+
     owner:EmitSound( "quake2/weapons/machgf" .. math.random(1,4) .. "b.wav", 75, 100, self:GetShootVolume() )
 
     -- TODO: Recoil

@@ -55,11 +55,14 @@ function level_init_time()
     -- we use this to feed correct brush-entity velocity values into the source engine
 
 
+    -- Virtual tickrate multiplier (experimental)
+    level.rate_mult = 1
+
     -- Actual 'tick_rate' config for the server
     level.n_tick_rate = compute_tick_rate(1 / engine.TickInterval())
 
     -- Virtual tickrate for quake2 simulation
-    level.virtual_tickrate = 10
+    level.virtual_tickrate = 10 * level.rate_mult
 
     -- Virtual tick happens every N engine ticks
     level.tick_every = 10

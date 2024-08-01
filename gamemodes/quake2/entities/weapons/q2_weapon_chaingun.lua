@@ -27,7 +27,7 @@ function SWEP:FireWeapon()
     local ang = owner:EyeAngles()
     local damage = 8
     local kick = 2
-    local frame = self:GetFrame()
+    local frame = self:GetCFrame()
 
     if not IsValid(owner) then return end
 
@@ -36,14 +36,16 @@ function SWEP:FireWeapon()
     end
 
     if frame == 14 and not owner:KeyDown(IN_ATTACK) then
-        self:SetFrame(32)
+        self:SetCFrame(32)
         -- TODO: Stop loop sound
         return
     elseif frame == 21 and owner:KeyDown(IN_ATTACK) and self:GetAmmo() > 0 then
-        self:SetFrame(15)
+        self:SetCFrame(15)
     else
-        frame = frame + 1
-        self:SetFrame(frame)
+        --frame = frame + 1
+        --self:SetCFrame(frame)
+        self:AdvanceFrame()
+        frame = self:GetCFrame()
     end
 
     if frame == 22 then
@@ -80,7 +82,7 @@ function SWEP:FireWeapon()
     end
 
     if self:GetAmmo() < 1 then
-        self:SetFrame(6)
+        self:SetCFrame(6)
 
         if level.time >= self.pain_debounce_time then
             owner:EmitSound( "quake2/weapons/noammo.wav" )

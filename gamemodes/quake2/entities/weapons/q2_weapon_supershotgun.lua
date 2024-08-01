@@ -50,7 +50,7 @@ function SWEP:FireWeapon()
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
 
-    self:SetFrame( self:GetFrame() + 1 )
+    self:AdvanceFrame()
 
     if self:HasQuad() then 
         damage = damage * 4

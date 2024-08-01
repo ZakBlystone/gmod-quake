@@ -48,6 +48,6 @@ function SWEP:FireWeapon()
 
     self:ConsumeAmmo(1)
     self:FireRocket( start, fwd, damage, 650, damage_radius, radius_damage )
-    self:SetFrame( self:GetFrame() + 1 )
+    self:AdvanceFrame()
 
 end

@@ -47,7 +47,7 @@ function SWEP:FireWeapon()
     end
     weapon_fire_blaster(owner, start, fwd, damage, 1000, 0, false)
 
-    self:SetFrame(self:GetFrame() + 1)
+    self:AdvanceFrame()
 
     PlayerNoise(owner, start, PNOISE_WEAPON)
 

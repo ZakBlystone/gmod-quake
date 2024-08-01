@@ -376,6 +376,24 @@ function SWEP:GetShootVolume()
 
 end
 
+function SWEP:AdvanceFrame()
+
+	self:SetFrame( self:GetFrame() + 1 )
+
+end
+
+function SWEP:SetCFrame(frame)
+
+	self:SetFrame( frame * level.rate_mult )
+
+end
+
+function SWEP:GetCFrame()
+
+	return self:GetFrame() / level.rate_mult
+
+end
+
 function SWEP:QThink()
 
 	if SERVER then
@@ -398,23 +416,23 @@ function SWEP:QThink()
 	if owner:GetActiveWeapon() ~= self then return end
 
 	if self.weaponstate == WEAPON_DROPPING then
-		if self:GetFrame() == self.DeactivateLast then
+		if self:GetCFrame() == self.DeactivateLast then
 			self:ChangeWeapon()
 			return
 		end
 
-		self:SetFrame( self:GetFrame() + 1 )
+		self:AdvanceFrame()
 		return
 	end
 
 	if self.weaponstate == WEAPON_ACTIVATING then
-		if self:GetFrame() == self.ActivateLast then
+		if self:GetCFrame() == self.ActivateLast then
 			self.weaponstate = WEAPON_READY
-			self:SetFrame( self.FireLast + 1 ) --FRAME_IDLE_FIRST
+			self:SetCFrame( self.FireLast + 1 ) --FRAME_IDLE_FIRST
 			return
 		end
 
-		self:SetFrame( self:GetFrame() + 1 ) 
+		self:AdvanceFrame()
 		return
 	end
 
@@ -422,7 +440,7 @@ function SWEP:QThink()
 		
 		--print("WEAPON CHANGE REQUESTED")
 		self.weaponstate = WEAPON_DROPPING
-		self:SetFrame(self.IdleLast + 1)
+		self:SetCFrame(self.IdleLast + 1)
 
 		return
 
@@ -434,7 +452,7 @@ function SWEP:QThink()
 
 			if self:CanFire() then
 
-				self:SetFrame( self.ActivateLast + 1 ) --FRAME_FIRE_FIRST
+				self:SetCFrame( self.ActivateLast + 1 ) --FRAME_FIRE_FIRST
 				self.weaponstate = WEAPON_FIRING
 				--#define FRAME_IDLE_FIRST (FRAME_FIRE_LAST + 1)
 				--#define FRAME_DEACTIVATE_FIRST (FRAME_IDLE_LAST + 1)
@@ -455,14 +473,14 @@ function SWEP:QThink()
 
 		else
 
-			if self:GetFrame() == self.IdleLast then
-				self:SetFrame( self.FireLast + 1 )
+			if self:GetCFrame() == self.IdleLast then
+				self:SetCFrame( self.FireLast + 1 )
 				return
 			end
 
 			if self.PauseFrames ~= nil then
 				for i=1, #self.PauseFrames do
-					if self:GetFrame() == self.PauseFrames[i] then
+					if self:GetCFrame() == self.PauseFrames[i] then
 						local k = math.random(0,15)
 						if k ~= 0 then
 							return
@@ -471,7 +489,7 @@ function SWEP:QThink()
 				end
 			end
 
-			self:SetFrame( self:GetFrame() + 1 )
+			self:AdvanceFrame()
 			return
 		end
 	end
@@ -480,12 +498,11 @@ function SWEP:QThink()
 
 		local fired = false
 		for i=1, #self.FireFrames do
-			if self:GetFrame() == self.FireFrames[i] then
+			if self:GetCFrame() == self.FireFrames[i] then
 				if self:HasQuad() then
 					owner:EmitSound("quake2/items/damage3.wav", 75, 100, 1, CHAN_ITEM)
 				end
 				self._shot_is_silenced = owner.client.silencer_shots > 0
-				print(owner.client.silencer_shots )
 				self:FireWeapon()
 				fired = true
 				break
@@ -493,10 +510,10 @@ function SWEP:QThink()
 		end
 
 		if not fired then
-			self:SetFrame( self:GetFrame() + 1 )
+			self:AdvanceFrame()
 		end
 
-		if self:GetFrame() == self.FireLast + 2 then
+		if self:GetCFrame() == self.FireLast + 2 then
 			self.weaponstate = WEAPON_READY
 		end
 
@@ -509,10 +526,11 @@ function SWEP:QPostFrame() end
 
 function SWEP:FrameInterp()
 
-    local dt = CurTime() - level.sync_time
-    dt = dt / level.client_frametime
-    dt = math.Clamp(dt, 0, 1)
-    return dt
+	local fn = (level.frame % level.rate_mult)
+    local dt = CurTime() - (level.sync_time - fn * level.client_frametime)
+    dt = dt / (level.client_frametime)
+    dt = math.Clamp(dt / level.rate_mult, 0, 1)
+	return dt
 
 end
 
@@ -533,8 +551,11 @@ function SWEP:BeginFrame()
 
     --PrintTable( self:GetNetworkVars() )
 
+	local fn = (level.frame % level.rate_mult)
+	if fn ~= 0 then return end
+
 	self.old_frame = (self.new_frame or 0)
-	self.new_frame = self:GetFrame()
+	self.new_frame = math.floor(self:GetCFrame())
 	self.lerp_mode = LERPMODE_HOLD
 
 	if self.SequenceInfo.sequence == "idle" then return end

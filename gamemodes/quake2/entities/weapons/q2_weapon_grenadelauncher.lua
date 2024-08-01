@@ -65,6 +65,6 @@ function SWEP:FireWeapon()
     gi.multicast(self:GetPos(), MULTICAST_PVS)
 
     self:ConsumeAmmo(1)
-    self:SetFrame( self:GetFrame() + 1 )
+    self:AdvanceFrame()
 
 end

@@ -31,8 +31,8 @@ SWEP.SequenceInfo = {
 
 function SWEP:FireWeapon()
 
-    if self:GetFrame() == 9 then
-        self:SetFrame( self:GetFrame() + 1 )
+    if self:GetCFrame() == 9 then
+        self:AdvanceFrame()
         return
     end
 
@@ -59,7 +59,7 @@ function SWEP:FireWeapon()
         kick = kick * 4
     end
 
-    self:SetFrame( self:GetFrame() + 1 )
+    self:AdvanceFrame()
 
     if session.deathmatch ~= 0 then
         self:FireShotgun( start, fwd, damage, kick, 500, 500, DEFAULT_DEATHMATCH_SHOTGUN_COUNT, MOD_SHOTGUN )

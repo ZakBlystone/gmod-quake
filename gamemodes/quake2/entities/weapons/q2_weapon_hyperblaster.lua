@@ -45,7 +45,7 @@ function SWEP:FireWeapon()
     end
 
     if not owner:KeyDown(IN_ATTACK) then
-        self:SetFrame( self:GetFrame() + 1 )
+        self:AdvanceFrame()
     else
         if self:GetAmmo() <= 0 then
             if level.time >= self.pain_debounce_time then
@@ -57,10 +57,10 @@ function SWEP:FireWeapon()
             return
         else
 
-            local rot = (self:GetFrame() - 5) * 2 * math.pi / 6
+            local rot = (self:GetCFrame() - 5) * 2 * math.pi / 6
             local offset = Vector(-4 * math.sin(rot), 0, 4 * math.cos(rot))
             local effect = 0
-            if self:GetFrame() == 6 or self:GetFrame() == 9 then
+            if self:GetCFrame() == 6 or self:GetCFrame() == 9 then
                 effect = EF_HYPERBLASTER
             end
 
@@ -80,15 +80,19 @@ function SWEP:FireWeapon()
 
         end
 
-        self:SetFrame( self:GetFrame() + 1 )
-        if self:GetFrame() == 12 and self:GetAmmo() > 0 then
-            self:SetFrame( 6 )
-        end
-
-        if self:GetFrame() == 12 then
+        if self:GetCFrame() == 11 and self:GetAmmo() == 0 then
             owner:EmitSound( "quake2/weapons/hyprbd1a.wav", 75, 100, self:GetShootVolume() )
             -- TODO: Stop looping sound
         end
+
+        if self:GetCFrame() == 11 and self:GetAmmo() > 0 then
+            self:SetCFrame( 5 )
+            print("HB LOOP")
+        end
+
+        self:AdvanceFrame()
+
+        --print("CFRAME: " .. self:GetCFrame())
 
     end
 
