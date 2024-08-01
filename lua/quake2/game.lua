@@ -62,9 +62,27 @@ local function p_trace(origin, endpos, ent, mask)
 end
 
 local t_num = 0
+local t_output = {}
 local t_line = {}
-local t_hull = {}
+local t_hull = { output = t_output }
 local t_vec = Vector()
+local t_res_cache = {}
+local t_res_cache_i = 1
+local num_res_cache = 4096
+for i=1, num_res_cache do
+    t_res_cache[i] = {
+        start = Vector(),
+        endpos = Vector(),
+        plane = { normal = Vector(), },
+    }
+end
+
+-- Reset the trace result cache every frame
+hook.Add("Tick", "q2_reset_tr_cache", function()
+    print(t_res_cache_i)
+    t_res_cache_i = 1
+end)
+
 local function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     local tr = nil
@@ -116,17 +134,24 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
 
     t_vec:Mul(tr.Fraction)
 
-    return {
-        original = tr,
-        start = origin,
-        fraction = tr.Fraction,
-        endpos = origin + t_vec,
-        startsolid = tr.StartSolid,
-        allsolid = tr.AllSolid,
-        plane = {normal = tr.HitNormal, dist = tr.HitNormal:Dot( tr.HitPos ) },
-        contents = tr.Contents,
-        ent = tr.Entity,
-    }
+    local res = t_res_cache[t_res_cache_i]
+    t_res_cache_i = t_res_cache_i + 1
+
+    assert(t_res_cache_i ~= num_res_cache, "Trace cache overflow")
+
+    res.original = tr
+    res.start:Set(origin)
+    res.fraction = tr.Fraction
+    res.endpos:Set(t_vec)
+    res.endpos:Add(origin)
+    res.startsolid = tr.StartSolid
+    res.allsolid = tr.AllSolid
+    res.plane.normal:Set(tr.HitNormal)
+    res.plane.dist = tr.HitNormal:Dot( tr.HitPos )
+    res.contents = tr.Contents
+    res.ent = tr.Entity
+
+    return res
 
 end
 
