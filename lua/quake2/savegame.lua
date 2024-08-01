@@ -405,6 +405,7 @@ function savegame_to_binary(flags, save_single_entity)
             if bit.band(flags, SAVEF_PLAYERPERSIST) ~= 0 then
                 print("Save player persist: " .. tostring(ply))
                 local pers = ply.client.pers
+                binwrite.int32(ply:Health())
                 binwrite.int32(pers.health)
                 binwrite.int32(pers.max_health)
                 binwrite.int32(pers.selected_item)
@@ -528,9 +529,6 @@ function loadgame_from_binary(bin)
 
             local pos, angles, eyeangles
             if IsValid(ply) then
-                pos = ply:GetPos()
-                angles = ply:GetAngles()
-                eyeangles = ply:EyeAngles()
             else
                 ErrorNoHalt("PLAYER NOT FOUND!\n")
             end
@@ -547,6 +545,7 @@ function loadgame_from_binary(bin)
             if bit.band(flags, SAVEF_PLAYERPERSIST) ~= 0 then
                 print("Load player persist: " .. tostring(ply))
                 local pers = ply.client.pers
+                ply.loaded_health = binread.int32()
                 pers.health = binread.int32()
                 pers.max_health = binread.int32()
                 pers.selected_item = binread.int32()
@@ -581,9 +580,9 @@ function loadgame_from_binary(bin)
 
             if IsValid(ply) then
                 ply:Spawn()
-                ply:SetPos(pos)
-                ply:SetAngles(angles)
-                ply:SetEyeAngles(eyeangles)
+                if pos then ply:SetPos(pos) end
+                if angles then ply:SetAngles(angles) end
+                if eyeangles then ply:SetEyeAngles(eyeangles) end
             end
         end
     end

@@ -610,8 +610,10 @@ if SERVER then
             ply.client.pers = table.Copy(ply.client.resp.coop_respawn)
         end
 
-        ply:SetHealth(ply.client.pers.health)
+        ply:SetHealth(ply.loaded_health or ply.client.pers.health)
         ply:SetMaxHealth(ply.client.pers.max_health)
+
+        ply.loaded_health = nil
 
         for _, swep in ipairs(weapons.GetList()) do
             if swep.Base == "q2_base_weapon" then
@@ -699,7 +701,7 @@ if SERVER then
             level.pending_save_ticks = level.pending_save_ticks - 1
             if level.pending_save_ticks <= 0 then
                 print("***SAVING CHECKPOINT***")
-                level.save_checkpoint = savegame_to_binary()
+                level.save_checkpoint = savegame_to_binary(SAVEF_PLAYERPERSIST)
                 level.pending_save_ticks = nil
             end
         end
