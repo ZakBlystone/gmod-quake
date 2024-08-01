@@ -79,7 +79,6 @@ end
 
 -- Reset the trace result cache every frame
 hook.Add("Tick", "q2_reset_tr_cache", function()
-    print(t_res_cache_i)
     t_res_cache_i = 1
 end)
 
