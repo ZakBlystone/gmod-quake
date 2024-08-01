@@ -1439,11 +1439,16 @@ LightmappedGeneric
 
 	Proxies
 	{
-		BrushAnimate
-		{
-			resultVar	$frame
-			default		0
-		}
+        AnimatedTexture
+        {
+            animatedtexturevar  $basetexture
+            animatedtextureframenumvar  $frame
+            animatedtextureframerate   2
+        }
+        BrushAnimate
+        {
+            resultVar   $frame
+        }
     }
 }
 ]], "materials/quake2/" .. v.mat_name .. ".vmt")
