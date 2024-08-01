@@ -162,6 +162,14 @@ function SWEP:Deploy()
 		--self:SetFrame( 0 )
 	end
 
+	if self.SequenceInfo then
+		local vm = self:GetOwner():GetViewModel()
+		if not self.SequenceInfo.idx then
+			self.SequenceInfo.idx = vm:LookupSequence(self.SequenceInfo.sequence)
+		end
+		vm:SendViewModelMatchingSequence(self.SequenceInfo.idx)
+	end
+
 end
 
 function SWEP:Holster( weapon )
@@ -204,15 +212,6 @@ function SWEP:DrawHUD()
 end
 
 function SWEP:Think()
-
-	local vm = self:GetOwner():GetViewModel()
-
-	if self.SequenceInfo then
-		if not self.SequenceInfo.idx then
-			self.SequenceInfo.idx = vm:LookupSequence(self.SequenceInfo.sequence)
-		end
-		vm:SetSequence(self.SequenceInfo.idx)
-	end
 
 end
 
