@@ -236,13 +236,19 @@ function phys_pusher( ent )
 end
 
 local flymove_planes = {Vector(),Vector(),Vector(),Vector(),Vector(),}
+local fm_newvel = Vector()
+local fm_oldvel = Vector()
+local fm_primevel = Vector()
 function phys_flymove( ent, time, mask )
+
+    fm_oldvel:Set(ent.velocity)
+    fm_primevel:Set(ent.velocity)
 
     local numbumps = 4
     local blocked = 0
-    local new_velocity = Vector()
-    local original_velocity = Vector(ent.velocity)
-    local primal_velocity = Vector(ent.velocity) -- TODO cache these
+    local new_velocity = fm_newvel
+    local original_velocity = fm_oldvel
+    local primal_velocity = fm_primevel
     local numplanes = 0
     local time_left = time
     local planes = flymove_planes
