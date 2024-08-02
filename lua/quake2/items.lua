@@ -358,6 +358,10 @@ local function Pickup_Ammo( ent, other )
 		return false
 	end
 
+	if ent.item.classname == "ammo_grenades" then
+		other:Give( "q2_weapon_grenade" )
+	end
+
 	if weapon and oldcount == 0 then
 		if client.pers.weapon ~= ent.item and 
 		( session_get().deathmatch == 0 or client.pers.weapon == item_find("blaster") ) then

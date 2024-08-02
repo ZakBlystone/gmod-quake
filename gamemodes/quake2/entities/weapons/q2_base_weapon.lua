@@ -275,6 +275,9 @@ function SWEP:ChangeWeapon()
 	if owner.client.pers.weapon ~= nil then
 		local it = owner.client.pers.weapon
 		local weap_class = "q2_" .. it.classname
+		if weap_class == "q2_ammo_grenades" then
+			weap_class = "q2_weapon_grenade"
+		end
 		local swep = owner:GetWeapon(weap_class)
 
 		if swep ~= nil and swep.ItemIndex then
