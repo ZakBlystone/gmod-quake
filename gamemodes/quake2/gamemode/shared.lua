@@ -23,6 +23,7 @@ Q2PATH_BASEQ2 = Q2PATH_ROOT .. "baseq2/"
 Load("utils/struct.lua")
 Load("utils/irt.lua")
 Load("utils/util.lua")
+Load("utils/bitvector.lua")
 Load("utils/binarybuffer.lua")
 
 AddCSLuaFile("utils/quickhull/face.lua")

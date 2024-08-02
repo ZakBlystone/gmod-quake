@@ -118,7 +118,7 @@ local save_writers = {
     [F_GSTRING] = binwrite.nullstr,
     [F_VECTOR] = binwrite.vector3f,
     [F_ANGLEHACK] = binwrite.float32,
-    [F_EDICT] = binwrite.int32,
+    [F_EDICT] = binwrite.int16,
     [F_ITEM] = function(it) 
         return binwrite.nullstr(it and it.classname or str_null) 
     end,
@@ -135,7 +135,7 @@ local load_readers = {
     [F_GSTRING] = binread.nullstr,
     [F_VECTOR] = binread.vector3f,
     [F_ANGLEHACK] = binread.float32,
-    [F_EDICT] = binread.int32,
+    [F_EDICT] = binread.int16,
     [F_ITEM] = function()
         local str = binread.nullstr()
         if str ~= str_null then 
@@ -167,39 +167,44 @@ end
 function save_entity_table(ent, edict_index)
 
     local ent_table = ent:GetTable()
-    for _,v in ipairs(fields) do
-        local name = v[1]
-        local path = v[2] or name
-        local dtype = v[3]
-        if save_field_blacklist[path] or dtype == F_IGNORE then continue end
-        if bit.band(v[4] or 0, FFL_SPAWNTEMP) ~= 0 then continue end
+    local bv = bitvector.new(#fields)
+    for pass = 1, 2 do
+        for _,v in ipairs(fields) do
+            local name = v[1]
+            local path = v[2] or name
+            local dtype = v[3]
+            if save_field_blacklist[path] or dtype == F_IGNORE then continue end
+            if bit.band(v[4] or 0, FFL_SPAWNTEMP) ~= 0 then continue end
 
-        local data = ent_table
-        local p = {}
-        for x in path:gmatch("[%w_]+") do p[#p+1] = x end
-        for i=1, #p-1 do data = data[p[i]] or {} end
-        data = data[p[#p]]
+            local data = ent_table
+            local p = {}
+            for x in path:gmatch("[%w_]+") do p[#p+1] = x end
+            for i=1, #p-1 do data = data[p[i]] or {} end
+            data = data[p[#p]]
 
-        local handler = save_handlers[dtype]
-        if handler then data = handler(ent_table, data, name) end
-        if dtype == F_EDICT then 
-            data = edict_index[safe_ent_index(data)] or 0 
+            local handler = save_handlers[dtype]
+            if handler then data = handler(ent_table, data, name) end
+            if dtype == F_EDICT then 
+                data = edict_index[safe_ent_index(data)] or 0 
+            end
+            if bit.band(v[4] or 0, FFL_TIMEFIX) ~= 0 then
+                data = data or 0
+                data = data ~= 0 and (data - level.time) or 0
+            end
+
+            --print("WRITE: " .. path .. " -> " .. tostring(data))
+
+            local writable = (data ~= nil and data ~= type_defaults[dtype])
+            if pass == 1 then
+                bv:WriteBit(writable)
+            elseif writable then
+                save_writers[dtype](data or type_defaults[dtype])
+            end
         end
-        if bit.band(v[4] or 0, FFL_TIMEFIX) ~= 0 then
-            data = data or 0
-            data = data ~= 0 and (data - level.time) or 0
-        end
-
-        --print("WRITE: " .. path .. " -> " .. tostring(data))
-
-        save_writers[dtype](data or type_defaults[dtype])
+        if pass == 1 then bv:WriteToBuf() end
     end
 
     local mins, maxs = ent:GetCollisionBounds()
-
-    if ent:GetClass() == "q2_misc_deadsoldier" then
-        print("SAVE: " .. ent:GetClass() .. " : " .. tostring(ent:QGetAngles()))
-    end
 
     binwrite.vector3f(mins)
     binwrite.vector3f(maxs)
@@ -224,12 +229,15 @@ end
 function load_entity_table(ent, tbl, edict_index)
 
     local ent_table = ent:GetTable()
+    local bv = bitvector.new(#fields)
+    bv:ReadFromBuf()
     for _,v in ipairs(fields) do
         local name = v[1]
         local path = v[2] or name
         local dtype = v[3]
         if save_field_blacklist[path] or dtype == F_IGNORE then continue end
         if bit.band(v[4] or 0, FFL_SPAWNTEMP) ~= 0 then continue end
+        if bv:ReadBit() == false then continue end
 
         local src_data = load_readers[dtype]() --tbl[path]
         local dst_data = ent
@@ -293,10 +301,6 @@ function load_entity_table(ent, tbl, edict_index)
     ent.rawmaxs = maxs
     ent.movetype = movetype
 
-    if ent:GetClass() == "q2_misc_deadsoldier" then
-        print(ent:GetClass() .. " -> " .. tostring(angles))
-    end
-
     ent:Spawn()
     ent:Activate()
     ent:SetFX( fx )
@@ -319,6 +323,7 @@ local function should_serialize_entity(ent)
     if not IsValid(ent) then return false end
     if ent:GetClass() == "q2_base_entity" then return false end
     if not ent.IsQuake2 or ent.IsWeaponEntity then return false end
+    if ent.IsLight and ent.style < 32 then return false end
     return true
 
 end
@@ -671,5 +676,7 @@ concommand.Add("q2_checkpoint", function(p,c,a)
     level.save_checkpoint = savegame_to_binary(
         bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
     )
+
+    file.Write("q2_checkpoint.dat", level.save_checkpoint)
 
 end)
