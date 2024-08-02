@@ -121,7 +121,7 @@ fields = {
     {"pain_debounce_time", "pain_debounce_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
     {"damage_debounce_time", "damage_debounce_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
     {"fly_sound_debounce_time", "fly_sound_debounce_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
-    --{"last_move_time", "last_move_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX}, TODO: NOT USED CURRENTLY
+    {"last_move_time", "last_move_time", F_FLOAT, FFL_NOSPAWN + FFL_TIMEFIX},
     {"deadflag", "deadflag", F_INT, FFL_NOSPAWN},
     {"show_hostile", "show_hostile", F_FLOAT, FFL_NOSPAWN},
     {"powerarmor_time", "powerarmor_time", F_FLOAT, FFL_NOSPAWN},

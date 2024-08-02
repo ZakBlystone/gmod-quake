@@ -79,6 +79,10 @@ function RenderAndMountAllIcons(callback, in_hook)
         local data = CaptureIcon(it.world_model)
         local filename = "materials/entities/q2_" .. it.classname .. ".png"
         if data ~= nil then mount[filename] = GMA_StringFile(data) end
+        if it.classname == "ammo_grenades" then
+            filename = "materials/entities/q2_weapon_grenade.png"
+            if data ~= nil then mount[filename] = GMA_StringFile(data) end
+        end
     end
     mount["gamemodes/quake2/q2_mounted_entity_icons.txt"] = GMA_StringFile("OK")
     GMA_Write("quake2_entity_icons", mount)

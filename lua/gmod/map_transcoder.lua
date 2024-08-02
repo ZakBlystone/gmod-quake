@@ -149,6 +149,7 @@ local converters = {
     ["target_changelevel"] = "q2_target_changelevel",
     ["target_crosslevel_target"] = "q2_target_crosslevel_target",
     ["target_crosslevel_trigger"] = "q2_target_crosslevel_trigger",
+    ["target_earthquake"] = "q2_target_earthquake",
     ["target_explosion"] = "q2_target_explosion",
     ["target_goal"] = "q2_target_goal",
     ["target_help"] = "q2_target_help",
