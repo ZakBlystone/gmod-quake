@@ -647,13 +647,15 @@ local vwidth = math.floor( vheight * (ScrW() / ScrH()) )
 
 print(vwidth, vheight)
 
-local rt = irt.New("q2_player_hud", vwidth, vheight)
+local rt_hud_main = irt.New("q2_player_hud", vwidth, vheight)
 :EnablePointSample(true)
 :EnableDepth(false)
 :SetAlphaBits(8)
 
-local hudmtx = Matrix()
-hudmtx:SetScale( Vector( ScrW() / vwidth, ScrH() / vheight ) )
+local rt_menu_system = irt.New("q2_player_menus", vwidth, vheight)
+:EnablePointSample(true)
+:EnableDepth(false)
+:SetAlphaBits(8)
 
 local debug_fmt = "SVGCT: %ikb / %imb\nSVGC: %ikb\nSVGCF: %ikb\nCLGC: %ikb\nX: %0.2f\nY: %0.2f\nZ: %0.2f\nSVTime: %0.2f\nCLTime: %0.2f\nSpeed: %0.2f"
 local debug_gckb_p = 0
@@ -685,7 +687,7 @@ hook.Add("PreRender", "q2_hud_render", function()
     state.vidwidth = vwidth
     state.vidheight = vheight
 
-    render.PushRenderTarget(rt:GetTarget())
+    render.PushRenderTarget(rt_hud_main:GetTarget())
 
         cam.Start2D()
 
@@ -715,8 +717,6 @@ hook.Add("PreRender", "q2_hud_render", function()
                 state.center_time = state.center_time - FrameTime()
             end
 
-            --M_MenuSystem_Draw(state)
-
         end)
         if not b then print(e) end
 
@@ -737,15 +737,59 @@ hook.Add("PreRender", "q2_hud_render", function()
 
     render.PopRenderTarget()
 
+    if M_MenuIsOpen() then
+
+        render.PushRenderTarget(rt_menu_system:GetTarget())
+
+            cam.Start2D()
+
+            render.OverrideAlphaWriteEnable( true, true )
+            render.Clear(0,0,0,0)
+            surface.SetDrawColor(255,255,255)
+
+            local b,e = pcall(function()
+
+                M_MenuSystem_Draw(state)
+
+            end)
+            if not b then print(e) end
+
+            render.OverrideAlphaWriteEnable( false )
+
+            cam.End2D()
+
+        render.PopRenderTarget()
+
+    end
+
 end)
+
+local stipple = CreateMaterial("q2_stipple"..CurTime(), "UnLitGeneric", {
+    ["$basetexture"] = "quake2/q2_stipple",
+    ["$translucent"] = "1",
+    ["$vertexalpha"] = "1",
+})
 
 hook.Add("HUDPaint", "q2_draw_hud", function()
 
     if SCR_IsPlayingCinematic() then return end
 
     surface.SetDrawColor(255,255,255,255)
-    surface.SetMaterial( rt:GetUnlitMaterial() )
+    surface.SetMaterial( rt_hud_main:GetUnlitMaterial() )
     surface.DrawTexturedRect(0,0,ScrW(),ScrH())
+
+    if M_MenuIsOpen() then
+
+        local w, h = ScrW(),ScrH()
+        local p = 0.5
+        surface.SetMaterial(stipple)
+        surface.DrawTexturedRectUV(0,0,w,h,0.0+p,0.0+p,w+p,h+p)
+
+        surface.SetDrawColor(255,255,255,255)
+        surface.SetMaterial( rt_menu_system:GetUnlitMaterial() )
+        surface.DrawTexturedRect(0,0,ScrW(),ScrH())
+
+    end
 
 end)
 

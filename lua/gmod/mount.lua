@@ -156,6 +156,22 @@ function GenerateAndMountContent_Quake2()
     -- Convert and mount pic atlas
     if not file.Exists("gamemodes/quake2/q2_mounted_pics.txt", "GAME") then
 
+        local zero = util.PackPix(0,0,0,0)
+        local one = util.PackPix(0,0,0,255)
+        local stipple = {
+            zero, one, one, one,
+            one, one, zero, one,
+            zero, one, one, one,
+            one, one, zero, one,
+        }
+
+        local stipple_vtf = VTF_Write(stipple, 4, 4, {
+            resample = false,
+            mips = false,
+            alpha = true,
+            point_sample = true,
+        })
+
         local vtf_data, vtf_atlas = ConvertPCXAtlas(
             {"pics/*.pcx", "sprites/*.pcx"}, {
             resample = false, 
@@ -168,6 +184,7 @@ function GenerateAndMountContent_Quake2()
 
         GMA_Write("quake2_pics", {
             ["gamemodes/quake2/q2_mounted_pics.txt"] = GMA_StringFile("OK"),
+            ["materials/quake2/q2_stipple.vtf"] = GMA_StringFile(stipple_vtf),
             ["materials/quake2/q2_pics.vtf"] = GMA_StringFile(vtf_data),
             ["materials/quake2/q2_backtile.vmt"] = GMA_StringFile([[
     "UnLitGeneric"

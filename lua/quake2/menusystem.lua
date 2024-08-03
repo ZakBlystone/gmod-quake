@@ -1,5 +1,7 @@
 module("quake2", package.seeall)
 
+if SERVER then return end
+
 local menu_names = {
     "m_main_game",
     --"m_main_multiplayer",
@@ -47,10 +49,16 @@ function M_Main_Draw(state)
 
 end
 
+function M_MenuIsOpen()
+
+    return false
+
+end
+
 function M_MenuSystem_Draw(state)
 
-    surface.SetDrawColor(0,0,0,200)
-    surface.DrawRect(0,0,state.vidwidth,state.vidheight)
+    --surface.SetDrawColor(0,0,0,200)
+    --surface.DrawRect(0,0,state.vidwidth,state.vidheight)
 
     surface.SetDrawColor(255,255,255)
 
