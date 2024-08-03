@@ -1,0 +1,27 @@
+{
+    "title"     :   "Quake II",
+    "type"      :   "tool",
+    "tags"      :   [ "fun" ],
+    "ignore"    :
+    [
+        ".vscode/*",
+        ".git/*",
+        ".gitignore",
+        ".github/*",
+        "docs/*",
+        "addon.json",
+        "_notes/*",
+        "_history/*",
+        "license",
+        "readme.md",
+        "README.md",
+        "*.py",
+        "*.psd",
+        "*.md",
+        "*.txt",
+        "*.prt",
+        "*.log",
+        "*.vmf",
+        "*.vmx"
+    ]
+}
