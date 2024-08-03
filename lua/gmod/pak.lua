@@ -101,16 +101,3 @@ function PakFile()
     return setmetatable({ files = {} }, meta)
 
 end
-
-if CLIENT then
-
-    local test = file.Open("packtest.dat", "wb", "DATA")
-    local p = PakFile()
-    
-    p:AddData("Hello", "first.txt")
-    p:AddData("World", "second.txt")
-    p:WriteToStream( test )
-    test:Close()
-    print("Wrote")
-
-end

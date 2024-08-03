@@ -58,7 +58,6 @@ function GetHitboxTemplates()
         vvd = file.Read("models/quake2/q2_hitbox_000.vvd", "GAME"),
         vtx80 = file.Read("models/quake2/q2_hitbox_000.dx80.vtx", "GAME"),
         vtx90 = file.Read("models/quake2/q2_hitbox_000.dx90.vtx", "GAME"),
-        vtxsw = file.Read("models/quake2/q2_hitbox_000.sw.vtx", "GAME"),
     }
     
     G_CACHED_HITBOX_TEMPLATES = templates
@@ -89,13 +88,11 @@ function GenerateHitboxModel(id, min, max, assets)
     local vvd = PatchString(template.vvd, 8, checksum)
     local vtx80 = PatchString(template.vtx80, 16, checksum)
     local vtx90 = PatchString(template.vtx90, 16, checksum)
-    local vtxsw = PatchString(template.vtxsw, 16, checksum)
 
     assets["models/quake2/q2_hitbox_" .. id .. ".mdl"] = GMA_StringFile(mdl)
     assets["models/quake2/q2_hitbox_" .. id .. ".vvd"] = GMA_StringFile(vvd)
     assets["models/quake2/q2_hitbox_" .. id .. ".dx80.vtx"] = GMA_StringFile(vtx80)
     assets["models/quake2/q2_hitbox_" .. id .. ".dx90.vtx"] = GMA_StringFile(vtx90)
-    assets["models/quake2/q2_hitbox_" .. id .. ".sw.vtx"] = GMA_StringFile(vtxsw)
     
     return assets
 
