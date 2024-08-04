@@ -62,7 +62,7 @@ function GeneratePointSoupPlanes( points, planes )
         end
 
         -- plane doesn't define a surface
-        if #plane_points < 3 then continue end
+        if #plane_points < 3 then error("Plane does not define surface") end
 
         center:Div(#plane_points)
 
@@ -133,6 +133,7 @@ function PlanesToTemplate( points, planes )
 
             local point = plane.points[i]
             local offset_point_1 = GetOffsetFromPointlist(template.points, point)
+            assert(offset_point_1 ~= 0, "O: Point not found in list")
 
             if i == face_vertex_count then
                 point = plane.points[1]
@@ -141,6 +142,7 @@ function PlanesToTemplate( points, planes )
             end
 
             local offset_point_2 = GetOffsetFromPointlist(template.points, point)
+            assert(offset_point_2 ~= 0, "1: Point not found in list")
 
             local hash = nil
             if offset_point_2 < offset_point_1 then
@@ -163,6 +165,7 @@ function PlanesToTemplate( points, planes )
 
     for k, plane in ipairs( planes ) do
 
+        local pnum = k
         local surf = template.surfaces[k]
         surf.templ_poly = template
         surf.normal:Set( plane.normal )

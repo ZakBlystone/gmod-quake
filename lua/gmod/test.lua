@@ -38,10 +38,11 @@ else
 
             gmod.Transcode_Quake2( src_map, "map_generation_" .. qmap .. ".dat" )
 
+            gmod.GMA_Write(qmap, {
+                ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation_" .. qmap .. ".dat")
+            })
+
             if mount then
-                gmod.GMA_Write(qmap, {
-                    ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation_" .. qmap .. ".dat")
-                })
                 gmod.GMA_Mount(qmap)
 
                 --player.GetAll()[1]:ConCommand("changelevel " .. qmap)

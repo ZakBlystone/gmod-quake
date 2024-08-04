@@ -41,58 +41,58 @@ function meta:MakeGMA(name)
 
 end
 
-function meta:WriteToStream(stream)
+function meta:WriteToBuf()
 
     local offsets = {}
-    base_addr = stream:Tell()
+    local base_addr = binwrite.tell()
 
     for k,f in ipairs(self.files) do
 
-        offsets[k] = stream:Tell() - base_addr
+        offsets[k] = binwrite.tell() - base_addr
 
-        stream:Write("PK\x03\x04\x0A\x00\x00\x00") --10, 0 (version, flags)
-        stream:WriteUShort(0) -- compression method
-        stream:Write("\x00\x00\x00\x00") -- 0, 0 modified values
-        stream:WriteULong( f.crc )
-        stream:WriteULong( f.length ) -- compressed size
-        stream:WriteULong( f.length ) -- uncompressed size
-        stream:WriteUShort( f.namelength ) -- filename length
-        stream:WriteUShort( 0 ) -- extra field length
-        stream:Write( f.name )
-        stream:Write( f.data )
+        binwrite.raw("PK\x03\x04\x0A\x00\x00\x00") --10, 0 (version, flags)
+        binwrite.uint16(0) -- compression method
+        binwrite.raw("\x00\x00\x00\x00") -- 0, 0 modified values
+        binwrite.uint32( f.crc )
+        binwrite.uint32( f.length ) -- compressed size
+        binwrite.uint32( f.length ) -- uncompressed size
+        binwrite.uint16( f.namelength ) -- filename length
+        binwrite.uint16( 0 ) -- extra field length
+        binwrite.raw( f.name )
+        binwrite.raw( f.data )
 
     end
 
-    local directory_start = stream:Tell() - base_addr
+    local directory_start = binwrite.tell() - base_addr
     for k,f in ipairs(self.files) do
 
-        stream:Write("PK\x01\x02\x14\x00\x0A\x00\x00\x00") --20, 10 (made, needed, flags)
-        stream:WriteUShort(0) -- compression method
-        stream:Write("\x00\x00\x00\x00") -- 0, 0 modified values
-        stream:WriteULong( f.crc )
-        stream:WriteULong( f.length ) -- compressed size
-        stream:WriteULong( f.length ) -- uncompressed size
-        stream:WriteUShort( f.namelength ) -- filename length
-        stream:WriteUShort( 0 ) -- extra field length
-        stream:WriteUShort( 0 ) -- file comment length
-        stream:WriteUShort( 0 ) -- disk number start
-        stream:WriteUShort( 0 ) -- internal file attribs
-        stream:WriteULong( 0 ) -- external file attribs
-        stream:WriteULong( offsets[k] ) -- offset
-        stream:Write( f.name )
+        binwrite.raw("PK\x01\x02\x14\x00\x0A\x00\x00\x00") --20, 10 (made, needed, flags)
+        binwrite.uint16(0) -- compression method
+        binwrite.raw("\x00\x00\x00\x00") -- 0, 0 modified values
+        binwrite.uint32( f.crc )
+        binwrite.uint32( f.length ) -- compressed size
+        binwrite.uint32( f.length ) -- uncompressed size
+        binwrite.uint16( f.namelength ) -- filename length
+        binwrite.uint16( 0 ) -- extra field length
+        binwrite.uint16( 0 ) -- file comment length
+        binwrite.uint16( 0 ) -- disk number start
+        binwrite.uint16( 0 ) -- internal file attribs
+        binwrite.uint32( 0 ) -- external file attribs
+        binwrite.uint32( offsets[k] ) -- offset
+        binwrite.raw( f.name )
 
     end
-    local directory_end = stream:Tell() - base_addr
+    local directory_end = binwrite.tell() - base_addr
 
-    stream:Write("PK\x05\x06\x00\x00\x00\x00") --0, 0 (disk, diskstart)
-    stream:WriteUShort( #self.files )
-    stream:WriteUShort( #self.files )
-    stream:WriteULong( directory_end - directory_start )
-    stream:WriteULong( directory_start )
+    binwrite.raw("PK\x05\x06\x00\x00\x00\x00") --0, 0 (disk, diskstart)
+    binwrite.uint16( #self.files )
+    binwrite.uint16( #self.files )
+    binwrite.uint32( directory_end - directory_start )
+    binwrite.uint32( directory_start )
 
     local comment = "XZP1 0" .. string.rep("\x00", 32-6)
-    stream:WriteUShort(#comment)
-    stream:Write(comment)
+    binwrite.uint16(#comment)
+    binwrite.raw(comment)
 
 end
 

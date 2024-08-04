@@ -47,6 +47,8 @@
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
+##### biggun.bsp
+- most of the logic here is a bit messed up
 
 
 ## Not Implemented Yet

@@ -109,7 +109,7 @@ function meta:InsertPierceInfo()
             tri2 = tri2.next
         end
 
-        assert(found_tri ~= nil)
+        assert(found_tri ~= nil, "Failed to find triangle")
         tri.pierced = found_tri
         found_tri.pierced = tri
 
@@ -141,7 +141,8 @@ function meta:MakeTriangles()
     end
 
     for k, surf in ipairs( self.template.surfaces ) do
-        
+
+        local col = ColorRand()
         local td_sur = P_Sur_2D( self, surf )
         td_sur:CalcLineRepresentation()
         td_sur:CalcTriangleRepresentation()
@@ -230,6 +231,7 @@ local meta = {}
 meta.__index = meta
 
 function meta:Init( vector )
+    assert(isvector(vector))
     self.v = vector
     self.l_tetras = nil
     self.tetra_point = nil

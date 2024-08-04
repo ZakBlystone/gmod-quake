@@ -292,6 +292,9 @@ function meta:CalcLineRepresentation()
 		local start_point_num = line[ reverse + 1 ]
 		local end_point_num = line[ (1-reverse) + 1 ]
 
+		assert(end_point_num ~= 0)
+		assert(start_point_num ~= 0)
+
 		local start_point = points[start_point_num]
 		if start_point == nil then
 			start_point = P_Sur_2D_Point(start_point_num)

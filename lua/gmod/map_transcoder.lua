@@ -365,6 +365,7 @@ end
 
 function Transcode_Quake2( src_map, out_file )
 
+    local zero_vector = Vector()
     local QUAKE2_SCALE = quake2.QUAKE2_SCALE
     local QUAKE2_TEX_SCALE = quake2.QUAKE2_TEX_SCALE
 
@@ -579,7 +580,7 @@ function Transcode_Quake2( src_map, out_file )
     end
 
     for _,v in ipairs(entities) do
-        if v.model then print(v.classname .. " : " .. v.model) end
+        --if v.model then print(v.classname .. " : " .. v.model) end
         if v.classname == "func_water" then
             local idx = string.match(tostring(v.model),"(%d+)")
             if idx then
@@ -648,11 +649,22 @@ function Transcode_Quake2( src_map, out_file )
         end
     end
 
+    local lump_data = {}
+    local uint8 = binwrite.uint8
+    local uint16 = binwrite.uint16
+    local uint32 = binwrite.uint32
+    local int8 = binwrite.int8
+    local int16 = binwrite.int16
+    local int32 = binwrite.int32
+    local point3f = binwrite.point3f
+    local float32 = binwrite.float32
+    local array_of = binwrite.array_of
+    local nullstr = binwrite.nullstr
+    local raw = binwrite.raw
+
     -- write entities
     coroutine.yield("Writing Entities")
-    local _entities = OpenLump( LUMP_ENTITIES, true )
-    _entities:Write(entity_data)
-    _entities:Close()
+    lump_data[LUMP_ENTITIES] = entity_data
 
     world_lights[#world_lights+1] = {
         origin = Vector(0,0,0),
@@ -666,35 +678,27 @@ function Transcode_Quake2( src_map, out_file )
     --error("")
 
     coroutine.yield("Writing World Lights")
-    local _worldlights = OpenLump( LUMP_WORLDLIGHTS, true )
+    binwrite.begin()
     for _,v in ipairs(world_lights) do
-        _worldlights:WriteFloat(v.origin.x)
-        _worldlights:WriteFloat(v.origin.y)
-        _worldlights:WriteFloat(v.origin.z)
-        _worldlights:WriteFloat(v.intensity.x)
-        _worldlights:WriteFloat(v.intensity.y)
-        _worldlights:WriteFloat(v.intensity.z)
-        _worldlights:WriteFloat(v.normal.x) --normal
-        _worldlights:WriteFloat(v.normal.y)
-        _worldlights:WriteFloat(v.normal.z)
-        _worldlights:WriteLong(v.cluster)
-        _worldlights:WriteLong(v.mode)
-        _worldlights:WriteLong(v.style)
+        point3f(v.origin)
+        point3f(v.intensity)
+        point3f(v.normal)
+        int32(v.cluster)
+        int32(v.mode)
+        int32(v.style)
 
-        _worldlights:WriteFloat(0) --stopdot
-        _worldlights:WriteFloat(0) --stopdot2
-        _worldlights:WriteFloat(0) --exponent
-        _worldlights:WriteFloat(500) --radius
-        _worldlights:WriteFloat(0) --constant_attn
-        _worldlights:WriteFloat(1) --linear_attn
-        _worldlights:WriteFloat(0) --quadratic_attn
-        _worldlights:WriteLong(0) --flags
-        _worldlights:WriteLong(0) --texinfo
-        _worldlights:WriteLong(0) --owner
+        float32(0) --stopdot
+        float32(0) --stopdot2
+        float32(0) --exponent
+        float32(500) --radius
+        float32(0) --constant_attn
+        float32(1) --linear_attn
+        float32(0) --quadratic_attn
+        int32(0) --flags
+        int32(0) --texinfo
+        int32(0) --owner
     end
-    _worldlights:Close()
-
-
+    lump_data[LUMP_WORLDLIGHTS] = binwrite.finish()
 
     -- generate vertex normals
     coroutine.yield("Generating Normals")
@@ -730,42 +734,31 @@ function Transcode_Quake2( src_map, out_file )
 
     -- write vertnormals
     coroutine.yield("Writing Vertex Normals")
-    local _vnrm = OpenLump( LUMP_VERTNORMALS, true )
-    for k,v in ipairs( normal_dict ) do
-
-        _vnrm:WriteFloat( v.x )
-        _vnrm:WriteFloat( v.y )
-        _vnrm:WriteFloat( v.z )
-
-    end
-    _vnrm:Close()
+    binwrite.begin()
+    for k,v in ipairs( normal_dict ) do point3f(v) end
+    lump_data[LUMP_VERTNORMALS] = binwrite.finish()
 
     -- write vertnormalindices
     coroutine.yield("Writing Vertex Normal Indices")
-    local _vnrmi = OpenLump( LUMP_VERTNORMALINDICES, true )
+    binwrite.begin()
     for k,f in ipairs( src_map.faces ) do
 
         local idx = normal_indices[k]
         assert(idx ~= nil)
-        for j=1, f.num_edges do
-            _vnrmi:WriteUShort( idx-1 )
-        end
+        for j=1, f.num_edges do uint16( idx-1 ) end
 
     end
-    _vnrmi:Close()
+    lump_data[LUMP_VERTNORMALINDICES] = binwrite.finish()
 
     -- write planes
     coroutine.yield("Writing Planes")
-
+    binwrite.begin()
     local portal_hack_plane_id = 0
-    local _planes = OpenLump( LUMP_PLANES, true )
     for _,p in ipairs( src_map.planes ) do
 
-        _planes:WriteFloat(p.normal.x)
-        _planes:WriteFloat(p.normal.y)
-        _planes:WriteFloat(p.normal.z)
-        _planes:WriteFloat(p.dist * QUAKE2_SCALE)
-        _planes:WriteULong(p.type)
+        point3f(p.normal)
+        float32(p.dist * QUAKE2_SCALE)
+        uint32(p.type)
         portal_hack_plane_id = portal_hack_plane_id + 1
 
     end
@@ -784,73 +777,53 @@ function Transcode_Quake2( src_map, out_file )
 
     -- (we have to write two because each odd plane is the reverse)
     for i=1, 2 do
-        _planes:WriteFloat(0)
-        _planes:WriteFloat(0)
-        _planes:WriteFloat(0)
-        _planes:WriteFloat(0)
-        _planes:WriteULong(2)
-    end
 
-    _planes:Close()
+        point3f(zero_vector)
+        float32(0)
+        uint32(2)
+
+    end
+    lump_data[LUMP_PLANES] = binwrite.finish()
 
     -- write vertexes
     coroutine.yield("Writing Vertices")
-    local _verts = OpenLump( LUMP_VERTEXES, true )
-    for _,v in ipairs( src_map.verts ) do
-
-        _verts:WriteFloat(v.x * QUAKE2_SCALE)
-        _verts:WriteFloat(v.y * QUAKE2_SCALE)
-        _verts:WriteFloat(v.z * QUAKE2_SCALE)
-
-    end
-
-    _verts:Close()
+    binwrite.begin()
+    for _,v in ipairs( src_map.verts ) do point3f(v * QUAKE2_SCALE) end
+    lump_data[LUMP_VERTEXES] = binwrite.finish()
 
     -- write edges
     coroutine.yield("Writing Edges")
-    local _edges = OpenLump( LUMP_EDGES, true )
-    for _,v in ipairs( src_map.edges ) do
-
-        _edges:WriteUShort(v[1])
-        _edges:WriteUShort(v[2])
-
-    end
-
-    _edges:Close()
+    binwrite.begin()
+    for _,v in ipairs( src_map.edges ) do array_of(uint16, v, 2) end
+    lump_data[LUMP_EDGES] = binwrite.finish()
 
     -- write surfedges
     coroutine.yield("Writing Surface Edges")
-    local _surfedges = OpenLump( LUMP_SURFEDGES, true )
-    for _,v in ipairs( src_map.faceedges ) do
-
-        _surfedges:WriteLong( v )
-
-    end
-
-    _surfedges:Close()
+    binwrite.begin()
+    array_of(uint32, src_map.faceedges, #src_map.faceedges)
+    lump_data[LUMP_SURFEDGES] = binwrite.finish()
 
     -- write nodes
     coroutine.yield("Writing Nodes")
-    local _nodes = OpenLump( LUMP_NODES, true )
+    binwrite.begin()
     for _,v in ipairs( src_map.nodes ) do
 
-        _nodes:WriteLong(v.plane)
-        _nodes:WriteLong(v.front)
-        _nodes:WriteLong(v.back)
-        _nodes:WriteShort(math.floor(v.bbox_min.x * QUAKE2_SCALE))
-        _nodes:WriteShort(math.floor(v.bbox_min.y * QUAKE2_SCALE))
-        _nodes:WriteShort(math.floor(v.bbox_min.z * QUAKE2_SCALE))
-        _nodes:WriteShort(math.ceil(v.bbox_max.x * QUAKE2_SCALE))
-        _nodes:WriteShort(math.ceil(v.bbox_max.y * QUAKE2_SCALE))
-        _nodes:WriteShort(math.ceil(v.bbox_max.z * QUAKE2_SCALE))
-        _nodes:WriteUShort(v.first_face)
-        _nodes:WriteUShort(v.num_faces)
-        _nodes:WriteShort(v.area)
-        _nodes:WriteShort(0) -- pad
+        int32(v.plane)
+        int32(v.front)
+        int32(v.back)
+        int16(math.floor(v.bbox_min.x * QUAKE2_SCALE))
+        int16(math.floor(v.bbox_min.y * QUAKE2_SCALE))
+        int16(math.floor(v.bbox_min.z * QUAKE2_SCALE))
+        int16(math.ceil(v.bbox_max.x * QUAKE2_SCALE))
+        int16(math.ceil(v.bbox_max.y * QUAKE2_SCALE))
+        int16(math.ceil(v.bbox_max.z * QUAKE2_SCALE))
+        uint16(v.first_face)
+        uint16(v.num_faces)
+        int16(v.area)
+        int16(0) -- pad
 
     end
-
-    _nodes:Close()
+    lump_data[LUMP_NODES] = binwrite.finish()
 
 	local tex = function(face, v)
 
@@ -869,8 +842,8 @@ function Transcode_Quake2( src_map, out_file )
 
     -- write faces
     coroutine.yield("Writing Faces")
+    binwrite.begin()
     local min,max = math.min,math.max
-    local _faces = OpenLump( LUMP_FACES, true )
     local mask = quake2.SURF_SKY
     for k,v in ipairs( src_map.faces ) do
 
@@ -922,122 +895,105 @@ function Transcode_Quake2( src_map, out_file )
             emit_primitives[#emit_primitives+1] = prim
         end
 
-        _faces:WriteUShort(v.plane_side == 0 and v.plane or v.plane+1)
-        _faces:WriteByte(v.plane_side)
-        _faces:WriteByte(face_onnode[k] and 1 or 0)
-        _faces:WriteLong(v.first_edge)
-        _faces:WriteShort(v.num_edges)
-        _faces:WriteShort(v.tex_info) -- (0 for now for testing purposes)
-        _faces:WriteShort(-1) -- dispinfo (none)
-        _faces:WriteShort(-1) -- surfaceFogVolume (none)
-        _faces:WriteByte(v.light_styles[1])
-        _faces:WriteByte(v.light_styles[2])
-        _faces:WriteByte(v.light_styles[3])
-        _faces:WriteByte(v.light_styles[4])
-        _faces:WriteLong( (v.light_offset / 3) * 4 )
-        _faces:WriteFloat(0) -- area
-        _faces:WriteLong(lminu) _faces:WriteLong(lminv) -- lightmaptextureminsinluxels
-        _faces:WriteLong(lw) _faces:WriteLong(lh) -- lightmaptexturesizeinluxels
-        _faces:WriteLong(0) -- origFace
-        _faces:WriteUShort(prim_id and 1 or 0) -- numPrims
-        _faces:WriteUShort(prim_id and prim_id or 0) -- firstPrimID
-        _faces:WriteULong(0) -- smoothingGroups
+        uint16(v.plane_side == 0 and v.plane or v.plane+1)
+        uint8(v.plane_side)
+        uint8(face_onnode[k] and 1 or 0)
+        int32(v.first_edge)
+        int16(v.num_edges)
+        int16(v.tex_info) -- (0 for now for testing purposes)
+        int16(-1) -- dispinfo (none)
+        int16(-1) -- surfaceFogVolume (none)
+        array_of(uint8, v.light_styles, 4)
+        int32( (v.light_offset / 3) * 4 )
+        float32(0) -- area
+        int32(lminu) int32(lminv) -- lightmaptextureminsinluxels
+        int32(lw) int32(lh) -- lightmaptexturesizeinluxels
+        int32(0) -- origFace
+        uint16(prim_id and 1 or 0) -- numPrims
+        uint16(prim_id and prim_id or 0) -- firstPrimID
+        uint32(0) -- smoothingGroups
 
     end
-
-    _faces:Close()
+    lump_data[LUMP_FACES] = binwrite.finish()
 
     -- write primitive verts
     coroutine.yield("Writing PrimVerts")
-    local _primverts = OpenLump( LUMP_PRIMVERTS, true )
-    for _,v in ipairs( emit_verts ) do
-        _primverts:WriteFloat(v.x * QUAKE2_SCALE)
-        _primverts:WriteFloat(v.y * QUAKE2_SCALE)
-        _primverts:WriteFloat(v.z * QUAKE2_SCALE)
-    end
-    _primverts:Close()
+    binwrite.begin()
+    for _,v in ipairs( emit_verts ) do point3f(v * QUAKE2_SCALE) end
+    lump_data[LUMP_PRIMVERTS] = binwrite.finish()
 
     -- write primitive indices
     coroutine.yield("Writing PrimIndices")
-    local _primindices = OpenLump( LUMP_PRIMINDICES, true )
-    for _,v in ipairs( emit_indices ) do
-        _primindices:WriteUShort(v)
-    end
-    _primindices:Close()
+    binwrite.begin()
+    array_of(uint16, emit_indices, #emit_indices)
+    lump_data[LUMP_PRIMINDICES] = binwrite.finish()
 
     -- write primtives
     coroutine.yield("Writing Primitives")
-    local _prims = OpenLump( LUMP_PRIMITIVES, true )
+    binwrite.begin()
     for _,v in ipairs( emit_primitives ) do
-        _prims:WriteByte(0)
-        _prims:WriteByte(0)
-        _prims:WriteUShort(v.first_index)
-        _prims:WriteUShort(v.num_indices)
-        _prims:WriteUShort(v.first_vert)
-        _prims:WriteUShort(v.num_verts)
+        uint8(0)
+        uint8(0)
+        uint16(v.first_index)
+        uint16(v.num_indices)
+        uint16(v.first_vert)
+        uint16(v.num_verts)
     end
-    _prims:Close()
+    lump_data[LUMP_PRIMITIVES] = binwrite.finish()
 
-    -- write faceids
+    -- write faceids (THIS MIGHT NOT BE NEEDED)
     coroutine.yield("Writing FaceIDs")
-    local _faceids = OpenLump( LUMP_FACEIDS, true )
-    for _,v in ipairs( src_map.faces ) do
-        _faceids:WriteUShort(0)
-    end
-    _faceids:Close()
+    binwrite.begin()
+    for _,v in ipairs( src_map.faces ) do uint16(0) end
+    lump_data[LUMP_FACEIDS] = binwrite.finish()
 
     -- write leafs
     coroutine.yield("Writing Leafs")
-    local _leafs = OpenLump( LUMP_LEAFS, true )
+    binwrite.begin()
     for k,v in ipairs( src_map.leafs ) do
 
         if v.model ~= 1 then v.cluster = -1 end
 
-        _leafs:WriteULong(remapContents(v.contents))
-        _leafs:WriteShort(v.cluster)
+        uint32(remapContents(v.contents))
+        int16(v.cluster)
 
         -- area:9 flags:7
         local area = v.area
         local flags = 1
         local areaflags = bit.bor(bit.lshift(flags, 9), area)
 
-        --_leafs:WriteUShort(k == 1 and 0 or (v.num_leaf_faces > 0 and 513 or 512))
-        _leafs:WriteUShort(areaflags)
-        _leafs:WriteShort(math.floor(v.bbox_min.x * QUAKE2_SCALE))
-        _leafs:WriteShort(math.floor(v.bbox_min.y * QUAKE2_SCALE))
-        _leafs:WriteShort(math.floor(v.bbox_min.z * QUAKE2_SCALE))
-        _leafs:WriteShort(math.ceil(v.bbox_max.x * QUAKE2_SCALE))
-        _leafs:WriteShort(math.ceil(v.bbox_max.y * QUAKE2_SCALE))
-        _leafs:WriteShort(math.ceil(v.bbox_max.z * QUAKE2_SCALE))
-        _leafs:WriteUShort(v.first_leaf_face)
-        _leafs:WriteUShort(v.num_leaf_faces)
-        _leafs:WriteUShort(v.first_leaf_brush)
-        _leafs:WriteUShort(v.num_leaf_brushes)
-        _leafs:WriteShort(-1) -- leafWaterDataID
-        _leafs:WriteShort(0) -- pad
+        uint16(areaflags)
+        int16(math.floor(v.bbox_min.x * QUAKE2_SCALE))
+        int16(math.floor(v.bbox_min.y * QUAKE2_SCALE))
+        int16(math.floor(v.bbox_min.z * QUAKE2_SCALE))
+        int16(math.ceil(v.bbox_max.x * QUAKE2_SCALE))
+        int16(math.ceil(v.bbox_max.y * QUAKE2_SCALE))
+        int16(math.ceil(v.bbox_max.z * QUAKE2_SCALE))
+        uint16(v.first_leaf_face)
+        uint16(v.num_leaf_faces)
+        uint16(v.first_leaf_brush)
+        uint16(v.num_leaf_brushes)
+        int16(-1) -- leafWaterDataID
+        int16(0) -- pad
 
     end
-    _leafs:Close()
+    lump_data[LUMP_LEAFS] = binwrite.finish()
 
     -- write leafbrushes
     coroutine.yield("Writing Leaf Brushes")
-    local _leafbrushes = OpenLump( LUMP_LEAFBRUSHES, true )
-    for _,v in ipairs( src_map.leafbrushes ) do
-        _leafbrushes:WriteUShort(v)
-    end
-    _leafbrushes:Close()
+    binwrite.begin()
+    array_of(uint16, src_map.leafbrushes, #src_map.leafbrushes)
+    lump_data[LUMP_LEAFBRUSHES] = binwrite.finish()
 
     -- write leaffaces
     coroutine.yield("Writing Leaf Faces")
-    local _leaffaces = OpenLump( LUMP_LEAFFACES, true )
-    for _,v in ipairs( src_map.leaffaces ) do
-        _leaffaces:WriteUShort(v)
-    end
-    _leaffaces:Close()
+    binwrite.begin()
+    array_of(uint16, src_map.leaffaces, #src_map.leaffaces)
+    lump_data[LUMP_LEAFFACES] = binwrite.finish()
 
     -- write models
     coroutine.yield("Writing Models")
-    local _models = OpenLump( LUMP_MODELS, true )
+    binwrite.begin()
     for k,v in ipairs( src_map.models ) do
 
         --print("WM[" .. k .. "]: " .. tostring(v.bbox_min) .. " " .. tostring(v.bbox_max))
@@ -1059,35 +1015,29 @@ function Transcode_Quake2( src_map, out_file )
         local head = v.head
         if head < 0 then head = -head end -- don't know why this happens vOv
 
-        _models:WriteFloat(min[1])
-        _models:WriteFloat(min[2])
-        _models:WriteFloat(min[3])
-        _models:WriteFloat(max[1])
-        _models:WriteFloat(max[2])
-        _models:WriteFloat(max[3])
-        _models:WriteFloat(v.origin.x * QUAKE2_SCALE)
-        _models:WriteFloat(v.origin.y * QUAKE2_SCALE)
-        _models:WriteFloat(v.origin.z * QUAKE2_SCALE)
-        _models:WriteLong(head)
-        _models:WriteLong(v.first_face)
-        _models:WriteLong(v.num_faces)
+        point3f(min)
+        point3f(max)
+        point3f(v.origin * QUAKE2_SCALE)
+        int32(head)
+        int32(v.first_face)
+        int32(v.num_faces)
 
     end
-    _models:Close()
+    lump_data[LUMP_MODELS] = binwrite.finish()
 
     local __texinfo_waterlist = {}
     local __texinfo_lavalist = {}
 
     -- write brushes
     coroutine.yield("Writing Brushes")
+    binwrite.begin()
     local _watermask = quake2.CONTENTS_WATER + quake2.CONTENTS_SLIME
     local _lavamask = quake2.CONTENTS_LAVA
-    local _brushes = OpenLump( LUMP_BRUSHES, true )
     for _,v in ipairs( src_map.brushes ) do
 
-        _brushes:WriteULong(v.first_brushside)
-        _brushes:WriteULong(v.num_brushsides)
-        _brushes:WriteULong(remapContents(v.contents))
+        uint32(v.first_brushside)
+        uint32(v.num_brushsides)
+        uint32(remapContents(v.contents))
 
         if bit.band(v.contents, _watermask) ~= 0 then
             for i=v.first_brushside, v.first_brushside+v.num_brushsides-1 do
@@ -1104,66 +1054,42 @@ function Transcode_Quake2( src_map, out_file )
         end
 
     end
-    _brushes:Close()
+    lump_data[LUMP_BRUSHES] = binwrite.finish()
 
     -- write brushsides
     coroutine.yield("Writing Brush Sides")
-    local _brushsides = OpenLump( LUMP_BRUSHSIDES, true )
+    binwrite.begin()
     for _,v in ipairs( src_map.brushsides ) do
 
-        _brushsides:WriteUShort(v.plane)
-        _brushsides:WriteShort(v.texinfo)
-        _brushsides:WriteShort(0) -- dispinfo = 0
-        _brushsides:WriteShort(0) -- bevel = 0
+        uint16(v.plane)
+        int16(v.texinfo)
+        int16(0) -- dispinfo = 0
+        int16(0) -- bevel = 0
 
     end
-    _brushsides:Close()
+    lump_data[LUMP_BRUSHSIDES] = binwrite.finish()
 
     -- write occlusion
-    coroutine.yield("Writing Occlusion")
-    local _occlusion = OpenLump( LUMP_OCCLUSION, true )
-    _occlusion:WriteULong(0)
-    _occlusion:WriteULong(0)
-    _occlusion:WriteULong(0)
-    _occlusion:Close()
-
-    -- write gamelump
-    --local _gamelump = OpenLump( LUMP_GAME_LUMP, true )
-    --_gamelump:Close()
+    lump_data[LUMP_OCCLUSION] = string.rep("\x00", 12)
 
     -- write mapflags
-    local _mapflags = OpenLump( LUMP_MAP_FLAGS, true )
-    _mapflags:WriteULong(0)
-    _mapflags:Close()
+    lump_data[LUMP_MAP_FLAGS] = "\x00\x00\x00\x00"
 
     -- write macrotex
-    coroutine.yield("Writing Macro Texture Info")
-    local _macrotex = OpenLump( LUMP_FACE_MACRO_TEXTURE_INFO, true )
-    for _,v in ipairs( src_map.faces ) do
-        _macrotex:WriteUShort(65535)
-    end
-    _macrotex:Close()
+    lump_data[LUMP_FACE_MACRO_TEXTURE_INFO] = string.rep("\xFF\xFF", #src_map.faces)
 
     -- write mindisttowater
-    coroutine.yield("Writing Leaf Dist To Water")
-    local _mindist = OpenLump( LUMP_LEAFMINDISTTOWATER, true )
-    for _,v in ipairs( src_map.leafs ) do
-        _mindist:WriteUShort(0)
-    end
-    _mindist:Close()
+    lump_data[LUMP_LEAFMINDISTTOWATER] = string.rep("\x00\x00", #src_map.leafs)
 
     -- write physdisp
-    coroutine.yield("Writing Phys Displacement")
-    local _physdisp = OpenLump( LUMP_PHYSDISP, true )
-    _physdisp:WriteUShort(0)
-    _physdisp:WriteUShort(0)
-    _physdisp:Close()
+    lump_data[LUMP_PHYSDISP] = "\x00\x00\x00\x00"
 
     -- write texinfo
-    -- these are the only surface flags in common between quake2 and source
     coroutine.yield("Writing Texture Info")
+    binwrite.begin()
+
+    -- these are the only surface flags in common between quake2 and source
     local flagmask = bit.bor(quake2.SURF_SKY, quake2.SURF_TRANS33) --quake2.SURF_NODRAW
-    local _texinfo = OpenLump( LUMP_TEXINFO, true )
 
     local __texdata_emitted_frame ={}
     local __texdata_idx = {}
@@ -1182,23 +1108,15 @@ function Transcode_Quake2( src_map, out_file )
         end
 
         -- emit as lightmap vecs as well
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[1] * stretch_u )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[2] * stretch_u )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.u_axis[3] * stretch_u )
-        _texinfo:WriteFloat( t.u_offset * stretch_u )
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[1] * stretch_v)
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[2] * stretch_v)
-        _texinfo:WriteFloat( QUAKE2_TEX_SCALE * t.v_axis[3] * stretch_v)
-        _texinfo:WriteFloat( t.v_offset * stretch_v )
+        point3f( QUAKE2_TEX_SCALE * t.u_axis * stretch_u )
+        float32( t.u_offset * stretch_u )
+        point3f( QUAKE2_TEX_SCALE * t.v_axis * stretch_v )
+        float32( t.v_offset * stretch_v )
 
-        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[1]) / 16 )
-        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[2]) / 16 )
-        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.u_axis[3]) / 16 )
-        _texinfo:WriteFloat( (t.u_offset ) / 16 )
-        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.v_axis[1]) / 16 )
-        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.v_axis[2]) / 16 )
-        _texinfo:WriteFloat( (QUAKE2_TEX_SCALE * t.v_axis[3]) / 16 )
-        _texinfo:WriteFloat( (t.v_offset ) / 16 )
+        point3f( (QUAKE2_TEX_SCALE * t.u_axis) / 16 )
+        float32( (t.u_offset ) / 16 )
+        point3f( (QUAKE2_TEX_SCALE * t.v_axis) / 16 )
+        float32( (t.v_offset ) / 16 )
 
         local masked = bit.band(t.flags, flagmask)
 
@@ -1249,90 +1167,82 @@ function Transcode_Quake2( src_map, out_file )
 
         local index = __texdata_idx[mat_name]
 
-        _texinfo:WriteULong( masked )
-        _texinfo:WriteULong( index ) --texdata to 0
+        uint32( masked )
+        uint32( index or 0 ) --texdata to 0
 
         --print(t.name)
 
     end
-    _texinfo:Close()
+    lump_data[LUMP_TEXINFO] = binwrite.finish()
 
     -- write texdata
     coroutine.yield("Writing Texture Data")
-    local _texdata = OpenLump( LUMP_TEXDATA, true )
+    binwrite.begin()
+    local reflectivity = Vector(1,1,1)
     for _,v in ipairs(__texdata_table) do
         local info = quake2.WAL_Info( "textures/" .. v.name .. ".wal" )
-        _texdata:WriteFloat( 1 ) -- reflectivity
-        _texdata:WriteFloat( 1 )
-        _texdata:WriteFloat( 1 )
-        _texdata:WriteLong( v.idx ) -- string table
+        point3f(reflectivity)
+        int32( v.idx ) -- string table
         if dev_textures then
-            for i=1, 4 do _texdata:WriteLong( 128 ) end
+            for i=1, 4 do int32( 128 ) end
         else
-            _texdata:WriteLong( info.width )
-            _texdata:WriteLong( info.height )
-            _texdata:WriteLong( info.width )
-            _texdata:WriteLong( info.height )
+            int32( info.width )
+            int32( info.height )
+            int32( info.width )
+            int32( info.height )
         end
     end
-    _texdata:Close()
+    lump_data[LUMP_TEXDATA] = binwrite.finish()
 
     -- write texdatastring
     coroutine.yield("Writing Texture String Table")
-    local _texdatastring = OpenLump( LUMP_TEXDATA_STRING_DATA, true )
+    binwrite.begin()
+    local texdata_offsets = {}
     for _,v in ipairs(__texdata_table) do
-        v.offset = _texdatastring:Tell()
+        texdata_offsets[#texdata_offsets+1] = binwrite.tell()
         --if dev_textures then
-            --_texdatastring:Write( "DEV/DEV_MEASUREGENERIC01B" )
+            --nullstr( "DEV/DEV_MEASUREGENERIC01B" )
         --else
-            _texdatastring:Write( "QUAKE2/" .. string.upper( v.mat_name ) )
+            nullstr( "QUAKE2/" .. string.upper( v.mat_name ) )
         --end
-        _texdatastring:WriteByte( 0 )
     end
-    _texdatastring:Close()
+    lump_data[LUMP_TEXDATA_STRING_DATA] = binwrite.finish()
 
     -- write texdatatable
-    local _texdatatable = OpenLump( LUMP_TEXDATA_STRING_TABLE, true )
-    for _,v in ipairs(__texdata_table) do
-        _texdatatable:WriteULong( v.offset )
-    end
-    _texdatatable:Close()
+    binwrite.begin()
+    array_of(uint32, texdata_offsets, #texdata_offsets)
+    lump_data[LUMP_TEXDATA_STRING_TABLE] = binwrite.finish()
 
     -- write areas
     coroutine.yield("Writing Areas")
-    local _areas = OpenLump( LUMP_AREAS, true )
+    binwrite.begin()
     for _,v in ipairs( src_map.areas ) do
-        _areas:WriteULong( v.num_areaportals )
-        _areas:WriteULong( v.first_areaportal )
+        uint32( v.num_areaportals )
+        uint32( v.first_areaportal )
     end
-    _areas:Close()
+    lump_data[LUMP_AREAS] = binwrite.finish()
 
     -- write areaportals
     coroutine.yield("Writing Areaportals")
-    local _areaportals = OpenLump( LUMP_AREAPORTALS, true )
+    binwrite.begin()
     for _,v in ipairs( src_map.areaportals ) do
-        _areaportals:WriteUShort( v.portalnum )
-        _areaportals:WriteUShort( v.otherarea )
-        _areaportals:WriteUShort(0)
-        _areaportals:WriteUShort(0)
-        _areaportals:WriteLong(portal_hack_plane_id)
+        uint16( v.portalnum )
+        uint16( v.otherarea )
+        uint16(0)
+        uint16(0)
+        int32(portal_hack_plane_id)
     end
-    _areaportals:Close()
+    lump_data[LUMP_AREAPORTALS] = binwrite.finish()
 
     coroutine.yield("Writing Lightmaps")
-    local tobyte = string.byte
-    local tochar = string.char
-    local _lighting = OpenLump( LUMP_LIGHTING, true )
+    local strsub = string.sub
+    local lm_exp = string.char(lightmap_exponent)
     local lm = src_map.lightmaps
+    local pixels = {}
     for i=1, #lm, 3 do
-        local r,g,b = tobyte(lm, i, i+2)
-        _lighting:Write( tochar(r,g,b,lightmap_exponent) )
+        pixels[#pixels+1] = strsub(lm, i, i+2) .. lm_exp
     end
-    _lighting:Close()
-
-    --[[local t = file.Open("ents.txt", "w", "DATA")
-    t:Write(src_map.entities)
-    t:Close()]]
+    lump_data[LUMP_LIGHTING] = table.concat(pixels)
 
     -- write pakfile
     coroutine.yield("Writing Skybox")
@@ -1469,45 +1379,41 @@ LightmappedGeneric
     end
 
 
-    local _pakfile = OpenLump( LUMP_PAKFILE, true )
-    pak:WriteToStream(_pakfile)
-    _pakfile:Close()
+    binwrite.begin()
+    pak:WriteToBuf()
+    lump_data[LUMP_PAKFILE] = binwrite.finish()
 
 --GMOD doesn't seem to use ambient lighting?
 if false then
 
     coroutine.yield("Writing Ambient Lighting")
-    local _ambientlights = OpenLump( LUMP_LEAF_AMBIENT_LIGHTING, true )
+    binwrite.begin()
 
     -- one sample for testing
     for i=1, 6 do --cube
-        _ambientlights:WriteByte(100) --r
-        _ambientlights:WriteByte(100)   --g
-        _ambientlights:WriteByte(0)   --b
-        _ambientlights:WriteByte(0xF8)   --exponent
+        uint8(100) --r
+        uint8(100)   --g
+        uint8(0)   --b
+        uint8(0xF8)   --exponent
     end
-    _ambientlights:WriteByte(127) --x
-    _ambientlights:WriteByte(127) --y
-    _ambientlights:WriteByte(127) --z
-    _ambientlights:WriteByte(0) --pad
-    _ambientlights:Close()
+    uint8(127) --x
+    uint8(127) --y
+    uint8(127) --z
+    uint8(0) --pad
 
-    local _ambientlightindex = OpenLump( LUMP_LEAF_AMBIENT_INDEX, true )
+    lump_data[LUMP_LEAF_AMBIENT_LIGHTING] = binwrite.finish()
 
+    binwrite.begin()
     -- for testing, have all leafs use the same sample
     for k,leaf in ipairs( src_map.leafs ) do
-        _ambientlightindex:WriteUShort(1)
-        _ambientlightindex:WriteUShort(0)
+        uint16(1)
+        uint16(0)
     end
-    _ambientlightindex:Close()
+    lump_data[LUMP_LEAF_AMBIENT_INDEX] = binwrite.finish()
 
 end
 
-
-    coroutine.yield("Writing Visibility")
-    local _vis = OpenLump( LUMP_VISIBILITY, true )
-    _vis:Write( src_map.visdata )
-    _vis:Close()
+    lump_data[LUMP_VISIBILITY] = src_map.visdata
 
     -- PHYSICS
 
@@ -1575,6 +1481,7 @@ end
 
     -- Generate Surfaces
     coroutine.yield("Build VPhysics Surface")
+
     s = SysTime()
     local surf = ivp.SurfaceBuilder_Ledge_Soup()
     for _, ledge in ipairs(brush_ledges) do surf:AddLedge(ledge) end
@@ -1605,7 +1512,8 @@ end
 
     -- write
     coroutine.yield("Writing VPhysics")
-    local _physics = OpenLump(LUMP_PHYSCOLLIDE, true)
+    local br_stream = binwrite.stream_adapter()
+    binwrite.begin()
 
     local _keydata = [[
 staticsolid {
@@ -1655,33 +1563,33 @@ materialtable {
 
     print("WATER SURFACE SIZE: " .. water_surface_size)
 
-    _physics:WriteLong(0)
-    _physics:WriteLong(compiled_surface.size + water_surface_size + 32 + #water_surfaces * 32)
-    _physics:WriteLong(#_keydata)
-    _physics:WriteLong(1 + #water_surfaces)
+    int32(0)
+    int32(compiled_surface.size + water_surface_size + 32 + #water_surfaces * 32)
+    int32(#_keydata)
+    int32(1 + #water_surfaces)
 
 
-    _physics:WriteLong( compiled_surface.size + 28 ) --4
-    _physics:Write("VPHY") --4
-    _physics:WriteShort(0x100) --2
-    _physics:WriteShort(0) --2 (8)
-    _physics:WriteULong( compiled_surface.size ) -- 4 (12)
-    _physics:WriteFloat(0) _physics:WriteFloat(0) _physics:WriteFloat(0) --12 (24)
-    _physics:WriteULong(0) -- 4 (28)
-    compiled_surface:Write(_physics)
+    int32( compiled_surface.size + 28 ) --4
+    raw("VPHY") --4
+    int16(0x100) --2
+    int16(0) --2 (8)
+    uint32( compiled_surface.size ) -- 4 (12)
+    point3f( zero_vector ) --12 (24)
+    uint32(0) -- 4 (28)
+    compiled_surface:Write(br_stream)
 
     for _, surf in ipairs(water_surfaces) do
-        _physics:WriteLong( surf[1].size + 28 ) --4
-        _physics:Write("VPHY") --4
-        _physics:WriteShort(0x100) --2
-        _physics:WriteShort(0) --2 (8)
-        _physics:WriteULong( surf[1].size ) -- 4 (12)
-        _physics:WriteFloat(0) _physics:WriteFloat(0) _physics:WriteFloat(0) --12 (24)
-        _physics:WriteULong(0) -- 4 (28)
-        surf[1]:Write(_physics)
+        int32( surf[1].size + 28 ) --4
+        raw("VPHY") --4
+        int16(0x100) --2
+        int16(0) --2 (8)
+        uint32( surf[1].size ) -- 4 (12)
+        point3f( zero_vector ) --12 (24)
+        uint32(0) -- 4 (28)
+        surf[1]:Write(br_stream)
     end
 
-    _physics:Write(_keydata)
+    raw(_keydata)
 
     for i=1, #model_surfaces do
 
@@ -1705,30 +1613,29 @@ solid {
 ]]
         end
 
-        _physics:WriteLong(i)
-        _physics:WriteLong(model_surfaces[i].size + 32)
-        _physics:WriteLong(#kd)
-        _physics:WriteLong(1)
+        int32(i)
+        int32(model_surfaces[i].size + 32)
+        int32(#kd)
+        int32(1)
 
-        _physics:WriteLong( model_surfaces[i].size + 28 ) --4
-        _physics:Write("VPHY") --4
-        _physics:WriteShort(0x100) --2
-        _physics:WriteShort(0) --2 (8)
-        _physics:WriteULong( model_surfaces[i].size ) -- 4 (12)
-        _physics:WriteFloat(0) _physics:WriteFloat(0) _physics:WriteFloat(0) --12 (24)
-        _physics:WriteULong(0) -- 4 (28)
-        model_surfaces[i]:Write(_physics)
-
-        _physics:Write(kd)
+        int32( model_surfaces[i].size + 28 ) --4
+        raw("VPHY") --4
+        int16(0x100) --2
+        int16(0) --2 (8)
+        uint32( model_surfaces[i].size ) -- 4 (12)
+        point3f( zero_vector ) --12 (24)
+        uint32(0) -- 4 (28)
+        model_surfaces[i]:Write(br_stream)
+        raw(kd)
 
     end
 
-    _physics:WriteLong(0)
-    _physics:WriteLong(0)
-    _physics:WriteLong(0)
-    _physics:WriteLong(0)
+    int32(0)
+    int32(0)
+    int32(0)
+    int32(0)
 
-    _physics:Close()
+    lump_data[LUMP_PHYSCOLLIDE] = binwrite.finish()
 
     coroutine.yield("Writing BSP")
     local bsp_gen = file.Open(out_file, "wb", "DATA")
@@ -1746,10 +1653,9 @@ solid {
             continue
         end
 
-        local _input = OpenLump(i, false)
+        local _input = lump_data[i]
         local version = versions[i] or 0
-        local length = _input and _input:Size() or 0
-        if _input then _input:Close() end
+        local length = _input and #_input or 0
     
         --print( (BSP.LumpNames[i+1] or "") .. " : " .. offset .. " -> " .. length )
     
@@ -1764,11 +1670,15 @@ solid {
     print("Writing BSP Lumps")
     for i=0, 63 do
         if skip_convert[i] then continue end
-        local _input = OpenLump(i, false)
+        local _input = lump_data[i]
         if _input then
             MsgC(Color(80,255,80), BSP.LumpNames[i+1] .. " ")
-            bsp_gen:Write( _input:Read( _input:Size() ) )
-            _input:Close()
+            bsp_gen:Write( _input )
+
+            --local dbg = OpenLump( i, true )
+            --dbg:Write( _input )
+            --dbg:Close()
+
         else
             MsgC(Color(255,80,80), (BSP.LumpNames[i+1] or "<none>") .. " ")
         end

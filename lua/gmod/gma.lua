@@ -72,26 +72,23 @@ function GMA_Write( name,
         }
     end
 
-    local gma = file.Open(name .. gma_ext, "wb", "DATA")
-    if not gma then print("Failed to open GMA, probably mounted") return false end
-    
+    binwrite.begin()
+
     -- ident / ver
-    gma:WriteULong(0x44414D47)
-    gma:WriteByte(3)
+    binwrite.uint32(0x44414D47)
+    binwrite.uint8(3)
     
     -- steamid
-    gma:WriteULong(0)
-    gma:WriteULong(0)
+    binwrite.raw("\x00\x00\x00\x00\x00\x00\x00\x00")
     
     -- timestamp
-    gma:WriteULong(0)
-    gma:WriteULong(0)
+    binwrite.raw("\x00\x00\x00\x00\x00\x00\x00\x00")
     
     -- required
-    gma:WriteByte(0)
+    binwrite.uint8(0)
     
     -- title
-    gma:Write(package_title or "generated-gma") gma:WriteByte(0)
+    binwrite.nullstr(package_title or "generated-gma")
     
     -- description
     local json = {
@@ -99,44 +96,41 @@ function GMA_Write( name,
         type = package_type or "map",
         tags = package_tags or { "build", "fun" },
     }
-    gma:Write(util.TableToJSON(json)) gma:WriteByte(0)
-    gma:Write("Author Name") gma:WriteByte(0)
+    binwrite.nullstr(util.TableToJSON(json))
+    binwrite.nullstr("Your Computer")
     
     -- addon version
-    gma:WriteULong(1)
+    binwrite.uint32(1)
     
     -- file index
     for k,v in ipairs(file_listing) do
-        gma:WriteULong(k)                   -- file num
-        gma:Write(v.name) gma:WriteByte(0)  -- filename (lower case)
-        gma:WriteULong( v.size )            -- uint64 lower bits
-        gma:WriteULong(0)                   -- uint64 upper bits
-        gma:WriteULong( util.CRC(v.data) )  -- crc
+        binwrite.uint32(k)                  -- file num
+        binwrite.nullstr(v.name)            -- filename (lower case)
+        binwrite.uint32(v.size)             -- uint64 lower bits
+        binwrite.uint32(0)                  -- uint64 upper bits
+        binwrite.uint32( util.CRC(v.data) ) -- crc
     end
     
-    gma:WriteULong(0) -- zero for end of files
+    binwrite.uint32(0) -- zero for end of files
     
     -- file data
     for k,v in ipairs(file_listing) do
-        local before = gma:Tell()
-        gma:Write( v.data )
-        local diff = gma:Tell() - before
-        --print("Write File: " .. v.name .. " : " .. diff .. " bytes")
+        binwrite.raw(v.data)
     end
     
-    gma:Close()
-    
-    -- read contents, create CRC
-    print("Create CRC")
-    local gma_crc_f = file.Open(name .. gma_ext, "rb", "DATA")
-    local gma_crc = util.CRC( gma_crc_f:Read( gma_crc_f:Size() ) )
-    gma_crc_f:Close()
-    
+    local gma_crc = util.CRC( binwrite.finish(true) )
+    binwrite.uint32( tonumber(gma_crc) )
+    local gma_data = binwrite.finish()
+
     -- append CRC
-    print("Write CRC: " .. gma_crc)
-    local gma_crc_f = file.Open(name .. gma_ext, "ab", "DATA")
-    gma_crc_f:WriteULong( gma_crc )
-    gma_crc_f:Close()
+    local gma = file.Open(name .. gma_ext, "wb", "DATA")
+    if not gma then 
+        print("Failed to open GMA, probably mounted") 
+        return false 
+    end
+
+    gma:Write( gma_data )
+    gma:Close()
 
     return true
 

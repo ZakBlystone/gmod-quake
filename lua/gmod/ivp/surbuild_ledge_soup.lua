@@ -589,31 +589,38 @@ local function soft_assert(cnd, str)
     if not cnd then print("ASSERT: " .. str) end
 end
 
-function meta:Validate()
+function meta:Validate(strict)
 
     local lookup = self.ptr_lookup
+    local pointaddr = self.point_addr
+    local size_tri = IVPCompactTriangle_t.sizeof
+    local size_ledge = IVPCompactLedge_t.sizeof
+    local size_edge = IVPCompactEdge_t.sizeof
     for ledgenum, ledge in ipairs(self.surface.tmp_ledges) do
-        assert( bit.band(lookup[ledge], 0xF) == 0, "Invalid ledge address " .. ledgenum .. " " .. lookup[ledge] )
-        assert( lookup[ledge] + ledge.c_point_offset == self.point_addr, "Ledge does not index into point-array" )
+        local ledgeptr = lookup[ledge]
+        assert( bit.band(ledgeptr, 0xF) == 0, "Invalid ledge address " .. ledgenum .. " " .. ledgeptr )
+        assert( ledgeptr + ledge.c_point_offset == pointaddr, "Ledge does not index into point-array" )
         assert( ledge.n_triangles == #ledge.tmp_triangles, "Triangle count incorrect" )
+
+        if not strict then continue end
         for k, tri in ipairs(ledge.tmp_triangles) do
-            local idx_toledge = (lookup[tri] - tri.tri_index * IVPCompactTriangle_t.sizeof) - IVPCompactLedge_t.sizeof
-            local idx_off = idx_toledge - lookup[ledge]
+            local idx_toledge = (lookup[tri] - tri.tri_index * size_tri) - size_ledge
+            local idx_off = idx_toledge - ledgeptr
             assert( tri.tri_index == k-1, "Triangle with invalid index: " .. tri.tri_index .. " ~= " .. (k-1) .. " on ledge# " .. ledgenum )
             assert( idx_off == 0, "Triangle does not index properly: " .. k .. " on ledge# " .. ledgenum .. " (" .. idx_off .. ")" )
             assert( tri.pierce_index == ledge.tmp_triangles[tri.pierce_index+1].tri_index, "Triangle pierce index invalid" )
 
             for _, edge in ipairs(tri.edges) do
-                local idx_off = lookup[edge] + edge.opposite_index * IVPCompactEdge_t.sizeof - lookup[edge.opposite]
+                local idx_off = lookup[edge] + edge.opposite_index * size_edge - lookup[edge.opposite]
                 assert( bit.band( lookup[edge], 0xFFFFFFF0 ) == lookup[tri], "Edge does not index to its triangle" )
                 assert( idx_off == 0, "Edge does not index to opposite: " .. idx_off )
             end
-
         end
     end
 
     assert(self.surface.offset_ledgetree_root == lookup[self.surface.tmp_nodes[1]], "Root is not first node.")
 
+    if not strict then return end
     for nodenum, node in ipairs(self.surface.tmp_nodes) do
         if node.offset_compact_ledge ~= 0 then
             assert(lookup[node] + node.offset_compact_ledge == lookup[node.tmp_compact_ledge], "Node does not point to child")
@@ -621,6 +628,9 @@ function meta:Validate()
     end
 
 end
+
+local cvar_strict_vphys_compile = CreateConVar(
+    "ivp_compile_strict", "0", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE))
 
 function meta:Compile()
 
@@ -637,7 +647,7 @@ function meta:Compile()
     --print(" Layout compact surface took: " .. (SysTime() - s) * 1000 .. "ms")
 
     self:InsertRadius()
-    self:Validate()
+    self:Validate( cvar_strict_vphys_compile:GetBool() )
 
     return self.surface
 
