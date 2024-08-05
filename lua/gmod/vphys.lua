@@ -4,7 +4,6 @@ print("PHYS")
 
 local unit_scale_meters = 0.0254
 local unit_scale_meters_inv = 1/unit_scale_meters
-local Winding = include("utils/poly.lua")
 
 Plane = nil
 
@@ -15,7 +14,55 @@ function Pos2PHY(v) return Vector( HL2PHY(v.x), -HL2PHY(v.z), HL2PHY(v.y) ) end
 function Dir2HL(v) return Vector( v.x, v.z, -v.y) end
 function Dir2PHY(v) return Vector( v.x, -v.z, v.y) end
 
-local k = 0
+
+function ConvertPlane(normal, dist)
+    return Plane( Dir2PHY(normal), -HL2PHY(dist) )
+end
+
+local _vunpack = Vector().Unpack
+local function PlanesToPoint(p1, p2, p3)
+
+    local p1x, p1y, p1z = _vunpack(p1.normal)
+    local p2x, p2y, p2z = _vunpack(p2.normal)
+    local p3x, p3y, p3z = _vunpack(p3.normal)
+
+    local q1x, q1y, q1z = 
+        (p2y * p3z) - (p2z * p3y),
+        (p2z * p3x) - (p2x * p3z),
+        (p2x * p3y) - (p2y * p3x)
+
+    local q2x, q2y, q2z = 
+        (p3y * p1z) - (p3z * p1y),
+        (p3z * p1x) - (p3x * p1z),
+        (p3x * p1y) - (p3y * p1x)
+
+    local q3x, q3y, q3z = 
+        (p1y * p2z) - (p1z * p2y),
+        (p1z * p2x) - (p1x * p2z),
+        (p1x * p2y) - (p1y * p2x)
+
+
+    local epsilon = 0.0001
+    if (q1x * q1x + q1y * q1y + q1z * q1z) > epsilon and 
+       (q2x * q2x + q2y * q2y + q2z * q2z) > epsilon and
+       (q3x * q3x + q3y * q3y + q3z * q3z) > epsilon then
+
+        local q = (p1x * q1x + p1y * q1y + p1z * q1z)
+        if math.abs(q) <= epsilon then return end
+
+        q = -1 / q
+        local d1 = p1.dist
+        local d2 = p2.dist
+        local d3 = p3.dist
+        return Vector(
+            (q1x * d1 + q2x * d2 + q3x * d3) * q,
+            (q1y * d1 + q2y * d2 + q3y * d3) * q,
+            (q1z * d1 + q2z * d2 + q3z * d3) * q
+        )
+
+    end
+
+end
 
 -- Plane
 local meta = {} meta.__index = meta
@@ -39,57 +86,112 @@ function Plane(normal, dist)
     return setmetatable({normal = normal, dist = dist}, meta)
 end
 
-function NewGeneratePointSoupPlanes( planes, scale )
+-- Plane convex list
+local meta = {} meta.__index = meta
+function meta:Add( plane )
 
-    local faces = {}
-    for i, plane in ipairs(planes) do
-        faces[i] = Winding():MakeBaseWinding(plane)
-        for j, other in ipairs(planes) do
-            if j ~= i then
-                faces[i]:Clip({normal = -other.normal, dist = -other.dist})
+    local delete = {}
+    for _,v in ipairs(self.planes) do
+        local dot = v:Dot( plane )
+        if dot > 1-0.0001 then
+            if v.dist < plane.dist then return end
+            delete[v] = true
+        end
+    end
+
+    for i=#self.planes, 1, -1 do
+        if delete[self.planes[i]] then
+            --print("Remove: " .. i)
+            table.remove(self.planes, i)
+        end
+    end
+
+    self.planes[#self.planes+1] = plane
+
+end
+
+function meta:ToPoints( merge )
+
+    local threshold = merge * merge
+    local points = {}
+    for i=1, #self.planes do
+        for j=i+1, #self.planes do
+            for k=j+1, #self.planes do
+                
+                local p0 = self.planes[i]
+                local p1 = self.planes[j]
+                local p2 = self.planes[k]
+
+                local pos = PlanesToPoint(p0, p1, p2)
+                if pos then
+
+                    local skip = false
+
+                    for l=1, #self.planes do
+                        local p = self.planes[l]
+                        if p.normal:Dot( pos ) + p.dist < -0.0001 then
+                            skip = true
+                            break
+                        end
+                    end
+
+                    if not skip then
+                        points[#points+1] = pos
+                    else
+                        --print("Skip point")
+                    end
+                end
+
             end
         end
     end
 
-    local out_points = {}
-    local p_hash = {}
-    for i, face in pairs(faces) do
-        if #face.points < 3 then continue end
-        for j = 1, #face.points do
-            local p = face.points[j]
-            p.x = math.Round(p.x * 10) / 10
-            p.y = math.Round(p.y * 10) / 10
-            p.z = math.Round(p.z * 10) / 10
-            local hash = util.hash_vec(p)
-            if not p_hash[hash] then
-                p_hash[hash] = true
-                out_points[#out_points+1] = Pos2PHY( p * scale )
+    for i,p in ipairs(points) do
+        
+        for j=#points, i+1, -1 do
+            local p2 = points[j]
+            if p2:DistToSqr(p) < threshold then
+                table.remove(points, j)
             end
         end
 
-        local v1,v2,v3 = face.points[1], face.points[2], face.points[3]
-        local normal = (v2-v1):GetNormal():Cross((v3-v1):GetNormal())
-        normal:Normalize()
+    end
+    return points
 
-        -- need negate normal?
-        face.plane = {normal = -normal, dist = -v1:Dot(normal)}
+end
+
+function PlaneConvexList()
+    return setmetatable({ planes = {}, }, meta)
+end
+
+function ConvertConvexListToPhys( convex, merge )
+
+    local points = convex:ToPoints( merge )
+    return points
+
+end
+
+function ConvexFromPlanes( planes, merge, scale ) --normal, dist
+
+    scale = scale or 1
+
+    local convex = PlaneConvexList()
+    merge = HL2PHY( merge )
+
+    local cplanes = {}
+    for _,p in ipairs(planes) do
+        
+        local cplane = ConvertPlane( p.normal * -1, -p.dist * scale )
+        convex:Add(cplane)
+
     end
 
-    local out_planes = {}
-    for _,face in ipairs(faces) do
-        if #face.points == 0 then continue end
-        assert(#face.points >= 3)
+    local physconvex = ConvertConvexListToPhys( convex, merge )
+    return physconvex, convex.planes
 
-        local cpoints = {}
-        for i=1, #face.points do
-            cpoints[i] = Pos2PHY( face.points[i] * scale )
-        end
-        out_planes[#out_planes+1] = ivp.PS_Plane( Dir2PHY(face.plane.normal * -1), cpoints )
-    end
+end
 
-    assert(#out_planes > 0)
-
-    return out_planes, out_points
+function ConvertConvexToCollide( convex_list )
 
 end
 
@@ -103,26 +205,20 @@ end
 function CompactLedgeFromConvexPlanes( planes, scale )
 
     -- Try converting the planes directly
-    --local points, cplanes = vphys.ConvexFromPlanes( planes, 0.1, scale )
+    local points, cplanes = vphys.ConvexFromPlanes( planes, 0.1, scale )
 
-    local ps_planes, ps_points = NewGeneratePointSoupPlanes( planes, scale )
-    local x,y = xpcall( function()
-        local template = ivp.PlanesToTemplate( ps_points, ps_planes )
+    local x,y = pcall( function()
+        local ps_planes = ivp.GeneratePointSoupPlanes( points, cplanes )
+        local template = ivp.PlanesToTemplate( points, ps_planes )
         local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
         return surface_builder:GetCompactLedge()
-    end, function(err) end ) -- print(err) debug.Trace() 
+    end )
     if x then return y end
-
-    --[[for _,v in ipairs(ps_points or {}) do
-        debugoverlay.Cross( vphys.Pos2HL(v), 10, 30, ColorRand() )
-    end]]
-
-    --error("NOPE")
     
     -- Sometimes we get degenerate geometry, so try convex hull as a backup
     MsgC(Color(80,100,255), "Trying quickhull\n")
 
-    local qh = quickHull.new(ps_points) qh:build()
+    local qh = quickHull.new(points) qh:build()
     local tris = qh:collectFaces( false )
     local verts = qh.vertices
     local newpoints = {}
@@ -152,7 +248,9 @@ function CompactLedgeFromConvexPlanes( planes, scale )
     MsgC(Color(255,100,100), "QUICKHULL FAILED: " .. tostring(y) .. "\n")
 
     local c = ColorRand()
+
     for _, plane in ipairs(ps_planes) do
+        local c = ColorRand()
         local n = #plane.points
         for i=0, n do
 
@@ -165,7 +263,6 @@ function CompactLedgeFromConvexPlanes( planes, scale )
 
         end
     end
-    error("FAILED")
 
 end
 
