@@ -264,6 +264,7 @@ function P_FallingDamage( ent )
 
     end
 
+    delta = delta / QUAKE2_SCALE
     delta = delta * delta * 0.0001
 
     if ent.waterlevel == 3 then return end
