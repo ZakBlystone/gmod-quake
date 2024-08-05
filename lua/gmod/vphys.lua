@@ -216,7 +216,7 @@ function CompactLedgeFromConvexPlanes( planes, scale )
     if x then return y end
     
     -- Sometimes we get degenerate geometry, so try convex hull as a backup
-    MsgC(Color(80,100,255), "Trying quickhull\n")
+    -- MsgC(Color(80,100,255), "Trying quickhull\n")
 
     local qh = quickHull.new(points) qh:build()
     local tris = qh:collectFaces( false )
