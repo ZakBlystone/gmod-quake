@@ -15,6 +15,12 @@ function ENT:Initialize()
     self:SetFlagSV(SVF_NOCLIENT)
 
     if SERVER then
+
+        if self.LoadingSave then
+            self.sound_to_play = Sound("quake2/" .. configstrings[CS_SOUNDS + self.sounds])
+            return
+        end
+
         if self.sounds == 0 then
             if spawn_temp.noise == nil then
                 print("target_speaker with no noise set at: " .. tostring(self:GetPos()))
@@ -32,6 +38,7 @@ function ENT:Initialize()
         end
 
         --print("SPEAKER SETUP: " .. tostring(self.sound_to_play) .. " : " .. self.volume)
+        --if spawn_temp.noise then print("SRC: " .. tostring(spawn_temp.noise)) end
 
         if bit.band(self.spawnflags, 1) ~= 0 then
             self.loop_sound = true

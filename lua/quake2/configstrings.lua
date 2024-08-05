@@ -6,7 +6,7 @@ MAX_CLIENTS = 256
 MAX_EDICTS = 1024
 MAX_LIGHTSTYLES = 256
 MAX_MODELS = 256
-MAX_SOUNDS = 256
+MAX_SOUNDS = 1024
 MAX_IMAGES = 256
 MAX_ITEMS = 256
 MAX_GENERAL = MAX_CLIENTS * 2
@@ -70,7 +70,9 @@ function SV_SoundIndex(str)
 
 end
 
-hook.Add("Quake2ContentMounted", "q2_configstrings", function()
+local function CreateConfigStrings()
+
+    print("CREATE CONFIG STRINGS")
 
     -- TODO: This assumes everyone has the exact same list of images
     -- This should be networked eventually
@@ -81,11 +83,20 @@ hook.Add("Quake2ContentMounted", "q2_configstrings", function()
         SV_FindIndex(fmt, CS_IMAGES, MAX_IMAGES, true)
     end
 
-    local files = PAK_List("sound/world/*.wav")
+    local files = PAK_List("sound/*.wav")
     for _, f in ipairs(files) do
         local fmt = f:gsub("sound/(.*)","%1")
-        --print( fmt, SV_SoundIndex(fmt) )
         SV_FindIndex(fmt, CS_SOUNDS, MAX_SOUNDS, true)
     end
+
+end
+
+if gmod.Q2_CONTENT_MOUNTED then
+    CreateConfigStrings()
+end
+
+hook.Add("Quake2ContentMounted", "q2_configstrings", function()
+
+    CreateConfigStrings()
 
 end)
