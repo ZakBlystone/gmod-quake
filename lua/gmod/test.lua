@@ -24,7 +24,7 @@ else
 
     end
 
-    function TranscoderTest(qmap, mount)
+    function TranscoderTest(qmap, mount, callback)
 
         qmap = qmap or "base1"
 
@@ -62,14 +62,34 @@ else
             surface.DrawRect(0,0,ScrW(),ScrH())
             draw.SimpleText(tostring(state), "DermaLarge", ScrW()/2, ScrH()/2, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
+            if not b and callback then callback(false) end
             if coroutine.status(co) == "dead" then
                 hook.Remove("DrawOverlay", "build_overlay")
+                if callback then callback(true) end
                 return
             end
 
         end)
 
     end
+
+    concommand.Add("transcode_test_all", function(p,c,a)
+        local maps = quake2.PAK_List("*.bsp")
+        for k, map in ipairs(maps) do
+            maps[k] = string.match(map, "^maps/([%w%d]+)%.bsp")
+        end
+        local function Process(b)
+            if b and #maps > 0 then
+                local m = maps[1]
+                table.remove(maps, 1)
+                MsgC(Color(255,100,255), string.rep("*", 25) .. "\n")
+                MsgC(Color(255,100,255), "Transcode map: " .. m .. " " .. #maps .. " remaining\n")
+                MsgC(Color(255,100,255), string.rep("*", 25) .. "\n")
+                TranscoderTest(m, false, Process)
+            end
+        end
+        Process(true)
+    end)
 
     concommand.Add("transcode_test", function(p,c,a)
         if not a[1] then ListMaps() return end

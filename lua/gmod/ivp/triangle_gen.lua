@@ -304,6 +304,7 @@ function meta:CalcLineRepresentation()
 			tetra.points[start_point_num].v[k0],
 			tetra.points[start_point_num].v[k1],
 			0)
+		start_point.orig = tetra.points[start_point_num].v
 
 		local end_point = points[end_point_num]
 		if end_point == nil then
@@ -314,6 +315,7 @@ function meta:CalcLineRepresentation()
 			tetra.points[end_point_num].v[k0],
 			tetra.points[end_point_num].v[k1],
 			0)
+		end_point.orig = tetra.points[end_point_num].v
 
 		local td_line = P_Sur_2D_Line(start_point, end_point)
 		start_point.line_ref = td_line
@@ -396,7 +398,13 @@ function meta:CalcTriangleRepresentation()
 				--print("Lies on wrong side: " .. #td_lines)
 				continue
 			elseif dist_flag == 2 then
-				--print("Lies too near to triangle: " .. #td_lines)
+				local a,b = td_base_line.start_point.orig, point_c.orig
+				a,b = vphys.Pos2HL(a),vphys.Pos2HL(b)
+				a,b = a/quake2.QUAKE2_SCALE, b/quake2.QUAKE2_SCALE
+				debugoverlay.Line(a,b,30,Color(255,0,0))
+				debugoverlay.Line(a,Vector(0,0,0),30,Color(255,0,0))
+				print(a,b)
+				error("Lies too near to triangle: " .. #td_lines)
 				continue
 			end
 			--print("Side OK")

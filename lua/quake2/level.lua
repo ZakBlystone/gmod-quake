@@ -678,9 +678,9 @@ if SERVER then
             end
         end
 
-        for i=1, #trail-1 do
+        --[[for i=1, #trail-1 do
             debugoverlay.Line(trail[i].pos, trail[i+1].pos, 0.2, Color(80,255,180))
-        end
+        end]]
 
     end
 
