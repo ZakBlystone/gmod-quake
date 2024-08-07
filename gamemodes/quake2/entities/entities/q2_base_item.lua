@@ -56,7 +56,7 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    self:InitBox(Vector(-16,-16,-16), Vector(16,16,16))
+    self:InitBox(Vector(-16,-16,-16), Vector(16,16,16), MOVETYPE_STEP)
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then
