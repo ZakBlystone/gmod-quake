@@ -141,7 +141,10 @@ function ENT:TriggerTouched(other, plane)
 
 end
 
-function ENT:DoorKilled()
+function ENT:DoorKilled(other, dmg)
+
+    local attacker = dmg:GetAttacker()
+    door_use(self, attacker, attacker)
 
 end
 
