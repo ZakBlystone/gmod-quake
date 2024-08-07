@@ -1,8 +1,6 @@
 ## General Game Bugs
 - bullet traces can hit bolts
 - dropping boxes on enemies doesn't kill them, no 'blocking' functionality
-- func_train hitches on each path_corner
-- conveyor belts hitch when moving
 - explosions do damage through walls
 - some on-screen messages aren't showing up, but sound plays
 - possible bug? mutant clips through ceilings on jump (seen in jail5), might happen in vanilla q2 tho
@@ -14,7 +12,6 @@
 - enemies aren't always alerted to player when they should be
 - enemies can walk in-air sometimes (move code not finished)
 - enemies can sight player through walls
-- parasite not playing sight sound sometimes
 - crusher entities don't crush things
 - gibbing monster being heal target causes lua error
 - 4x soldier trap on bunk1 doesn't work sometimes?
@@ -54,6 +51,11 @@
 ## Not Implemented Yet
 ### Powerups:
 - power screen
+
+## Bugs in vanilla q2
+- parasite not playing sight sound sometimes (first one on base3)
+- conveyor belts hitch when moving
+- func_train hitches on each path_corner
 
 ## Fixed Stuff
 - hidden monsters become solid on saveload [FIXED]
