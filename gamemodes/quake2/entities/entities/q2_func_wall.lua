@@ -29,7 +29,7 @@ function ENT:Initialize()
         end
 
         if bit.band(self.spawnflags, 7) == 0 then
-            self:SetSolid(SOLID_BSP)
+            self:SetSolid(SOLID_VPHYSICS)
             return
         end
 
@@ -48,7 +48,7 @@ function ENT:Initialize()
         self.use = self.WallUse
 
         if bit.band(self.spawnflags, 4) ~= 0 then
-            self:SetSolid(SOLID_BSP)
+            self:SetSolid(SOLID_VPHYSICS)
         else
             self:SetSolid(SOLID_NONE)
             self:SetFlagSV(SVF_NOCLIENT)
@@ -61,7 +61,7 @@ end
 function ENT:WallUse(other, activator)
 
     if self:GetSolid() == SOLID_NONE then
-        self:SetSolid(SOLID_BSP)
+        self:SetSolid(SOLID_VPHYSICS)
         self:ClearFlagSV(SVF_NOCLIENT)
         --TODO: KillBox(self)
     else

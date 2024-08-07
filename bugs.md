@@ -37,8 +37,6 @@
 - spiral-stair does not do step interpolation when player walks on it
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
-##### mine2.bsp
-- able to use elevator when machinery is off (func_wall 'k9' is not solid)
 ##### train.bsp
 - water rendering issues
 ##### fact2.bsp
@@ -58,6 +56,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- able to use elevator when machinery is off (func_wall 'k9' is not solid) [FIXED]
 - hidden monsters become solid on saveload [FIXED]
 - sometimes, items don't drop to floor on saveload [FIXED]
 - after saveload, key in base3 doesn't collide with platform [FIXED]
