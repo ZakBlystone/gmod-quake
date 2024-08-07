@@ -1345,6 +1345,7 @@ LightmappedGeneric
 {
     "$basetexture" "quake2/]] .. v.name .. [["
     "$surfaceprop" "concrete"
+    "$numframes" "]] .. #v.mat_frames .. [["
 
 	Proxies
 	{

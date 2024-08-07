@@ -232,7 +232,8 @@ if CLIENT then
         end,
         bind = function( self, mat, ent )
             if ent.GetFrame then
-                mat:SetInt(self.ResultTo, ent:GetFrame() )
+                local num_frames = mat:GetInt("$numframes")
+                mat:SetInt(self.ResultTo, ent:GetFrame() % num_frames )
             end
         end,
     })
