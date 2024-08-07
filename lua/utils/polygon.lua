@@ -6,44 +6,62 @@ local __vcross = __vtab.Cross
 local __vlen = __vtab.Length
 local __vdistsqr = __vtab.DistToSqr
 local __vset = __vtab.Set
+local __vsub = __vtab.Sub
+local __vadd = __vtab.Add
+local __vunpack = __vtab.Unpack
+local __vsetunpacked = __vtab.SetUnpacked
 local __abs = math.abs
 local __min = math.min
 local __max = math.max
 local __clamp = math.Clamp
 
-local function clip_line( p0, p1, normal, dist )
+local function clip_line( p0, p1, normal, dist, out )
 
-    local denom = __vdot(p1, normal) - __vdot(p0, normal)
+    local a,b,c = __vunpack(p0)
+    local d,e,f = __vunpack(p1)
+    local g,h,i = __vunpack(normal)
+
+    local dp0 = (a*g + b*h + c*i)
+    local denom = (d*g + e*h + f*i) - dp0
+
     if __abs(denom) < 0.00001 then return p0 end
+    local s = __min( __max((dist - dp0) / denom, 0), 1)
 
-    local s = (dist - __vdot(p0, normal)) / denom
-    return LerpVector(__clamp(s,0,1), p0, p1)
+    out = out or Vector()
+    __vsetunpacked(out,
+        a*(1-s) + d * s,
+        b*(1-s) + e * s,
+        c*(1-s) + f * s
+    )
+
+    return out
 
 end
 
+local __remove = table.remove
 local __insert = table.insert
 local clip_funcs = {
     [0] = function(poly, i, p, c, n, normal, dist) end,
     [1] = function(poly, i, p, c, n, normal, dist) end,
     [2] = function(poly, i, p, c, n, normal, dist) 
-        __insert(poly, i, clip_line(p, c, normal, dist))
+        __insert(poly, i, clip_line(p, c, normal, dist, c))
     end,
     [3] = function(poly, i, p, c, n, normal, dist) 
-        __insert(poly, clip_line(p, c, normal, dist))
+        __insert(poly, clip_line(p, c, normal, dist, c))
     end,
     [4] = function(poly, i, p, c, n, normal, dist)
-        __insert(poly, i, clip_line(c, n, normal, dist))
+        __insert(poly, i, clip_line(c, n, normal, dist, c))
     end,
     [5] = function(poly, i, p, c, n, normal, dist)
-        __insert(poly, clip_line(c, n, normal, dist))
+        __insert(poly, clip_line(c, n, normal, dist, c))
     end,
     [6] = function(poly, i, p, c, n, normal, dist)
         __insert(poly, i, clip_line(c, n, normal, dist))
-        __insert(poly, i, clip_line(p, c, normal, dist))
+        __insert(poly, i, clip_line(p, c, normal, dist, c))
     end,
     [7] = function(poly, i, p, c, n, normal, dist)
         __insert(poly, clip_line(p, c, normal, dist))
-        __insert(poly, clip_line(c, n, normal, dist))
+        __insert(poly, clip_line(c, n, normal, dist, c))
     end,
 }
 
@@ -52,16 +70,17 @@ function clip( poly, plane, expand, epsilon )
     epsilon = epsilon or 0.0001
     local normal = plane.normal
     local dist = plane.dist + (expand or 0)
+    local ti = 1
     for i=#poly, 1, -1 do
 
-        local n,p = poly[1+i%#poly], poly[1+(i-2)%#poly]
-        if __vdot(normal, poly[i]) - dist < epsilon then continue end
-        local tp = (__vdot(normal, p) - dist < epsilon) and 2 or 0
-        local tn = (__vdot(normal, n) - dist < epsilon) and 4 or 0
-        local ti = (i == 1) and 1 or 0
         local c = poly[i]
-        table.remove(poly, i)
+        if __vdot(normal, c) - dist < epsilon then ti = 0 continue end
+        local n,p = poly[1+i%#poly], poly[1+(i-2)%#poly]
+        local tp = (__vdot(normal, p) - dist < epsilon) and 2 or 0
+        local tn = (__vdot(normal, n) - dist < epsilon) and 4 or 0        
+        __remove(poly, i)
         clip_funcs[tp + tn + ti](poly, i, p, c, n, normal, dist)
+        ti = 0
 
     end
 
@@ -74,17 +93,19 @@ function base( plane, expand )
     local origin = normal * dist
     local right = (__abs(normal.z) < __abs(normal.x) and 
         Vector(normal.y, -normal.x, 0) or
-        Vector(0, -normal.z, normal.y)) * 65536
-
-    assert(math.abs(normal:Dot(right)) < 0.0001, "Perpendicular is: " .. normal:Dot(right))
+        Vector(0, -normal.z, normal.y)) * 100000
 
     local up = __vcross( normal, right )
-    return {
-        origin - right + up,
-        origin + right + up,
-        origin + right - up,
-        origin - right - up,
+
+    local points = {
+        -right + up,
+        right + up,
+        right - up,
+        -right - up,
     }
+
+    for i=1, #points do __vadd(points[i], origin) end
+    return points
 
 end
 
@@ -199,7 +220,8 @@ local function point_allocator(threshold)
 
         if v == nil then return points end
         for _,p in ipairs(points) do
-            if __vdistsqr(v, p) < threshold then return p end
+            local d = __vdistsqr(v, p)
+            if d < threshold then return p end
         end
         points[#points+1] = v
         return v
@@ -230,7 +252,11 @@ function weld_polygons(polygons, threshold)
     local count = 0
     for i=1, #polygons do
         for j=i+1, #polygons do
-            count = count + weld_2polygons(polygons[i], polygons[j], threshold, alloc)
+            count = count + weld_2polygons(
+                polygons[i], 
+                polygons[j], 
+                threshold, 
+                alloc)
         end
     end
     return count, alloc()
