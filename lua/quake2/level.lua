@@ -1250,6 +1250,8 @@ else
 
     hook.Add("PostDrawOpaqueRenderables", "q2_level_contents_probe", function()
 
+        draw_brush_entities()
+
         if cvar_contents_probe:GetBool() then
             local probe = EyePos() + EyeAngles():Forward() * 64
             local contents = util.PointContents(probe)

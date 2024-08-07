@@ -237,7 +237,7 @@ if CLIENT then
         end,
     })
 
-    hook.Add("PreDrawOpaqueRenderables", "q2_draw_brushes", function()
+    function draw_brush_entities()
     
         local colorize = cvar_brush_dbg_color:GetInt() ~= 0
         local names = cvar_ent_show_names:GetInt() ~= 0
@@ -270,7 +270,7 @@ if CLIENT then
             end
         end
 
-    end)
+    end
 
 end
 

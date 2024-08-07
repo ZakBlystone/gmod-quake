@@ -84,6 +84,7 @@ if CLIENT then
     local mesh_advance = mesh.AdvanceVertex
     local models_material = nil
     local models_material_unlit = nil
+    local filter_textures = GetConVar("mat_filtertextures")
 
     local function Lerp(a, b, frac, out)
         vset(out, b)
@@ -224,6 +225,13 @@ if CLIENT then
             end
         end
 
+        local unfilter = false
+        if not filter_textures:GetBool() then
+            unfilter = true
+            render.PushFilterMin(TEXFILTER.POINT)
+            render.PushFilterMag(TEXFILTER.POINT)
+        end
+
         mesh.Begin( MATERIAL_TRIANGLES, #tris )
         
         local b,e = pcall(function()
@@ -260,6 +268,12 @@ if CLIENT then
         end)
 
         mesh.End()
+
+        if unfilter then
+            render.PopFilterMag()
+            render.PopFilterMin()
+        end
+
         cam.PopModelMatrix()
 
         if not b then print(e) end
