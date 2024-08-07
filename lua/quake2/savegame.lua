@@ -292,9 +292,6 @@ function load_entity_table(ent, tbl, edict_index)
     ent:SetAngles( angles )
     ent:SetFrame( frame )
     ent:SetSkinNum( skinnum )
-    ent:SetCollisionGroup( collisiongroup )
-    ent:SetSolid(solid)
-    ent:SetSolidFlags(solidflags)
 
     ent.angles = Vector(angles.pitch, angles.yaw, angles.roll)
     ent.rawmins = mins
@@ -314,6 +311,10 @@ function load_entity_table(ent, tbl, edict_index)
     else
         ent:SetCollisionBounds( realmins, realmaxs )
     end
+
+    ent:SetCollisionGroup( collisiongroup )
+    ent:SetSolid(solid)
+    ent:SetSolidFlags(solidflags)
 
 
 end

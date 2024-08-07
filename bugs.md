@@ -18,7 +18,6 @@
 - crusher entities don't crush things
 - gibbing monster being heal target causes lua error
 - 4x soldier trap on bunk1 doesn't work sometimes?
-- hidden monsters become solid on saveload
 - monsters are doing too much damage (mostly melee)
 
 ### Multiplayer
@@ -57,6 +56,7 @@
 - power screen
 
 ## Fixed Stuff
+- hidden monsters become solid on saveload [FIXED]
 - sometimes, items don't drop to floor on saveload [FIXED]
 - after saveload, key in base3 doesn't collide with platform [FIXED]
 - elevator on mine2 doesn't show up after saveload (spawns in other room due to some init state) [FIXED]
