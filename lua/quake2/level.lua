@@ -4,6 +4,8 @@ cvar_contents_probe = CreateConVar("q2_debug_contents_probe", "0", FCVAR_ARCHIVE
 cvar_hull_trace_probe = CreateConVar("q2_debug_hull_probe", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_locate_ents = CreateConVar("q2_debug_locate_ents", "", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
+cvar_level_pause = CreateConVar("q2_level_pause", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 local FRAMETIME = 1/10
 local DEBUG_TOOL_HULL_PROBE = 0
 
@@ -162,6 +164,10 @@ if SERVER then
 
     level_init_time()
 
+    concommand.Add("q2_level_step", function()
+        level.step = true
+    end)
+
     function level_select_spawn( ply, transition )
 
         local session_spawn = session_get().spawnpoint
@@ -218,7 +224,7 @@ if SERVER then
         session_load_mapstate()
 
         -- cannot save checkpoint immediately, entities are still setting up
-        level.pending_save_ticks = 2
+        level.pending_save_ticks = 4
 
     end
 
@@ -700,6 +706,22 @@ if SERVER then
 
     function level_run_frame()
 
+        level.frame_gc = collectgarbage("count")
+
+        --local players = player.GetAll()
+
+        --level.players = players
+
+        if (level.pause or cvar_level_pause:GetBool()) and not level.step then 
+            net.Start("q2_level_sync")
+            net.WriteUInt( collectgarbage("count") * 1024, 32 )
+            net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
+            net.WriteUInt( level.framenum, 32 )
+            net.Broadcast()
+            return 
+        end
+        level.step = false
+
         if level.pending_save_ticks then
             level.pending_save_ticks = level.pending_save_ticks - 1
             if level.pending_save_ticks <= 0 then
@@ -709,20 +731,6 @@ if SERVER then
             end
         end
 
-        level.frame_gc = collectgarbage("count")
-
-        --local players = player.GetAll()
-
-        --level.players = players
-
-        if level.pause then 
-            net.Start("q2_level_sync")
-            net.WriteUInt( collectgarbage("count") * 1024, 32 )
-            net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
-            net.WriteUInt( level.framenum, 32 )
-            net.Broadcast()
-            return 
-        end
 
         if pending_lightstyle_transmit then
             print("Transmit updated lightstyles")
