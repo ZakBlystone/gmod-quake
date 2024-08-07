@@ -144,6 +144,15 @@ end
 
 function GenerateAndMountContent_Quake2()
 
+    file.CreateDir("quake2")
+
+    local files = file.Find("quake2/cache/*.dat", "DATA")
+    for _, filepath in ipairs(files) do
+        if file.Delete("quake2/cache/" .. filepath) then
+            print("delete cache entry: " .. filepath)
+        end 
+    end
+
     quake2.PAK_Load( "pak0.pak" )
 
     local b,e = pcall(quake2.PAK_Load, "pak1.pak" )
@@ -195,8 +204,7 @@ function GenerateAndMountContent_Quake2()
     }]]),
             ["materials/quake2/q2_backtile.vtf"] = GMA_StringFile(backtile),
             ["gamemodes/quake2/q2_pics.txt"] = GMA_StringFile(vtf_atlas),
-        })
-        GMA_Mount("quake2_pics")
+        }, true)
 
     end
 
@@ -241,8 +249,7 @@ function GenerateAndMountContent_Quake2()
 
         PrintTable(models)
 
-        GMA_Write("quake2_models", models)
-        GMA_Mount("quake2_models")
+        GMA_Write("quake2_models", models, true)
 
     end
 
@@ -251,19 +258,18 @@ function GenerateAndMountContent_Quake2()
 
         print("Converting Sounds")
         local files = quake2.PAK_List("*.wav")
-        local virtual = {}
+        local sounds = {}
         for _, path in ipairs(files) do
             local out_path = path:gsub("^sound/", "sound/quake2/")
             --print(out_path)
             local stream, offset, size = quake2.PAK_Open(path)
             local data = stream:Read(size)
-            virtual[out_path] = gmod.GMA_BufferFile(data, size)
+            sounds[out_path] = gmod.GMA_BufferFile(data, size)
         end
 
-        virtual["gamemodes/quake2/q2_mounted_sounds.txt"] = GMA_StringFile("OK")
+        sounds["gamemodes/quake2/q2_mounted_sounds.txt"] = GMA_StringFile("OK")
 
-        GMA_Write("quake2_sounds", virtual)
-        GMA_Mount("quake2_sounds")
+        GMA_Write("quake2_sounds", sounds, true)
 
     end
 

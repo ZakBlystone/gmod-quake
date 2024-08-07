@@ -36,15 +36,14 @@ else
             local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
             if src_map then print("bsp loaded") else print("bsp not found") return end
 
-            gmod.Transcode_Quake2( src_map, "map_generation_" .. qmap .. ".dat" )
+            local compiled = gmod.Transcode_Quake2( src_map )
+            print("Compiled: " .. bit.rshift(#compiled, 10) .. "kb" )
 
             gmod.GMA_Write(qmap, {
-                ["maps/" .. qmap .. ".bsp"] = GMA_DiskFile("map_generation_" .. qmap .. ".dat")
-            })
+                ["maps/" .. qmap .. ".bsp"] = GMA_StringFile(compiled)
+            }, true)
 
             if mount then
-                gmod.GMA_Mount(qmap)
-
                 --player.GetAll()[1]:ConCommand("changelevel " .. qmap)
                 net.Start("__mapswitch")
                 net.WriteString(qmap)
@@ -137,7 +136,6 @@ else
                 antialias = true,
             })
 
-            file.CreateDir("quake2")
             local msg = {
                 "Quake2 content missing...",
                 "",

@@ -1,6 +1,8 @@
 module("gmod", package.seeall)
 
+local cache_dir = "quake2/cache/"
 local gma_ext = ".dat"
+
 
 function GMA_DiskFile( filename, path )
 
@@ -42,12 +44,7 @@ function GMA_StringFile( data )
 
 end
 
-function GMA_Write( name, 
-    package_files, 
-    package_title, 
-    package_desc, 
-    package_type, 
-    package_tags )
+function GMA_Write( name, package_files, mount_directly )
 
     local file_listing = {}
     for k,v in pairs(package_files) do
@@ -88,13 +85,13 @@ function GMA_Write( name,
     binwrite.uint8(0)
     
     -- title
-    binwrite.nullstr(package_title or "generated-gma")
+    binwrite.nullstr( "generated-gma")
     
     -- description
     local json = {
-        description = package_desc or "A generated gma file from Lua",
-        type = package_type or "map",
-        tags = package_tags or { "build", "fun" },
+        description = "A generated gma file from Lua",
+        type = "generated",
+        tags = { "not-for-distribution" },
     }
     binwrite.nullstr(util.TableToJSON(json))
     binwrite.nullstr("Your Computer")
@@ -121,6 +118,17 @@ function GMA_Write( name,
     local gma_crc = util.CRC( binwrite.finish(true) )
     binwrite.uint32( tonumber(gma_crc) )
     local gma_data = binwrite.finish()
+
+    if mount_directly then
+        file.CreateDir(cache_dir)
+        local sha = util.SHA1(gma_data)
+        local filepath = cache_dir .. sha
+        local gma = file.Open(filepath .. gma_ext, "wb", "DATA")
+        gma:Write( gma_data )
+        gma:Close()
+        GMA_Mount(filepath)
+        return true
+    end
 
     -- append CRC
     local gma = file.Open(name .. gma_ext, "wb", "DATA")

@@ -85,8 +85,7 @@ function RenderAndMountAllIcons(callback, in_hook)
         end
     end
     mount["gamemodes/quake2/q2_mounted_entity_icons.txt"] = GMA_StringFile("OK")
-    GMA_Write("quake2_entity_icons", mount)
-    GMA_Mount("quake2_entity_icons")
+    GMA_Write("quake2_entity_icons", mount, true)
     print("Icon capture took: " .. (SysTime() - s) * 1000)
 
     if callback then callback(true) end

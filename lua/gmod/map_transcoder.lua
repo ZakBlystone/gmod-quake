@@ -1,7 +1,5 @@
 module("gmod", package.seeall)
 
-file.CreateDir("compile_temp")
-
 local KNOWN = {}
 local structs = {
 	[LUMP_ENTITIES] = KNOWN,
@@ -363,7 +361,7 @@ local function ConvertWALChain( chain )
 
 end
 
-function Transcode_Quake2( src_map, out_file )
+function Transcode_Quake2( src_map )
 
     local zero_vector = Vector()
     local QUAKE2_SCALE = quake2.QUAKE2_SCALE
@@ -1638,17 +1636,16 @@ solid {
     lump_data[LUMP_PHYSCOLLIDE] = binwrite.finish()
 
     coroutine.yield("Writing BSP")
-    local bsp_gen = file.Open(out_file, "wb", "DATA")
-    bsp_gen:Write("VBSP")
-    bsp_gen:WriteULong(20)
+    binwrite.begin()
+    raw("VBSP\x14\x00\x00\x00")
     
     local offset = 8 + 64 * (4+4+4+4)-- + 4
     for i=0, 63 do
         if skip_convert[i] then
-            bsp_gen:WriteULong(offset)
-            bsp_gen:WriteULong(0)
-            bsp_gen:WriteULong(versions[i] or 0)
-            bsp_gen:WriteULong(0)
+            uint32(offset)
+            uint32(0)
+            uint32(versions[i] or 0)
+            uint32(0)
             offset = offset + length
             continue
         end
@@ -1659,11 +1656,11 @@ solid {
     
         --print( (BSP.LumpNames[i+1] or "") .. " : " .. offset .. " -> " .. length )
     
-        bsp_gen:WriteULong(offset)
-        bsp_gen:WriteULong(length)
-        bsp_gen:WriteULong(version)
-        bsp_gen:WriteULong(0)
-    
+        uint32(offset)
+        uint32(length)
+        uint32(version)
+        uint32(0)
+
         offset = offset + length
     end
     
@@ -1673,8 +1670,9 @@ solid {
         local _input = lump_data[i]
         if _input then
             MsgC(Color(80,255,80), BSP.LumpNames[i+1] .. " ")
-            bsp_gen:Write( _input )
+            binwrite.raw( _input )
 
+            --file.CreateDir("compile_temp")
             --local dbg = OpenLump( i, true )
             --dbg:Write( _input )
             --dbg:Close()
@@ -1683,8 +1681,7 @@ solid {
             MsgC(Color(255,80,80), (BSP.LumpNames[i+1] or "<none>") .. " ")
         end
     end
-    
-    bsp_gen:Close()
-    return true
+
+    return binwrite.finish()
 
 end
