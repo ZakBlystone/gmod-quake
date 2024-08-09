@@ -104,6 +104,11 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
         tr = util.TraceLine( t_line )
     end
 
+    if tr.StartSolid then
+        toi = 0
+        tr.Fraction = 0
+    end
+
     t_vec:Set(endpos)
     t_vec:Sub(origin)
     local len = t_vec:Length()
