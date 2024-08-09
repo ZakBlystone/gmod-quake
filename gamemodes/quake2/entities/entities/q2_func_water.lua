@@ -53,7 +53,7 @@ function ENT:PreInitAnalog(analog)
         if self.speed == 0 then self.speed = 25 end
 
         if bit.band(self.spawnflags, DOOR_START_OPEN) ~= 0 then
-            self.movedir = self.movedir * -1
+            --self.movedir = self.movedir * -1
         end
 
     end
@@ -73,7 +73,8 @@ function ENT:PostInitAnalog(analog)
 
         self.moveinfo.distance = abs_dir:Dot(self.size) - spawn_temp.lip
 
-        local pos1 = self.origin - self.movedir * (abs_dir:Dot(self.size) - spawn_temp.lip)
+        -- TODO: Check
+        local pos1 = self.origin + self.movedir * (abs_dir:Dot(self.size) - spawn_temp.lip)
         local pos2 = self.origin
 
         self.pos1 = pos2
