@@ -25,7 +25,10 @@ function ENT:Initialize()
             if spawn_temp.noise == nil then
                 print("target_speaker with no noise set at: " .. tostring(self:GetPos()))
                 return
+            else
+                spawn_temp.noise = string.lower(spawn_temp.noise)
             end
+            -- TODO: some kind of fallback for missing sounds
             self.sounds = SV_SoundIndex(spawn_temp.noise)
         end
 
