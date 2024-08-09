@@ -40,6 +40,15 @@ function ENT:SpawnerUse(other, activator)
     --local ent = ents.Create(classname)
     print("SPAWNER [" .. tostring(self.targetname) .. "] WANTS TO MAKE: " .. tostring(classname))
 
+    -- special case for now to unblock progression
+    if classname == "key_pass" then
+        local ent = ents.Create( "q2_base_item" )
+        ent:SetKeyValue("q2_item", "key_pass")
+        ent:SetKeyValue("origin", tostring( self:GetPos() ))
+        ent:Spawn()
+        ent:Activate()
+    end
+
     --[[
 	ent = G_Spawn();
 	ent->classname = self->target;
