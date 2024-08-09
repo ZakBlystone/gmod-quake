@@ -12,12 +12,12 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then
+        self.sound_to_play = Sound("quake2/weapons/laser2.wav")
         if self.LoadingSave then return end
 
         self.use = self.BlasterUse
         G_SetMoveDir( self:GetAngles(), self.movedir )
 
-        self.sound_to_play = Sound("quake2/weapons/laser2.wav")
         if self.dmg == nil or self.dmg == 0 then self.dmg = 15 end
         if self.speed == nil or self.speed == 0 then self.speed = 1000 end
     end
