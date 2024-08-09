@@ -16,6 +16,13 @@
 - gibbing monster being heal target causes lua error
 - 4x soldier trap on bunk1 doesn't work sometimes?
 - monsters are doing too much damage (mostly melee)
+- 'kills' counter on computer does not update
+- when switching levels last active weapon doesn't deploy
+- in ware1 the boxes on the conveyor flicker for a frame when teleporting
+- picking up grenade gives 1 grenade on first go
+- elevator inside pyramid stopped working after saveload
+- p_trace tries to access player bounds before player is ready on map start
+- holdframe issue on machinegun soldier when shooting while running at player
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -35,6 +42,8 @@
 ##### ware2.bsp
 - powercubes are spawned in sockets when they shouldn't be
 - spiral-stair does not do step interpolation when player walks on it
+- flickering on explode door
+- explode door box sequence timing is way off
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
 ##### train.bsp
@@ -44,7 +53,24 @@
 - soldiers not being moved by func doors in the processing machine
 ##### biggun.bsp
 - most of the logic here is a bit messed up
+##### mine4.bsp
+- degenerate surfaces
+##### lab.bsp
+- lasers not working on lab tables
+- chick trap at end of level doesn't move monsters into position
+##### command.bsp
+- a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
+  - might be due to missing blackhole entity
+- exit still prints forcefield warning even through CPU is destroyed (double-check)
+##### city1.bsp
+- 17 speakers are playing berserk/attack.wav and probably shouldn't
+##### city2.bsp
+- secret passage is broken
+##### city3.bsp
+- security pass is inside geo, but can still grab
 
+## playable up to
+- boss1.bsp
 
 ## Not Implemented Yet
 ### Powerups:
@@ -56,6 +82,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- target_blaster has no sound and fails [FIXED]
 - able to use elevator when machinery is off (func_wall 'k9' is not solid) [FIXED]
 - hidden monsters become solid on saveload [FIXED]
 - sometimes, items don't drop to floor on saveload [FIXED]
