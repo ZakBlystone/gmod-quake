@@ -718,7 +718,7 @@ function ENT:RecvNameDebug(var, old, new)
     local dbg_keys = {}
     self:FillDebugKeys(dbg_keys)
 
-    local str = "#" .. self:EntIndex() .. "\n"
+    local str = ""
     local k = 1
     for s in string.gmatch(tostring(new), "[^|]+") do
         --print(s)
@@ -815,11 +815,11 @@ hook.Add("HUDPaint", "q2_draw_entitynames", function()
 
         for _,v in ipairs(ents.GetAll()) do
             if v.IsBrush and v.transmit_state then
-                local str = tostring(v:GetClass()) .. " :\n" .. tostring(v.namedebugdata)
+                local str = tostring(v:GetClass()) .. "[" .. v:EntIndex() .. "] :\n" .. tostring(v.namedebugdata)
                 v:DrawDebugMarker( str, v.DebugColor, v:GetBrushPos() + v:GetPos(), 2 )
                 LinesToTargets(v)
             elseif v.IsQuake2 and not v.IsWeaponEntity and v.transmit_state then
-                local str = tostring(v:GetClass()) .. " :\n" .. tostring(v.namedebugdata)
+                local str = tostring(v:GetClass()) .. "[" .. v:EntIndex() .. "] :\n" .. tostring(v.namedebugdata)
                 v:DrawDebugMarker( str, v.DebugColor, v:GetPos(), 2 )
                 LinesToTargets(v)
             end
