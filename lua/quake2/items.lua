@@ -1604,6 +1604,22 @@ function item_get_by_index( index )
 
 end
 
+function item_drop( ent, item )
+
+	local dropped = ents.Create( "q2_base_item" )
+	dropped:SetKeyValue("q2_item", item.classname)
+	dropped:SetKeyValue("origin", tostring( ent:GetPos() ))
+	dropped:SetKeyValue("spawnflags", DROPPED_ITEM)
+
+	-- TODO: MOVETYPE_TOSS
+	-- drop_temp_touch ( g_items.c 1327 )
+	-- drop_make_touchable
+
+	dropped:Spawn()
+	dropped:Activate()
+
+end
+
 local health = item_find_by_class("item_health")
 health.count = 10
 

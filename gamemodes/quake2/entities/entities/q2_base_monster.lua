@@ -719,7 +719,9 @@ function ENT:Die( other, dmg )
 
     if self.item then
         --TODO: drop an item
-        --print("DROP ITEM: " .. tostring(self.item))
+        print("DROP ITEM: " .. tostring(self.item))
+        item_drop(self, self.item)
+        self.item = nil
     end
 
     if self.deathtarget ~= nil then self.target = self.deathtarget end
