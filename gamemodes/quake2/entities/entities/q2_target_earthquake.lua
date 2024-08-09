@@ -35,7 +35,8 @@ function ENT:EarthquakeThink()
         local jitter = Vector(
             util.crandom() * 150,
             util.crandom() * 150,
-            self.speed * (100 / v.mass)
+            0 -- no vertical jitter
+            --self.speed * (100 / v.mass)
         )
 
         v:SetGroundEntity(nil)
