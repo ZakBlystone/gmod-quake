@@ -39,11 +39,11 @@ else
             local compiled = gmod.Transcode_Quake2( src_map )
             print("Compiled: " .. bit.rshift(#compiled, 10) .. "kb" )
 
-            gmod.GMA_Write(qmap, {
-                ["maps/" .. qmap .. ".bsp"] = GMA_StringFile(compiled)
-            }, true)
-
             if mount then
+                gmod.GMA_Write(qmap, {
+                    ["maps/" .. qmap .. ".bsp"] = GMA_StringFile(compiled)
+                }, true)
+
                 --player.GetAll()[1]:ConCommand("changelevel " .. qmap)
                 net.Start("__mapswitch")
                 net.WriteString(qmap)
