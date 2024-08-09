@@ -61,7 +61,7 @@ end
 
 function ENT:Fidget()
 
-    if not IsValid(self.enemy) then return end
+    if IsValid(self.enemy) then return end
     if self:HasFlagAI( AI_STAND_GROUND ) then return end
     if math.random() <= 0.05 then
         self.info.currentmove = self.Gunner_Move_Fidget
