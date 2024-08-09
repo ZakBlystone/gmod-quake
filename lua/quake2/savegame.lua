@@ -286,6 +286,13 @@ function load_entity_table(ent, tbl, edict_index)
     local movetype = binread.uint8()
     local deadflag = binread.uint8()
 
+    -- never rotate triggers
+    -- (TODO: figure out why it's happening, not savegame related)
+    if ent:GetClass() == "q2_trigger_multiple" or 
+       ent:GetClass() == "q2_trigger_once" then
+        angles:SetUnpacked(0,0,0)
+    end
+
     ent.origin = origin
     ent.deadflag = deadflag
     ent:QSetPos( origin )
