@@ -7,7 +7,6 @@
 - moving brush entities phase through blocking entities (player / monsters)
   - monsters that need to be pushed up into position by brushes affected by this (ex. flyers in fact2)
 - explosive damage does not propagate to other explosives sometimes
-- doors are not "teamed" properly (ex. left door does not auto-open right door)
 - enemy AI path-finding doesn't work correctly
 - enemies aren't always alerted to player when they should be
 - enemies can walk in-air sometimes (move code not finished)
@@ -53,8 +52,6 @@
 - soldiers not being moved by func doors in the processing machine
 ##### biggun.bsp
 - most of the logic here is a bit messed up
-##### mine4.bsp
-- degenerate surfaces
 ##### lab.bsp
 - lasers not working on lab tables
 - chick trap at end of level doesn't move monsters into position
@@ -64,8 +61,6 @@
 - exit still prints forcefield warning even through CPU is destroyed (double-check)
 ##### city1.bsp
 - 17 speakers are playing berserk/attack.wav and probably shouldn't
-##### city2.bsp
-- secret passage is broken
 ##### city3.bsp
 - security pass is inside geo, but can still grab
 
@@ -82,6 +77,9 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- secret passage is broken on city2.bsp [FIXED]
+- doors are not "teamed" properly (ex. left door does not auto-open right door) [FIXED]
+- degenerate surfaces via vphysics compiler improvements [FIXED]
 - target_blaster has no sound and fails [FIXED]
 - able to use elevator when machinery is off (func_wall 'k9' is not solid) [FIXED]
 - hidden monsters become solid on saveload [FIXED]

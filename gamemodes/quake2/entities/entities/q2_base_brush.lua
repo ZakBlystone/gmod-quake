@@ -294,7 +294,7 @@ if SERVER then
     
     end
     
-    function ENT:QPreFrame()
+    function ENT:QPostFrame()
     
         if self.PhysVirtual and self.PhysVirtualSync then
 
@@ -313,17 +313,9 @@ if SERVER then
                 target:QSetPos( self.origin )
             end
             target:SetAngles( temp_angle )
-
-        else
-
-            if BaseClass.QPreFrame then BaseClass.QPreFrame(self) end
-
+        
         end
-    
-    end
-    
-    function ENT:QPostFrame()
-    
+
         if self.PhysVirtual then
 
             local target = self

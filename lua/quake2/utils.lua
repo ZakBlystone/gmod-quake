@@ -231,4 +231,50 @@ if SERVER then
 
     end
 
+    function G_FindTeams()
+
+        local c, c2 = 0,0
+        local edicts = level.entities
+        for i=1, #edicts do
+
+            local e = edicts[i]
+            if e.team == nil or e.team == "" then continue end
+            if HasFlag(e, FL_TEAMSLAVE) then continue end
+
+            local chain = e
+            e.teammaster = e
+            c = c + 1
+            c2 = c2 + 1
+
+            for j=i+1, #edicts do
+
+                local e2 = edicts[j]
+                if e2.team == nil or e2.team == "" then continue end
+                if HasFlag(e2, FL_TEAMSLAVE) then continue end
+
+                if e.team == e2.team then
+                    c2 = c2 + 1
+                    chain.teamchain = e2
+                    e2.teammaster = e
+                    chain = e2
+                    e2:SetFlag(FL_TEAMSLAVE)
+                end
+
+            end
+
+        end
+
+        print(("%i teams with %i entities"):format(c, c2))
+
+    end
+
+    function AddPointToBounds(v, mins, maxs)
+
+        for i=1, 3 do
+            mins[i] = math.min(mins[i], v[i])
+            maxs[i] = math.max(maxs[i], v[i])
+        end
+
+    end
+
 end

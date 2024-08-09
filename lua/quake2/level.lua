@@ -221,6 +221,8 @@ if SERVER then
         level.ai_temp_goal = tg
         level.is_quake2 = #ents.FindByClass("q2_worldspawn") > 0
 
+        G_FindTeams()
+
         session_load_mapstate()
 
         -- cannot save checkpoint immediately, entities are still setting up
@@ -279,6 +281,8 @@ if SERVER then
             level.ai_temp_goal = tg
         end
         level.ai_temp_goal = tg
+
+        G_FindTeams()
 
         net.Start("q2_level_reset")
         net.Broadcast()
@@ -378,7 +382,6 @@ if SERVER then
 
         level.current_entity = ent
 
-        if ent.QPreFrame then ent:QPreFrame() end
         if ent.prethink then ent.prethink(ent) end
 
         if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then 
@@ -391,16 +394,14 @@ if SERVER then
             ent.posted_event = nil
         end
 
-        level_run_think(ent)
-
         if ent.movetype == MOVETYPE_PUSH or ent.movetype == MOVETYPE_STOP then
             phys_pusher(ent)
-        end
-        if ent.movetype == MOVETYPE_BOUNCE or ent.movetype == MOVETYPE_FLYMISSILE or ent.movetype == MOVETYPE_TOSS then
+        elseif ent.movetype == MOVETYPE_BOUNCE or ent.movetype == MOVETYPE_FLYMISSILE or ent.movetype == MOVETYPE_TOSS then
             phys_toss(ent)
-        end
-        if ent.movetype == MOVETYPE_STEP then
+        elseif ent.movetype == MOVETYPE_STEP then
             phys_step(ent)
+        else
+            level_run_think(ent)
         end
 
         ent:QPostFrame()

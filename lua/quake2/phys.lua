@@ -151,6 +151,8 @@ function phys_toss( ent )
 
     --print("BEGIN WITH GROUND ENTITY: " .. tostring(ent.groundentity))
 
+    level_run_think(ent)
+
     if ent.velocity.z > 0 then
         ent.groundentity = nil
     end
@@ -222,6 +224,8 @@ function phys_push( ent, move, amove )
 
     end
 
+    return true
+
 end
 
 function phys_pusher( ent )
@@ -229,9 +233,23 @@ function phys_pusher( ent )
     if not IsValid(ent) then return end
     if ent:HasFlag( FL_TEAMSLAVE ) then return end
 
-    -- TODO: team chain
-    phys_push(ent, ent.velocity * level.frametime, ent.avelocity * level.frametime )
+    local part = ent
+    while part do
+        if part.velocity:Length() ~= 0 or part.avelocity:Length() ~= 0 then
+            if not phys_push(part, part.velocity * level.frametime, part.avelocity * level.frametime ) then
+                break -- blocked
+            end
+        end
+        part = part.teamchain
+    end
 
+    -- TODO: Check for failed move here
+
+    part = ent
+    while part do
+        level_run_think(part)
+        part = part.teamchain
+    end
 
 end
 
@@ -449,6 +467,8 @@ function phys_step( ent )
         end
 
     end
+
+    level_run_think(ent)
 
 end
 
@@ -727,20 +747,32 @@ end
 
 function door_spawn_trigger(ent)
 
-    local mins, maxs = Vector(ent.mins), Vector(ent.maxs)
+    if HasFlag(ent, FL_TEAMSLAVE) then return end
+    local teammaster = ent
+
     local trigger = ents.Create("q2_func_door_trigger")
+    local lmins, lmaxs = 
+        Vector(math.huge, math.huge, math.huge),
+        Vector(-math.huge, -math.huge, -math.huge)
 
-    trigger:QSetPos( ent:QGetPos() + (mins + maxs) / 2 )
-    
-    local lmins, lmaxs
-
-    if ent:GetClass() == "q2_func_door_rotating" then
-        lmins = mins
-        lmaxs = maxs
-    else
-        lmins = mins - trigger:QGetPos()
-        lmaxs = maxs - trigger:QGetPos()
+    local other = ent
+    while other do
+        local mins, maxs = Vector(other.mins), Vector(other.maxs)
+        local omins, omaxs
+        if other:GetClass() == "q2_func_door_rotating" then
+            local center = other:QGetPos()
+            omins = mins + center
+            omaxs = maxs + center
+        else
+            omins = mins
+            omaxs = maxs
+        end
+        AddPointToBounds(omins, lmins, lmaxs)
+        AddPointToBounds(omaxs, lmins, lmaxs)
+        other = other.teamchain
     end
+
+    trigger:QSetPos( (lmins + lmaxs) / 2 )
 
     lmins.x = lmins.x - 60 * QUAKE2_SCALE
     lmins.y = lmins.y - 60 * QUAKE2_SCALE
@@ -748,38 +780,66 @@ function door_spawn_trigger(ent)
     lmaxs.x = lmaxs.x + 60 * QUAKE2_SCALE
     lmaxs.y = lmaxs.y + 60 * QUAKE2_SCALE
 
+    local center = (lmins + lmaxs) / 2
+    lmins = lmins - center
+    lmaxs = lmaxs - center
+
     trigger:SetSolid(SOLID_BBOX)
     trigger:SetMoveType(MOVETYPE_NONE)
     trigger:SetTrigger(true)
     trigger:Spawn()
-    trigger.owner = ent
+    trigger.owner = teammaster
     trigger:SetCollisionBounds(lmins, lmaxs)
 
-    if bit.band(ent.spawnflags, DOOR_START_OPEN) ~= 0 then
-        door_use_areaportals(ent, true)
+    if bit.band(teammaster.spawnflags, DOOR_START_OPEN) ~= 0 then
+        door_use_areaportals(teammaster, true)
     end
 
-    door_calc_move_speed(ent)
+    door_calc_move_speed(teammaster)
 
 end
 
 function door_calc_move_speed(self)
 
-    -- TODO Team stuff
+    if HasFlag(self, FL_TEAMSLAVE) then return end
 
     local min = math.abs(self.moveinfo.distance)
+
+    local ent = self.teamchain
+    while ent do
+        min = math.min(math.abs(ent.moveinfo.distance), min)
+        ent = ent.teamchain
+    end
+
     local time = min / self.moveinfo.speed
+    
+    local ent = self.teamchain
+    while ent do
+        local newspeed = math.abs(ent.moveinfo.distance) / time
+        local ratio = newspeed / ent.moveinfo.speed
+        if ent.moveinfo.accel == ent.moveinfo.speed then
+            ent.moveinfo.accel = newspeed
+        else
+            ent.moveinfo.accel = ent.moveinfo.accel * ratio
+        end
+        if ent.moveinfo.decel == ent.moveinfo.speed then
+            ent.moveinfo.decel = newspeed
+        else
+            ent.moveinfo.decel = ent.moveinfo.decel * ratio
+        end
+        ent.moveinfo.speed = newspeed
+        ent = ent.teamchain
+    end
 
 end
 
 function door_hit_top(self)
 
-    -- TODO team stuff
-
     if not self:HasFlag(FL_TEAMSLAVE) then
         if self.DoorEndSound then
             self:DoSound( self.DoorEndSound, CHAN_AUTO, 70 )
         end
+        -- TODO: stop looping sounds when implemented
     end
 
     self.moveinfo.state = STATE_TOP
@@ -796,12 +856,11 @@ end
 
 function door_hit_bottom(self)
 
-    -- TODO team stuff
-
     if not self:HasFlag(FL_TEAMSLAVE) then
         if self.DoorEndSound then
             self:DoSound( self.DoorEndSound, CHAN_AUTO, 70 )
         end
+        -- TODO: stop looping sounds when implemented
     end
 
     self.moveinfo.state = STATE_BOTTOM
@@ -850,8 +909,6 @@ function door_go_up(self, activator)
 
     end
 
-    -- TODO team stuff
-
     if not self:HasFlag(FL_TEAMSLAVE) then
         if self.DoorStartSound then
             self:DoSound( self.DoorStartSound, CHAN_AUTO, 70 )
@@ -877,18 +934,24 @@ function door_use(self, other, activator)
 
     if not IsValid(self) or not IsValid(activator) then return end
 
-    -- TODO team chain
+    if HasFlag(self, FL_TEAMSLAVE) then return end
 
     if bit.band(self.spawnflags, DOOR_TOGGLE) ~= 0 then
         if self.moveinfo.state == STATE_UP or self.moveinfo.state == STATE_TOP then
-            -- TODO teamchain
-            self.message = nil
-            door_go_down(self)
+            local ent = self
+            while ent do
+                ent.message = nil
+                door_go_down(ent)
+                ent = ent.teamchain
+            end
             return
         end
     end
 
-    -- TODO teamchain
-    self.message = nil
-    door_go_up(self, activator)
+    local ent = self
+    while ent do
+        ent.message = nil
+        door_go_up(ent, activator)
+        ent = ent.teamchain
+    end
 end

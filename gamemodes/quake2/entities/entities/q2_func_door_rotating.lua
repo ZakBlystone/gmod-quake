@@ -25,6 +25,10 @@ function ENT:Initialize()
         -- Don't change anything if loading from savegame
         if self.LoadingSave then return end
 
+        if not self.team or self.team == "" then
+            self.teammaster = self
+        end
+
         self.angles:SetUnpacked(0,0,0)
         self.movedir:Mul(0)
 
@@ -122,8 +126,15 @@ end
 
 function ENT:DoorKilled(other, dmg)
 
+    local ent = self.teammaster
+    while ent do
+        ent.health = ent.maxhealth
+        ent.takedamage = DAMAGE_NO
+        ent = ent.teamchain
+    end
+
     local attacker = dmg:GetAttacker()
-    door_use(self, attacker, attacker)
+    door_use(self.teammaster, attacker, attacker)
 
 end
 
