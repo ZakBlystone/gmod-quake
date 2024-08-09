@@ -59,8 +59,6 @@
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity
 - exit still prints forcefield warning even through CPU is destroyed (double-check)
-##### city1.bsp
-- 17 speakers are playing berserk/attack.wav and probably shouldn't
 ##### city3.bsp
 - security pass is inside geo, but can still grab
 
@@ -77,6 +75,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- 17 speakers are playing berserk/attack.wav and probably shouldn't in city1.bsp [FIXED]
 - secret passage is broken on city2.bsp [FIXED]
 - doors are not "teamed" properly (ex. left door does not auto-open right door) [FIXED]
 - degenerate surfaces via vphysics compiler improvements [FIXED]
