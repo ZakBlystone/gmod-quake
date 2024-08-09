@@ -126,6 +126,12 @@ function ENT:Sight()
 
 end
 
+function ENT:Idle()
+
+    self:DoSound( self.Sound_Idle, CHAN_AUTO )
+
+end
+
 function ENT:TankDie(other, dmg)
 
     if self:Health() <= self.GibHealth then
@@ -339,6 +345,7 @@ function ENT:TankThud()
     self:DoSound( self.Sound_Thud, CHAN_AUTO )
 
 end
+
 
 ENT.Frames = {
     stand01 = 0,
