@@ -200,9 +200,14 @@ end
 
 function meta:CheckTriangles()
 
+    vphys.G_REPORT.tetra = self
+
     local n = 0
     tri = self.first_triangle
     while tri ~= nil do
+
+        vphys.G_REPORT.tri = tri
+
         n = n + 1
         for _, edge in ipairs(tri.edges) do
             assert(edge.opposite ~= nil, "Edge does not have opposite")
@@ -213,7 +218,8 @@ function meta:CheckTriangles()
             assert(edge.triangle == tri, "Edge belongs to wrong triangle")
         end
 
-        assert(tri:CalcAreaSize() >= 1e-6, "Degenerate area size")
+        local area = tri:CalcAreaSize()
+        assert(area >= 1e-6, "Degenerate area size: " .. area)
 
         tri = tri.next
     end

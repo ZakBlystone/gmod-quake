@@ -14,6 +14,11 @@ if SERVER then
 
 else
 
+    co_request_stop = false
+    concommand.Add("transcode_stop", function()
+        co_request_stop = true
+    end)
+
     local function ListMaps()
 
         quake2.PAK_Load("pak0.pak")
@@ -27,6 +32,7 @@ else
     function TranscoderTest(qmap, mount, callback)
 
         qmap = qmap or "base1"
+        co_request_stop = false
 
         local co = coroutine.create( function()
 
@@ -52,17 +58,31 @@ else
 
         end)
         
+        local co_state = nil
+        local co_state_str = "Loading"
+        local co_wait = 0
+        local co_success = false
         hook.Add("DrawOverlay", "build_overlay", function()
 
-            local b,state = coroutine.resume(co)
-            print(tostring(state))
+            if co_wait == 0 then
+                co_success, co_state = coroutine.resume(co)
+            else
+                co_wait = math.max(co_wait - FrameTime(), 0)
+            end
+            if type(co_state) == "string" then
+                co_state_str = co_state
+                print(co_state_str)
+            elseif type(co_state) == "number" then
+                co_wait = co_state
+                co_state = nil
+            end
 
             surface.SetDrawColor(0,0,0,180)
             surface.DrawRect(0,0,ScrW(),ScrH())
-            draw.SimpleText(tostring(state), "DermaLarge", ScrW()/2, ScrH()/2, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(tostring(co_state_str), "DermaLarge", ScrW()/2, ScrH()/2, Color(255,255,255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
-            if not b and callback then callback(false) end
-            if coroutine.status(co) == "dead" then
+            if not co_success and callback then callback(false) end
+            if coroutine.status(co) == "dead" or co_request_stop then
                 hook.Remove("DrawOverlay", "build_overlay")
                 if callback then callback(true) end
                 return

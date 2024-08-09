@@ -5,7 +5,10 @@ print("PHYS")
 local unit_scale_meters = 0.0254
 local unit_scale_meters_inv = 1/unit_scale_meters
 
+cvar_debug_vphys_gen = CreateConVar("ivp_debug_gen", "0", FCVAR_ARCHIVE)
+
 Plane = nil
+G_REPORT = {}
 
 function PHY2HL(x) return x * unit_scale_meters_inv end
 function HL2PHY(x) return x * unit_scale_meters end
@@ -19,140 +22,91 @@ function ConvertPlane(normal, dist)
     return { normal = Dir2PHY(normal), dist = -HL2PHY(dist) }
 end
 
-local draw_polygons = {}
-
 -- For debugging purposes
-if false then
+hook.Add("PostDrawOpaqueRenderables", "polytopes", function()
 
-    G_LOADED_MAP = quake2.BSP_Load("maps/base1.bsp", true)
+    if not cvar_debug_vphys_gen:GetBool() then return end
 
-    local function GrabLeafs(src_map, model)
-
-        local leafs = {}
-        local function visit_node(id)
-            if id >= 0 then -- node
-                local node = src_map.nodes[ id + 1 ]
-                local plane = src_map.planes[ node.plane + 1]
-                visit_node( node.back )
-                visit_node( node.front )
-                return
-            end
-            leafs[#leafs+1] = src_map.leafs[ -id ]
-        end
-
-        visit_node(model.head)
-        return leafs
-
-    end
-
-    local function GrabBrushes(src_map, model)
-
-        local leafs = GrabLeafs(src_map, src_map.models[model])
-        local brushes = {}
-        for _, leaf in ipairs(leafs) do
-            for i=leaf.first_leaf_brush, leaf.first_leaf_brush + leaf.num_leaf_brushes-1 do
-                local idx = src_map.leafbrushes[i+1]
-                local brush = src_map.brushes[idx+1]
-                if table.HasValue(brushes, brush) then continue end
-                brushes[#brushes+1] = brush
-            end
-        end
-        return brushes
-
-    end
-
-    local function GrabPlanes(src_map, brush)
-
-        local surface_plane = nil
-        local best_surface_plane = -1
-        local planes = {}
-        for i=brush.first_brushside, brush.first_brushside + brush.num_brushsides-1 do
-            local side = src_map.brushsides[i+1]
-            planes[#planes+1] = src_map.planes[side.plane+1]
-        end
-        return planes
-
-    end
-
-    local function DrawPoly( poly, i )
-
-        if #poly < 3 then return end
-
-        local col = HSVToColor((i or 0)*30, 1, 1)
-        local r,g,b = col.r, col.g, col.b
-        render.SetColorMaterial()
-        mesh.Begin(MATERIAL_POLYGON, #poly)
-
-        local b,e = pcall(function()
-
-            for i=1, #poly do
-                mesh.Position(poly[i])
-                mesh.Color(r,g,b,255)
-                mesh.AdvanceVertex()
-            end
-
-        end)
-
-        if not b then print(e) end
-
-        mesh.End()
-
-    end
-
-    local brushes = GrabBrushes(G_LOADED_MAP, 1)
-
-    local function BrushToGeom(src_map, idx, brush)
-
-        if bit.band(brush.contents, CONTENTS_SOLID) == 0 then return end
-
-        --if idx ~= 1007 then return end
-
-        local expand = 0
-        local planes = GrabPlanes(src_map, brush)
-        local polygons, new_planes = polylib.from_polytope(planes, 1)
-
-        for i=#polygons, 1, -1 do
-            polylib.fixup_dups(polygons[i], 0.1)
-            if #polygons[i] < 3 then print("***Degen polygon " .. #polygons[i] .. " verts, removing...") table.remove(polygons, i) end
-        end
-
-        local welded, points = polylib.weld_polygons(polygons, 1)
-
-        if #planes ~= #new_planes then
-            print("Polygons reduced[" .. idx .. "]: " .. #polygons .. " [" .. #planes .. " planes -> " .. #new_planes .. "]")
-        end
-        local col = Color(0,255,255)
-        MsgC(col, "Brush Polygons [" .. idx .. "][p: " .. #points .. "][w: " .. welded .. "]: ")
-        for i=1, #polygons do MsgC(col, #polygons[i]) end MsgC("\n")
-        for _,v in ipairs(polygons) do
-            draw_polygons[#draw_polygons+1] = v
-
-            if #v == 2 then
-                debugoverlay.Line(v[1], v[2], 30, Color(255,0,0))
-            end
-        end
-
-        local model = polylib.to_model(polygons)
-
-    end
-
-    --[[for k,v in ipairs(brushes) do
-        BrushToGeom(G_LOADED_MAP, k, v)
-    end]]
-
-    hook.Add("PostDrawOpaqueRenderables", "polytopes", function()
+    if polylib.current_polygon_list or G_REPORT.polygons then
 
         render.OverrideDepthEnable(true, true)
 
-        for i,v in ipairs(draw_polygons) do
+        render.CullMode(MATERIAL_CULLMODE_CW)
+        for i,v in ipairs(polylib.current_polygon_list or G_REPORT.polygons) do
+            polylib.draw(v, i)
+        end
+
+        render.CullMode(MATERIAL_CULLMODE_CCW)
+        for i,v in ipairs(polylib.current_polygon_list or G_REPORT.polygons) do
             polylib.draw(v, i)
         end
 
         render.OverrideDepthEnable(false, false)
 
-    end)
+    end
 
-end
+    if polylib.current_polygon then
+
+        render.OverrideDepthEnable(true, true)
+        render.CullMode(MATERIAL_CULLMODE_CW)
+        polylib.draw(polylib.current_polygon, 0)
+        render.CullMode(MATERIAL_CULLMODE_CCW)
+        polylib.draw(polylib.current_polygon, 0)
+
+        render.OverrideDepthEnable(false, false)
+
+    end
+
+    if G_REPORT.tetra then
+
+        local tetra = G_REPORT.tetra
+        local points = {}
+        for k,v in ipairs(tetra.points) do
+            points[k] = Pos2HL(v.v) / quake2.QUAKE2_SCALE
+        end
+
+        --[[for _,v in ipairs(points) do
+            render.DrawLine(Vector(0,0,0), v, Color(255,80,80) )
+        end]]
+
+        if G_REPORT.printout then
+            print("Tetra points:")
+            PrintTable(points)
+        end
+
+    end
+
+    if G_REPORT.tri then
+
+        local tri = G_REPORT.tri
+        local points = {
+            tri.edges[1].start_point.v,
+            tri.edges[1].next.start_point.v,
+            tri.edges[1].prev.start_point.v,
+        }
+        for k,v in ipairs(points) do
+            points[k] = Pos2HL(v) / quake2.QUAKE2_SCALE
+            render.DrawLine(Vector(0,0,0), points[k], Color(80,80,80))
+        end
+
+        if G_REPORT.printout then
+            print("Triangle points:")
+            PrintTable(points)
+        end
+
+        --polylib.draw(poly, 0)
+
+        render.DrawLine(Vector(0,0,0), points[1], Color(255,0,255))
+        render.DrawLine(points[1], points[2], Color(255,0,255))
+        render.DrawLine(points[2], points[3], Color(255,0,255))
+        render.DrawLine(points[3], points[1], Color(255,0,255))
+
+    end
+
+    G_REPORT.printout = false
+
+end)
+
 
 
 -----------------------------------------------------------------------------
@@ -168,6 +122,7 @@ local plane_colinear_threshold = math.cos( math.rad(0.2) )
 
 function ConvexFromPlanes( planes, scale, phase )
 
+    G_REPORT.polygons = {}
     local polygons, new_planes = polylib.from_polytope(planes, 1)
     for i=#polygons, 1, -1 do
         polylib.fixup_dups(polygons[i], 0.1)
@@ -176,7 +131,11 @@ function ConvexFromPlanes( planes, scale, phase )
             --print("***Degen polygon " .. #polygons[i] .. " verts, removing...") 
             table.remove(polygons, i)
             table.remove(new_planes, i)
+        else
+            G_REPORT.polygons[#G_REPORT.polygons+1] = polygons[i]
         end
+
+        --if G_REPORT.is_failed then coroutine.yield(0.5) end
     end
 
     assert(#polygons == #new_planes)
@@ -185,7 +144,7 @@ function ConvexFromPlanes( planes, scale, phase )
 
     local welded, points = polylib.weld_polygons(polygons, weld_threshold)
 
-    --draw_polygons = polylib.copy_all(polygons)
+    G_REPORT.polygons = polylib.copy_all(polygons)
 
     for i=1, #points do
         points[i]:Set( Pos2PHY(points[i] * scale) )
@@ -207,6 +166,13 @@ function ConvexFromPlanes( planes, scale, phase )
 end
 
 function CompactLedgeFromConvexPlanes( planes, scale, phase )
+
+    G_REPORT.is_failed = G_REPORT.failed_brush == G_REPORT.brush_idx
+    polylib.enable_debug(cvar_debug_vphys_gen:GetBool() and G_REPORT.is_failed)
+
+    if G_REPORT.is_failed then
+        print("Starting failed brush: " .. G_REPORT.brush_idx)
+    end
 
     phase = phase or 1
 
@@ -271,9 +237,15 @@ function CompactLedgeFromConvexPlanes( planes, scale, phase )
     end
 
     MsgC(Color(255,100,100), "QUICKHULL FAILED: " .. tostring(y) .. "\n")
+
+    print("Failed on brush: " .. tostring(G_REPORT.brush_idx))
+
+    G_REPORT.failed_brush = G_REPORT.brush_idx
+    G_REPORT.printout = true
+
     error("STOP")
 
-    local c = ColorRand()
+    --[[local c = ColorRand()
 
     for _, plane in ipairs(ps_planes) do
         local c = ColorRand()
@@ -288,6 +260,6 @@ function CompactLedgeFromConvexPlanes( planes, scale, phase )
                 vphys.Pos2HL(v1) - normal * 10, 30, c, true )
 
         end
-    end
+    end]]
 
 end

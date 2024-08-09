@@ -1416,6 +1416,8 @@ end
 
     -- PHYSICS
 
+    --vphys.G_REPORT.failed_brush = nil
+
     local brush_idx_lookup = {}
 	for k, v in ipairs( src_map.brushes ) do
         brush_idx_lookup[v] = k
@@ -1451,6 +1453,8 @@ end
                     end
                 end
             end
+
+            vphys.G_REPORT.brush_idx = idx
 
             local ledge = vphys.CompactLedgeFromConvexPlanes(planes, QUAKE2_SCALE)
             if ledge == nil then continue end

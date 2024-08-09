@@ -15,6 +15,14 @@ local __min = math.min
 local __max = math.max
 local __clamp = math.Clamp
 
+local debug_vis = false
+
+function enable_debug(b)
+
+    debug_vis = b
+
+end
+
 local function clip_line( p0, p1, normal, dist, out )
 
     local a,b,c = __vunpack(p0)
@@ -141,6 +149,7 @@ if CLIENT then
 
         local col = HSVToColor((i or 0)*30, 1, 1)
         local r,g,b = col.r, col.g, col.b
+        if i == 0 then r,g,b = 255,255,255 end
         __rcolormaterial()
         __mbegin(MATERIAL_POLYGON, #poly)
 
@@ -185,28 +194,65 @@ function fixup_colinear(poly, threshold)
 
 end
 
+function remove_similar_planes(planes)
+
+    for i=#planes, 1, -1 do
+        local valid = true
+        for j=#planes, 1, -1 do
+            if j == i then continue end
+            if math.abs(planes[i].dist - planes[j].dist) > 1 then continue end
+            if __vdot(planes[i].normal, planes[j].normal) > 0.999 then
+                valid = false
+                break
+            end
+        end
+        if not valid then table.remove(planes, i) end
+    end
+
+end
+
 function from_polytope(in_planes, min_area, expand)
 
     local degen = nil
     local polygons = nil
     local planes = {}
+    local passes = 0
     for i=1, #in_planes do planes[i] = in_planes[i] end
+
+    remove_similar_planes(planes)
 
     repeat
 
         polygons, degen = {}, {}
+        polylib.current_polygon_list = polygons
+
         for i=1, #planes do
             local poly = base( planes[i], expand )
+
+            if debug_vis then
+                polylib.current_polygon = poly
+                if passes ~= 0 then coroutine.yield(0.2) end
+            end
+
             for j=1, #planes do
-                if j ~= i then clip( poly, planes[j], expand) end
+                if j ~= i then
+                    local prev = #poly
+                    clip( poly, planes[j], expand)
+                    if passes ~= 0 and debug_vis and prev ~= #poly then 
+                        coroutine.yield(0.2)
+                    end
+                end
             end
             if area(poly) < min_area then degen[#degen+1] = i end
             if #poly >= 3 then polygons[#polygons+1] = poly end
         end
 
-        for i=#degen, 1, -1 do  table.remove(planes, degen[i]) end
+        for i=#degen, 1, -1 do table.remove(planes, degen[i]) end
+        passes = passes + 1
 
     until #degen == 0
+
+    polylib.current_polygon_list = nil
 
     return polygons, planes
 
