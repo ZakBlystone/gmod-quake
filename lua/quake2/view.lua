@@ -57,7 +57,7 @@ function P_DamageFeedback(ply)
 
         if cvar_player_sounds:GetBool() then
             local snd = ("quake2/player/male/pain%i_%i.wav"):format(l, r)
-            ply:EmitSound(snd, 75, 100, 1, CHAN_AUTO)
+            ply:EmitSound(snd, 75, 100, 1, CHAN_VOICE)
         end
 
     end
@@ -482,7 +482,9 @@ hook.Add("PlayerDeathSound", "q2_player_death_sound", function(ply)
 
     if cvar_player_sounds:GetBool() then
         if ply.waterlevel == 3 and bit.band(util.PointContents(ply.origin), CONTENTS_SLIME) == 0 then return true end
-        ply:EmitSound("quake2/player/male/death" .. math.random(1,4) .. ".wav", 75, 100, 1, CHAN_AUTO)
+        timer.Simple(0.01, function()
+            ply:EmitSound("quake2/player/male/death" .. math.random(1,4) .. ".wav", 75, 100, 1, CHAN_VOICE)
+        end)
         return true
     end
 
