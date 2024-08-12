@@ -736,7 +736,7 @@ function ENT:Pain( other, dmg )
 
     BaseClass.Pain(self, other, dmg)
 
-    if IsValid(other) and other:IsNPC() then
+    if IsValid(other) and other:IsNPC() and other ~= self then
         self.enemy = other
     end
 
