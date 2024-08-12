@@ -834,6 +834,7 @@ if SERVER then
 
         for _,v in ipairs(level.entities) do
             if not v.IsQuake2 or v.Dormant then continue end
+            if v.IsMonster then ai_debug_update(v) end
 
             local pre_gc, post_gc
             local pre_time, post_time
@@ -896,6 +897,8 @@ if SERVER then
             playerstate_copyinto(ply.client.ps, ply.client.old_ps)
             net.Send(ply)
         end
+
+        ai_debug_broadcast()
 
     end
 

@@ -8,8 +8,259 @@ local enemy_yaw = 0
 cvar_ai_notarget = CreateConVar("q2_ai_notarget", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_ai_onlytarget = CreateConVar("q2_ai_onlytarget", "", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_ai_noattack = CreateConVar("q2_ai_noattack", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_ai_debug = CreateConVar("q2_ai_debug", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 G_LOOP_SAFE = 0
+
+DBG_VTYPE_BOOL = 0
+DBG_VTYPE_NUMBER = 1
+DBG_VTYPE_VECTOR = 2
+DBG_VTYPE_STRING = 3
+DBG_VTYPE_EDICT = 4
+DBG_VTYPE_NIL = 5
+
+local dbg_writers = {
+    [DBG_VTYPE_BOOL] = net.WriteBool,
+    [DBG_VTYPE_NUMBER] = net.WriteFloat,
+    [DBG_VTYPE_VECTOR] = net.WriteVector,
+    [DBG_VTYPE_STRING] = net.WriteString,
+    [DBG_VTYPE_EDICT] = net.WriteEntity,
+    [DBG_VTYPE_NIL] = function() end,
+}
+
+local dbg_readers = {
+    [DBG_VTYPE_BOOL] = net.ReadBool,
+    [DBG_VTYPE_NUMBER] = net.ReadFloat,
+    [DBG_VTYPE_VECTOR] = net.ReadVector,
+    [DBG_VTYPE_STRING] = net.ReadString,
+    [DBG_VTYPE_EDICT] = net.ReadEntity,
+    [DBG_VTYPE_NIL] = function() return nil end,
+}
+
+if SERVER then util.AddNetworkString("q2_ai_debug") end
+
+ai_debug_nametable = {}
+ai_debug_colortable = {}
+
+local function ai_drname(name, color)
+
+    color = color or Color(255,255,255)
+
+    assert( #ai_debug_nametable < 32, " max debug names exceeded" )
+    if not ai_debug_nametable[name] then
+        local idx = #ai_debug_nametable+1
+        ai_debug_nametable[name] = idx
+        ai_debug_colortable[name] = color
+        ai_debug_nametable[idx] = name
+    end
+end
+
+ai_drname("enemy", Color(255,180,0))
+ai_drname("sight", Color(0,128,255))
+ai_drname("state", Color(255,120,255))
+ai_drname("move", Color(10,255,200))
+ai_drname("has_shot", Color(255,80,80))
+ai_drname("hp", Color(255,0,0))
+
+local function ai_dvtype(v)
+
+    if isnumber(v) then return DBG_VTYPE_NUMBER end
+    if isbool(v) then return DBG_VTYPE_BOOL end
+    if isstring(v) then return DBG_VTYPE_STRING end
+    if isvector(v) then return DBG_VTYPE_VECTOR end
+    if isentity(v) then return DBG_VTYPE_EDICT end
+    return DBG_VTYPE_NIL
+
+end
+
+local function ai_dvalue(self, id, value)
+
+    if not cvar_ai_debug:GetBool() then return end
+    assert(ai_dvtype(value) ~= nil)
+    assert(ai_debug_nametable[id] ~= nil, 
+        "Debug id " .. tostring(id) .. " not in nametable")
+
+    self.ai_debug.values[id] = value
+
+end
+
+local function ai_dline(self, id, v0, v1)
+
+    if not cvar_ai_debug:GetBool() then return end
+    assert(type(id) == "string" and #id < 16)
+    assert(ai_debug_nametable[id] ~= nil, 
+        "Debug id " .. tostring(id) .. " not in nametable")
+
+    self.ai_debug.lines[id] = {
+        v0 = v0,
+        v1 = v2,
+    }
+
+end
+
+function ai_debug_update(self)
+
+    if cvar_ai_debug:GetBool() then
+        self.ai_debug = self.ai_debug or {
+            values = {},
+            lines = {},
+        }
+    else
+        self.ai_debug = nil
+    end
+
+    ai_dvalue(self, "enemy", tostring(self.enemy))
+    for k,v in pairs(self:GetTable()) do
+        if self.info.currentmove == v then ai_dvalue(self, "move", k) break end
+    end
+    ai_dvalue(self, "hp", 
+    tostring(self:Health()) .. " / " .. tostring(self:GetMaxHealth()))
+
+end
+
+if SERVER then
+
+    function SV_SendAIDebug()
+
+        if not IsValid(level.players[1]) then return end
+        local eyepos = level.players[1]:EyePos()
+        net.Start("q2_ai_debug")
+
+        local num_monsters = 0
+        for _,ent in ipairs(level.entities) do
+            if not IsValid(ent) then continue end
+            if not ent.IsQuake2 or not ent.IsMonster then continue end
+            if ent:GetPos():Distance(eyepos) > 500 then continue end
+            num_monsters = num_monsters + 1
+        end
+
+        net.WriteUInt(num_monsters, 12)
+
+        for _,ent in ipairs(level.entities) do
+            if not IsValid(ent) then continue end
+            if not ent.IsQuake2 or not ent.IsMonster then continue end
+            if ent:GetPos():Distance(eyepos) > 500 then continue end
+            local count = 0
+            for _, val in pairs(ent.ai_debug.values) do count = count + 1 end
+            net.WriteEntity(ent)
+            net.WriteUInt(count, 5)
+            for k, val in pairs(ent.ai_debug.values) do
+                local typ = ai_dvtype(val)
+                local key = ai_debug_nametable[k] - 1
+                net.WriteUInt(typ, 3)
+                net.WriteUInt(key, 5)
+                dbg_writers[typ](val)
+            end
+
+            count = 0
+            for _, val in pairs(ent.ai_debug.lines) do count = count + 1 end
+            net.WriteUInt(count, 5)
+            for k, val in pairs(ent.ai_debug.lines) do
+                local key = ai_debug_nametable[k] - 1
+                net.WriteUInt(key, 5)
+                net.WriteVector(val.v0)
+                net.WriteVector(val.v1)
+            end
+        end
+
+        net.Broadcast()
+
+    end
+
+    function ai_debug_broadcast()
+        if cvar_ai_debug:GetBool() then
+            SV_SendAIDebug()
+        end
+    end
+
+else
+
+    local all_monsters = {}
+
+    net.Receive("q2_ai_debug", function()
+    
+        local num_monsters = net.ReadUInt(12)
+        all_monsters[num_monsters+1] = nil
+
+        for i=1, num_monsters do
+            local entry = all_monsters[i] or { values = {}, lines = {} }
+            local ent = net.ReadEntity()
+            local count = net.ReadUInt(5)
+
+            for _,v in ipairs(ai_debug_nametable) do 
+                entry.values[v] = nil
+                entry.lines[v] = nil
+            end
+
+            entry.ent = ent
+            for j=1, count do
+                local typ = net.ReadUInt(3)
+                local key = net.ReadUInt(5)
+                key = ai_debug_nametable[key + 1]
+                entry.values[key] = dbg_readers[typ]()
+            end
+
+            count = net.ReadUInt(5)
+            for j=1, count do
+                local key = net.ReadUInt(5)
+                local v0 = net.ReadVector()
+                local v1 = net.ReadVector()
+                key = ai_debug_nametable[key + 1]
+                entry.lines[key] = entry.lines[key] or {}
+                entry.lines[key].v0 = v0
+                entry.lines[key].v1 = v1
+                entry.lines[key].time = level.time
+            end
+
+            all_monsters[i] = entry
+        end
+
+    end)
+
+    surface.CreateFont("dbg_font_0", {
+        font = "Courier New",
+        size = 16,
+        weight = 400,
+        antialias = true,
+    })
+
+    local bg_col = Color(0,0,0,125)
+    local fg_col = Color(255,255,255)
+
+    local function text_line(txt)
+
+    end
+
+    hook.Add("HUDPaint", "ai_debug_overlay", function()
+        if not cvar_ai_debug:GetBool() then return end
+
+        for k,v in ipairs(all_monsters) do
+
+            if not IsValid(v.ent) then continue end
+            local pos = v.ent:GetPos():ToScreen()
+
+            surface.SetDrawColor(bg_col)
+            surface.DrawRect(pos.x, pos.y, 100, 20)
+
+            surface.SetTextColor(fg_col)
+            surface.SetFont("dbg_font_0")
+            surface.SetTextPos(pos.x, pos.y)
+            surface.DrawText(v.ent:GetClass())
+
+            local y = pos.y + 20
+            for k,v in pairs(v.values) do
+                local col = ai_debug_colortable[k]
+                surface.SetTextColor(col)
+                surface.SetTextPos(pos.x, y)
+                surface.DrawText(k .. " = " .. tostring(v))
+                y = y + 20
+            end
+
+        end
+
+    end)
+
+end
 
 local function anglemod(yaw)
     if yaw < 0 then yaw = yaw + 360 end
@@ -60,6 +311,9 @@ end
 
 local v_ai_stand_delta = Vector()
 function ai_stand(self, dist)
+
+    ai_dvalue(self, "state", "stand")
+    ai_dvalue(self, "has_shot", "no - standing")
 
     loop_safe()
 
@@ -120,6 +374,8 @@ end
 
 function ai_walk(self, dist)
 
+    ai_dvalue(self, "state", "walk")
+
     loop_safe()
 
     if not IsValid(self) then return false end
@@ -141,6 +397,8 @@ function ai_walk(self, dist)
 end
 
 function ai_charge(self, dist)
+
+    ai_dvalue(self, "state", "charge")
 
     loop_safe()
 
@@ -414,6 +672,12 @@ function ai_find_target(self)
 
             if not self.enemy.client then
 
+                if cvar_ai_debug:GetBool() then
+                    MsgC(Color(255,0,0), "SWITCHING ENEMY ON " .. tostring(self))
+                    MsgC(Color(255,255,0), " " .. tostring(self.enemy) .. " -> ")
+                    MsgC(Color(255,255,0), tostring(self.enemy.enemy) .. "\n")
+                end
+
                 self.enemy = self.enemy.enemy
                 if not self.enemy or not self.enemy.client then
 
@@ -477,7 +741,10 @@ function monster_check_attack(self)
 
     loop_safe()
 
-    if not IsValid(self) or not IsValid(self.enemy) then return false end
+    if not IsValid(self) or not IsValid(self.enemy) then
+        ai_dvalue(self, "has_shot", "no - enemy_gone")
+        return false 
+    end
 
     if self.enemy:Health() > 0 then
         local spot1 = v_spot1 v_spot1:Set(self:GetPos())
@@ -492,7 +759,10 @@ function monster_check_attack(self)
         -- aabb to clear hitbox holes
         local trace = gi.trace(spot1, nil, nil, spot2, self, bit.bor(CONTENTS_SOLID, CONTENTS_MONSTER, CONTENTS_SLIME, CONTENTS_WINDOW))
         --PrintTable(trace)
-        if trace.ent ~= self.enemy then print("NO CLEAR SHOT") return false end
+        if trace.ent ~= self.enemy then
+            ai_dvalue(self, "has_shot", "no - trace_miss : " .. (self.viewheight or 24))
+            return false 
+        end
     end
 
     --print("CHECKING RANGE")
@@ -507,6 +777,7 @@ function monster_check_attack(self)
             self.info.attack_state = AS_MISSILE
         end
 
+        ai_dvalue(self, "has_shot", "yes - melee")
         return true
     end
 
@@ -531,6 +802,7 @@ function monster_check_attack(self)
     if math.random() < chance then
         self.info.attack_state = AS_MISSILE
         self.info.attack_finished = level.time + 2 * math.random()
+        ai_dvalue(self, "has_shot", "yes - chance_ok")
         return true
     end
 
@@ -542,6 +814,7 @@ function monster_check_attack(self)
         end
     end
 
+    ai_dvalue(self, "has_shot", "no - fallthrough")
     return false
 
 end
@@ -611,8 +884,6 @@ end
 function ai_check_attack(self)
 
     loop_safe()
-
-    --print("CHECKING ATTACK...")
 
     if not IsValid(self) then enemy_vis = false return false end
 
@@ -787,9 +1058,11 @@ function ai_run(self, dist)
 
     if not IsValid(self) then return end
 
+    ai_dvalue(self, "state", "run")
+
     if self:HasFlagAI(AI_COMBAT_POINT) then
         --print("COMBAT POINT!")
-        MsgC(Color(80,100,255), "I AM FOLLOWING COMBAT POINT\n")
+        ai_dvalue(self, "state", "run - to combat")
         move_to_goal(self, dist)
         return
     end
@@ -797,7 +1070,7 @@ function ai_run(self, dist)
     if self:HasFlagAI(AI_SOUND_TARGET) then
         --print("SOUND TARGET!!!")
 
-        MsgC(Color(80,100,255), "I AM FOLLOWING SOUND TARGET\n")
+        ai_dvalue(self, "state", "run - to sound")
 
         if IsValid(self.enemy) then
 
