@@ -128,7 +128,7 @@ end
 local mod_conversion = {
     [MOD_SLIME] = bit.bor(DMG_DIRECT),
     [MOD_LAVA] = bit.bor(DMG_DIRECT, DMG_BURN),
-    [MOD_HIT] = bit.bor(DMG_SLASH, DMG_CLUB),
+    --[MOD_HIT] = bit.bor(DMG_SLASH, DMG_CLUB),
 }
 
 local cvar_dmg_skill_levels = {
