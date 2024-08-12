@@ -131,6 +131,19 @@ local mod_conversion = {
     [MOD_HIT] = bit.bor(DMG_SLASH, DMG_CLUB),
 }
 
+local cvar_dmg_skill_levels = {
+    GetConVar("sk_dmg_take_scale1"),
+    GetConVar("sk_dmg_take_scale2"),
+    GetConVar("sk_dmg_take_scale3"),
+}
+local function GetSkillLevelMultiplier()
+
+    local skill = game.GetSkillLevel()
+    local idx = math.Clamp(skill, 1, #cvar_dmg_skill_levels)
+    return cvar_dmg_skill_levels[ idx ]:GetFloat()
+
+end
+
 function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knockback, dflags, mod)
 
     if level.intermissiontime ~= 0 then return end
@@ -270,6 +283,10 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         local prev_health = target:Health()
         local killing = true --(prev_health - take) <= 0
         local dtype = DMG_GENERIC
+        local skillmult = GetSkillLevelMultiplier()
+
+        take = take / skillmult
+
         if killing then dtype = DMG_BULLET end
         dtype = DMG_DIRECT
         if cvar_dmg_emulate_bullets:GetBool() then
@@ -284,6 +301,8 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         d:SetInflictor( inflictor )
         d:SetDamageForce( kvel * damage_force_mul )
         d:SetReportedPosition( point )
+        d:SetDamageBonus( 0 )
+        d:SetMaxDamage( take )
         --target:TakeDamageInfo(d)
 
         --local tr = gi.trace(point, nil, nil, point + dir * 100, attacker, MASK_SHOT)
@@ -383,29 +402,3 @@ function T_RadiusDamage(inflictor, attacker, damage, ignore, radius, mod)
     end
 
 end
-
-hook.Add("ScalePlayerDamage", "q2_combat_scale_damage", function(ply, hitgroup, dmginfo)
-
-    -- invert damage modification caused by base gamemode
-	if ( hitgroup == HITGROUP_HEAD ) then
-
-		dmginfo:ScaleDamage( 0.5 )
-
-	end
-
-	if ( hitgroup == HITGROUP_LEFTARM ||
-		 hitgroup == HITGROUP_RIGHTARM ||
-		 hitgroup == HITGROUP_LEFTLEG ||
-		 hitgroup == HITGROUP_RIGHTLEG ||
-		 hitgroup == HITGROUP_GEAR ) then
-
-		dmginfo:ScaleDamage( 4 )
-
-	end
-end)
-
-hook.Add("GetFallDamage", "q2_combat_fall_damage", function(ply, speed)
-
-    return 0
-
-end)

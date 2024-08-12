@@ -120,3 +120,12 @@ function GM:PostCleanupMap()
     --return BaseClass.PostCleanupMap( self )
 
 end
+
+function GM:ScalePlayerDamage( ply, hitgroup, dmg )
+end
+
+function GM:GetFallDamage( ply, speed )
+
+    return 0
+
+end
