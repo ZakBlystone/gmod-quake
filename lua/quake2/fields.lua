@@ -125,6 +125,7 @@ fields = {
     {"deadflag", "deadflag", F_INT, FFL_NOSPAWN},
     {"show_hostile", "show_hostile", F_FLOAT, FFL_NOSPAWN},
     {"powerarmor_time", "powerarmor_time", F_FLOAT, FFL_NOSPAWN},
+    {"viewheight", "viewheight", F_INT, FFL_NOSPAWN},
     {"takedamage", "takedamage", F_INT, FFL_NOSPAWN},
     {"noise_index", "noise_index", F_INT, FFL_NOSPAWN},
     {"noise_index2", "noise_index2", F_INT, FFL_NOSPAWN},
