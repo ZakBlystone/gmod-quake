@@ -53,7 +53,8 @@ function ENT:Initialize()
         if self.health ~= 0 then
             self.die = self.ButtonKilled
             self.takedamage = DAMAGE_YES
-            self:SetHealth(self.health) --TODO: unify this so it is automatic
+            self.max_health = self.health
+            self:SetHealth(self.max_health) --TODO: unify this so it is automatic
         elseif self.targetname == nil then
             self.touch = self.TouchButton
         end
@@ -79,6 +80,7 @@ function ENT:ButtonKilled(attacker, dmg)
     self.activator = attacker
     self.health = self.max_health
     self.takedamage = DAMAGE_NO
+    self:SetHealth(self.health) 
     self:ButtonFire()
 
 end

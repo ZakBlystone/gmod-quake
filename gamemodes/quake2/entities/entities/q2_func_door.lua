@@ -149,7 +149,8 @@ function ENT:DoorKilled(other, dmg)
 
     local ent = self.teammaster
     while ent do
-        ent.health = ent.maxhealth
+        ent.health = ent.max_health
+        ent:SetHealth(ent.health) 
         ent.takedamage = DAMAGE_NO
         ent = ent.teamchain
     end
