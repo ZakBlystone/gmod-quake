@@ -4,6 +4,8 @@ AddCSLuaFile()
 
 cvar_ent_show_names = CreateConVar("q2_debug_entity_names", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_ent_show_boxes = CreateConVar("q2_debug_entity_boxes", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_ent_names_scale = CreateConVar("q2_debug_entity_name_scale", "1", FCVAR_REPLICATED)
+cvar_ent_isolate = CreateConVar("q2_debug_entity_isolate", "0", FCVAR_REPLICATED)
 
 DEFINE_BASECLASS( "base_anim" )
 
@@ -499,6 +501,13 @@ end
 function ENT:OnEntityCopyTableFinish(data)
 end
 
+function ENT:QRemove()
+
+    self.marked_for_remove = true
+    self:Remove()
+
+end
+
 function ENT:Initialize()
 
     self:InitFields()
@@ -507,17 +516,17 @@ function ENT:Initialize()
         local session = session_get()
         if session.deathmatch ~= 0 then
             if _band(self.spawnflags, SPAWNFLAG_NOT_DEATHMATCH) ~= 0 then
-                self:Remove()
+                self:QRemove()
             end
         else
             if _band(self.spawnflags, SPAWNFLAG_NOT_EASY) ~= 0 then
-                if session.skill == SKILL_EASY then self:Remove() end
+                if session.skill == SKILL_EASY then self:QRemove() end
             end
             if _band(self.spawnflags, SPAWNFLAG_NOT_MEDIUM) ~= 0 then
-                if session.skill == SKILL_MEDIUM then self:Remove() end
+                if session.skill == SKILL_MEDIUM then self:QRemove() end
             end
             if _band(self.spawnflags, SPAWNFLAG_NOT_HARD) ~= 0 then
-                if session.skill >= SKILL_HARD then self:Remove() end
+                if session.skill >= SKILL_HARD then self:QRemove() end
             end
         end
 
@@ -686,10 +695,11 @@ end
 
 function ENT:DrawDebugMarker( text, col, pos, size )
 
+    local scale = cvar_ent_names_scale:GetFloat()
     local eye = EyeAngles()
     local ang = Angle(0,eye.yaw-90,0)
     ang:RotateAroundAxis(ang:Forward(), -eye.pitch + 90)
-    cam.Start3D2D(pos or self:GetPos(), ang, 0.25 * (size or 1))
+    cam.Start3D2D(pos or self:GetPos(), ang, 0.25 * (size or 1) * scale)
 
     col = col or Color(255,255,255)
 
@@ -808,9 +818,12 @@ hook.Add("HUDPaint", "q2_draw_entitynames", function()
 
     if names then
 
+        local isolate = cvar_ent_isolate:GetInt()
+
         cam.Start3D()
 
         for _,v in ipairs(ents.GetAll()) do
+            if isolate ~= 0 and v:EntIndex() ~= isolate then continue end
             if v.IsBrush and v.transmit_state then
                 local str = tostring(v:GetClass()) .. "[" .. v:EntIndex() .. "] :\n" .. tostring(v.namedebugdata)
                 v:DrawDebugMarker( str, v.DebugColor, v:GetBrushPos() + v:GetPos(), 2 )

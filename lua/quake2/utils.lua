@@ -238,6 +238,7 @@ if SERVER then
         for i=1, #edicts do
 
             local e = edicts[i]
+            if e.marked_for_remove then continue end
             if e.team == nil or e.team == "" then continue end
             if HasFlag(e, FL_TEAMSLAVE) then continue end
 
@@ -249,6 +250,7 @@ if SERVER then
             for j=i+1, #edicts do
 
                 local e2 = edicts[j]
+                if e2.marked_for_remove then continue end
                 if e2.team == nil or e2.team == "" then continue end
                 if HasFlag(e2, FL_TEAMSLAVE) then continue end
 
