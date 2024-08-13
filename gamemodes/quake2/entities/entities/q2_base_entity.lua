@@ -143,13 +143,7 @@ function ENT:InitBox(mins, maxs, movetype)
     if SERVER then
 
         self:SetSolid(SOLID_BBOX)
-        if movetype == MOVETYPE_FLY then
-            self:SetMoveType(_G.MOVETYPE_FLY)
-        elseif movetype ~= MOVETYPE_NONE then
-            self:SetMoveType(_G.MOVETYPE_STEP)
-        else
-            self:SetMoveType(_G.MOVETYPE_NONE)
-        end
+        self:SetMoveType(_G.MOVETYPE_NONE)
         self.rawmins = mins
         self.rawmaxs = maxs
 
@@ -492,6 +486,8 @@ function ENT:InitFields()
     self.new_angles = self:GetAngles()
     self.mins = Vector()
     self.maxs = Vector()
+    self.absmin = Vector()
+    self.absmax = Vector()
     self.size = Vector()
 
     self:SetEvent(EV_NONE)
@@ -607,7 +603,8 @@ function ENT:QDropToFloor()
         })
 
         if tr.StartSolid then
-            print("DROP TO FLOOR STARTED IN A SOLID: " .. tostring(self))
+            --print("DROP TO FLOOR STARTED IN A SOLID: " .. tostring(self))
+            return
         end
 
         if tr.Hit then

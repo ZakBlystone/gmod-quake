@@ -377,37 +377,77 @@ if SERVER then
 
     end
 
+    local prev_origins = {}
+    local function pre_run_entities()
+
+        for k, ent in ipairs(level.entities) do
+
+            local t = ent:GetTable()
+            if not t.IsQuake2 or t.Dormant then continue end
+
+            if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
+                local idx = ent:EntIndex()
+                t.origin = ent:QGetPos()
+                prev_origins[idx] = prev_origins[idx] or Vector()
+                prev_origins[idx]:Set( t.origin )
+            end
+
+            if t.QPreFrame then t.QPreFrame(ent) end
+
+        end
+
+    end
+
+    local function post_run_entities()
+
+        for k, ent in ipairs(level.entities) do
+
+            local t = ent:GetTable()
+            if not t.IsQuake2 or t.Dormant then continue end
+
+            if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
+                local idx = ent:EntIndex()
+                if t.origin ~= prev_origins[idx] then ent:QSetPos(ent.origin) end
+            end
+
+            if t.QPostFrame then t.QPostFrame(ent) end
+
+        end
+
+    end
+
     local v_prev_origin = Vector()
     local function level_run_entity(ent)
 
+        local t = ent:GetTable()
+
         level.current_entity = ent
 
-        if ent.prethink then ent.prethink(ent) end
+        if t.prethink then t.prethink(ent) end
 
-        if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then 
-            ent.origin = ent:QGetPos() 
+        --[[if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then 
+            ent.origin = ent:QGetPos()
             v_prev_origin:Set(ent.origin)
-        end
+        end]]
 
-        if ent.posted_event ~= nil and ent.posted_event ~= EV_NONE then
+        if t.posted_event ~= nil and t.posted_event ~= EV_NONE then
             ent:SetEvent(EV_NONE) -- clear active event
-            ent.posted_event = nil
+            t.posted_event = nil
         end
 
-        if ent.movetype == MOVETYPE_PUSH or ent.movetype == MOVETYPE_STOP then
+        if t.movetype == MOVETYPE_PUSH or t.movetype == MOVETYPE_STOP then
             phys_pusher(ent)
-        elseif ent.movetype == MOVETYPE_BOUNCE or ent.movetype == MOVETYPE_FLYMISSILE or ent.movetype == MOVETYPE_TOSS then
+        elseif t.movetype == MOVETYPE_BOUNCE or t.movetype == MOVETYPE_FLYMISSILE or t.movetype == MOVETYPE_TOSS then
             phys_toss(ent)
-        elseif ent.movetype == MOVETYPE_STEP then
+        elseif t.movetype == MOVETYPE_STEP then
             phys_step(ent)
         else
             level_run_think(ent)
         end
 
-        ent:QPostFrame()
-        if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then
+        --[[if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then
             if ent.origin ~= v_prev_origin then ent:QSetPos(ent.origin) end
-        end
+        end]]
 
     end
 
@@ -832,6 +872,7 @@ if SERVER then
             level.perf = false
         end
 
+        pre_run_entities()
         for _,v in ipairs(level.entities) do
             if not v.IsQuake2 or v.Dormant then continue end
             if v.IsMonster then ai_debug_update(v) end
@@ -852,6 +893,7 @@ if SERVER then
                 t.time = t.time + (post_time - pre_time) * 1000
             end
         end
+        post_run_entities()
 
         if perfbyclass then
             local sorted = {}

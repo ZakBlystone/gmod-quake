@@ -30,6 +30,22 @@ end
 
 function func_train_blocked( self, other )
 
+    if not IsValid(other) then print("INVALID OBSTACLE ON TRAIN!") return end
+
+    if not HasFlagSV(other, SVF_MONSTER) and other.client == nil then
+        T_Damage(other, self, self, vec3_origin, other.origin, 
+            vec3_origin, 100000, 1, 0, MOD_CRUSH)
+
+        -- TODO: additional checking?
+        return
+    end
+
+    if level.time < self.touch_debounce_time then return end
+    if self.dmg == 0 then return end
+
+    T_Damage(other, self, self, vec3_origin, other.origin,
+        vec3_origin, self.dmg, 1, 0, MOD_CRUSH)
+
 end
 
 function func_train_wait( self )

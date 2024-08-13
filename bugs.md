@@ -1,23 +1,18 @@
 ## General Game Bugs
 - bullet traces can hit bolts
-- dropping boxes on enemies doesn't kill them, no 'blocking' functionality
 - explosions do damage through walls
 - some on-screen messages aren't showing up, but sound plays
 - possible bug? mutant clips through ceilings on jump (seen in jail5), might happen in vanilla q2 tho
-- moving brush entities phase through blocking entities (player / monsters)
-  - monsters that need to be pushed up into position by brushes affected by this (ex. flyers in fact2)
 - explosive damage does not propagate to other explosives sometimes
 - enemy AI path-finding doesn't work correctly
 - enemies aren't always alerted to player when they should be
 - enemies can walk in-air sometimes (move code not finished)
 - enemies can sight player through walls
-- crusher entities don't crush things
 - gibbing monster being heal target causes lua error
 - 4x soldier trap on bunk1 doesn't work sometimes?
 - monsters are doing too much damage (mostly melee)
 - 'kills' counter on computer does not update
 - when switching levels last active weapon doesn't deploy
-- in ware1 the boxes on the conveyor flicker for a frame when teleporting
 - picking up grenade gives 1 grenade on first go
 - elevator inside pyramid stopped working after saveload
 - p_trace tries to access player bounds before player is ready on map start
@@ -75,6 +70,11 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+
+- in ware1 the boxes on the conveyor flicker for a frame when teleporting [FIXED]
+- crusher entities don't crush things [FIXED]
+- moving brush entities phase through blocking entities (player / monsters) [FIXED]
+- dropping boxes on enemies doesn't kill them, no 'blocking' functionality [FIXED]
 - 17 speakers are playing berserk/attack.wav and probably shouldn't in city1.bsp [FIXED]
 - secret passage is broken on city2.bsp [FIXED]
 - doors are not "teamed" properly (ex. left door does not auto-open right door) [FIXED]

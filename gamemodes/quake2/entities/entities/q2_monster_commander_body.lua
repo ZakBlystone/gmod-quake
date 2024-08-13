@@ -19,11 +19,11 @@ function ENT:Initialize()
 
     if self.LoadingSave then return end
 
-    self:InitBox(Vector(-32,-32,0), Vector(32,32,48))
+    self:InitBox(Vector(-32,-32,0), Vector(32,32,48), MOVETYPE_TOSS)
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then
-        self.movetype = MOVETYPE_NONE
+        self.movetype = MOVETYPE_TOSS
         self.use = self.BodyUse
         self.takedamage = DAMAGE_YES
         self:SetFlag(FL_GODMODE)

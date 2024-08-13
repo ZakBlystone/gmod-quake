@@ -149,6 +149,11 @@ function ENT:Draw()
 
     if not self.UseSourceAnalog then self:DrawModel() end
 
+    if cvar_ent_show_boxes:GetBool() then
+        local mins, maxs = self:GetCollisionBounds()
+        render.DrawWireframeBox(self:GetPos(), Angle(0,0,0), mins, maxs, Color(255,100,100))
+    end
+
 end
 
 --TODO: Temporary
@@ -293,9 +298,31 @@ if SERVER then
         end
     
     end
+
+    function ENT:QPreFrame()
+
+        self.prev_origin = self.prev_origin or Vector()
+        self.prev_origin:Set(self.origin)
+
+        self:RunPhysics()
+
+    end
     
     function ENT:QPostFrame()
-    
+
+        if self.PhysVirtual and self.origin == self.prev_origin then
+        
+            local target = self
+            if self.UseSourceAnalog then target = self.analog end
+
+            target:SetLocalVelocity( vec3_origin )
+
+        end
+
+    end
+
+    function ENT:RunPhysics()
+
         if self.PhysVirtual and self.PhysVirtualSync then
 
             local target = self

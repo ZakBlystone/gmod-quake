@@ -233,39 +233,35 @@ if CLIENT then
         end
 
         mesh.Begin( MATERIAL_TRIANGLES, #tris )
-        
-        local b,e = pcall(function()
 
-            for k,t in ipairs(tris) do
+        for k,t in ipairs(tris) do
 
-                if t.skip then continue end
-                local i0, i1, i2 = t.v[1], t.v[2], t.v[3]
-                local v0, n0 = lverts[i0], lnormals[i0]
-                local v1, n1 = lverts[i1], lnormals[i1]
-                local v2, n2 = lverts[i2], lnormals[i2]
-                local st = t.st
+            if t.skip then continue end
+            local i0, i1, i2 = t.v[1], t.v[2], t.v[3]
+            local v0, n0 = lverts[i0], lnormals[i0]
+            local v1, n1 = lverts[i1], lnormals[i1]
+            local v2, n2 = lverts[i2], lnormals[i2]
+            local st = t.st
 
-                mesh_pos( v0 )
-                mesh_texcoord( 0, u0 + st[1] * (u1 - u0), w0 + st[2] * (w1 - w0) ) 
-                mesh_normal( n0 )
-                if color then mesh_color(color.r, color.g, color.b, color.a) end
-                mesh_advance()
+            mesh_pos( v0 )
+            mesh_texcoord( 0, u0 + st[1] * (u1 - u0), w0 + st[2] * (w1 - w0) ) 
+            mesh_normal( n0 )
+            if color then mesh_color(color.r, color.g, color.b, color.a) end
+            mesh_advance()
 
-                mesh_pos( v1 )
-                mesh_texcoord( 0, u0 + st[3] * (u1 - u0), w0 + st[4] * (w1 - w0) ) 
-                mesh_normal( n1 )
-                if color then mesh_color(color.r, color.g, color.b, color.a) end
-                mesh_advance()
+            mesh_pos( v1 )
+            mesh_texcoord( 0, u0 + st[3] * (u1 - u0), w0 + st[4] * (w1 - w0) ) 
+            mesh_normal( n1 )
+            if color then mesh_color(color.r, color.g, color.b, color.a) end
+            mesh_advance()
 
-                mesh_pos( v2 )
-                mesh_texcoord( 0, u0 + st[5] * (u1 - u0), w0 + st[6] * (w1 - w0) ) 
-                mesh_normal( n2 )
-                if color then mesh_color(color.r, color.g, color.b, color.a) end
-                mesh_advance()
-                
-            end
-
-        end)
+            mesh_pos( v2 )
+            mesh_texcoord( 0, u0 + st[5] * (u1 - u0), w0 + st[6] * (w1 - w0) ) 
+            mesh_normal( n2 )
+            if color then mesh_color(color.r, color.g, color.b, color.a) end
+            mesh_advance()
+            
+        end
 
         mesh.End()
 
@@ -275,8 +271,6 @@ if CLIENT then
         end
 
         cam.PopModelMatrix()
-
-        if not b then print(e) end
 
     end
 

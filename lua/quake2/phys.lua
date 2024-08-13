@@ -7,6 +7,8 @@ PHYS_WATERFRICTION = 1
 
 MAX_CLIP_PLANES = 5
 
+cvar_debug_pushers = CreateConVar("q2_debug_pushers", "0", FCVAR_ARCHIVE)
+
 local function q_gravity()
     return 800
 end
@@ -206,24 +208,154 @@ function phys_toss( ent )
 
 end
 
-function phys_push( ent, move, amove )
+local function phys_test_entity_pos( ent )
 
+    local mask = 0
+    if ent.clipmask ~= 0 then
+        mask = ent.clipmask
+    else
+        mask = MASK_SOLID
+    end
 
-    --ent.origin:Set( ent.origin + move )
-    ent:SetPos( ent:GetPos() + move )
-    ent.angles:Add( amove )
+    local trace = gi.trace( 
+        ent.origin, 
+        ent.mins, ent.maxs,
+        ent.origin, ent, mask )
 
-    if not ent.PhysVirtual then
+    if trace.startsolid then
+        if HasFlagSV(ent, SVF_DEADMONSTER) and IsValid(trace.ent) then
+            if trace.ent.client ~= nil or HasFlagSV(trace.ent, SVF_MONSTER) then
+                return false
+            end
+        end
+
+        return true
+    end
+
+    return false
+
+end
+
+local pushed = {}
+for i=1, 1024 do 
+    pushed[i] = {
+        ent = nil,
+        origin = Vector(),
+        angles = Vector(),
+    }
+end
+
+local obstacle = nil
+local num_pushed = 0
+local angle_zero = Angle(0,0,0)
+local skip_movetypes = {
+    [MOVETYPE_PUSH] = true,
+    [MOVETYPE_STOP] = true,
+    [MOVETYPE_NONE] = true,
+    [MOVETYPE_NOCLIP] = true,
+}
+
+local v_prev_origin = Vector()
+function phys_push( pusher, move, amove )
+
+    local dbg = cvar_debug_pushers:GetBool()
+
+    v_prev_origin:Set( pusher.origin )
+
+    num_pushed = num_pushed + 1
+    local t = pushed[num_pushed]
+    t.ent = pusher
+    t.origin:Set( pusher.origin )
+    t.angles:Set( pusher.angles )
+
+    pusher.origin:Add( move )
+    pusher.angles:Add( amove )
+
+    pusher:QSetPos( pusher.origin )
+
+    if not pusher.PhysVirtual then
 
         for _, v in ipairs(level.players) do
-            if v.groundentity == ent then
-                v:SetPos( v:GetPos() + move )
+            if v.groundentity == pusher then
+                --v:SetPos( v:GetPos() + move )
                 --v:SetVelocity( move )
             end
         end
 
     end
 
+    for _, check in ipairs(level.entities) do
+
+        if not IsValid(check) or skip_movetypes[check.movetype] then 
+            continue 
+        end
+
+        if check.groundentity ~= pusher then
+            local overlap = util.IsOBBIntersectingOBB( 
+                pusher.origin, angle_zero, pusher.mins, pusher.maxs,
+                check.origin, angle_zero, check.mins, check.maxs, 0 )
+            if not overlap then continue end
+            if not phys_test_entity_pos(check) then continue end
+        end
+
+        if pusher.movetype == MOVETYPE_PUSH or check.groundentity == pusher then
+
+            num_pushed = num_pushed + 1
+            local t = pushed[num_pushed]
+            t.ent = check
+            t.origin:Set( check.origin )
+            t.angles:Set( check.angles )
+
+            if dbg then
+                print("PUSH: " .. tostring(check) .. " : " .. tostring(move))
+                debugoverlay.Line(pusher:GetBrushPos(), 
+                check.origin, 1, Color(255,0,255), true)
+            end
+
+            check.origin:Add(move)
+
+            if check.groundentity ~= pusher then
+                check.groundentity = nil
+            end
+
+            local block = phys_test_entity_pos(check)
+            if not block then continue end
+
+            check.origin:Sub(move)
+            block = phys_test_entity_pos(check)
+
+            if not block then
+                num_pushed = num_pushed - 1
+                continue
+            end
+
+        end
+
+        obstacle = check
+
+        for i=num_pushed, 1, -1 do
+            local t = pushed[i]
+
+            if dbg then
+                print("RESTORE: " .. tostring(t.ent) .. " " 
+                .. tostring(t.ent.origin.z) .. " -> " 
+                .. tostring(t.origin.z))
+            end
+
+            t.ent.origin:Set(t.origin)
+            t.ent.angles:Set(t.angles)
+
+            -- TODO: update client yaw??? (g_phys.c : 762)
+
+        end
+
+        pusher:QSetPos( v_prev_origin )
+        return false
+
+    end
+
+    -- TODO: touch triggers??? (g_phys.c : 776)
+    pusher:QSetPos( v_prev_origin )
     return true
 
 end
@@ -232,6 +364,8 @@ function phys_pusher( ent )
 
     if not IsValid(ent) then return end
     if ent:HasFlag( FL_TEAMSLAVE ) then return end
+
+    num_pushed = 0
 
     local part = ent
     while part do
@@ -243,12 +377,30 @@ function phys_pusher( ent )
         part = part.teamchain
     end
 
-    -- TODO: Check for failed move here
+    if part ~= nil then
 
-    part = ent
-    while part do
-        level_run_think(part)
-        part = part.teamchain
+        local mv = ent
+        while mv do
+            if mv.nextthink > 0 then
+                mv.nextthink = mv.nextthink + level.frametime
+            end
+            mv = mv.teamchain
+        end
+
+        if part.blocked then
+            part.blocked(part, obstacle)
+        else
+            print("No block function for: " .. tostring(part))
+        end
+
+    else
+
+        part = ent
+        while part do
+            level_run_think(part)
+            part = part.teamchain
+        end
+
     end
 
 end
@@ -927,6 +1079,47 @@ function door_go_up(self, activator)
 
     G_UseTargets(self, activator)
     door_use_areaportals(self, true)
+
+end
+
+function door_blocked(self, other)
+
+    if not IsValid(other) then print("INVALID OBSTACLE ON DOOR!") return end
+
+    if not HasFlagSV(other, SVF_MONSTER) and other.client == nil then
+        T_Damage(other, self, self, vec3_origin, other.origin, 
+            vec3_origin, 100000, 1, 0, MOD_CRUSH)
+
+        -- TODO: additional checking?
+        return
+    end
+
+    T_Damage(other, self, self, vec3_origin, other.origin,
+        vec3_origin, self.dmg, 1, 0, MOD_CRUSH)
+
+    if bit.band(self.spawnflags, DOOR_CRUSHER) ~= 0 then print("SHOULD CRUSH") return end
+
+    if self.moveinfo.wait >= 0 then
+
+        if self.moveinfo.state == STATE_DOWN then
+
+            local ent = self.teammaster or self
+            while ent do
+                door_go_up(ent, ent)
+                ent = ent.teamchain
+            end
+
+        else
+
+            local ent = self.teammaster or self
+            while ent do
+                door_go_down(ent)
+                ent = ent.teamchain
+            end
+
+        end
+
+    end
 
 end
 

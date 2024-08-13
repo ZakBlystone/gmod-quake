@@ -37,7 +37,7 @@ function ENT:Initialize()
         end
 
         G_SetMoveDir(self.q2_angles, self.movedir)
-        self.blocked = self.DoorBlocked
+        self.blocked = door_blocked
         self.use = door_use
         self.movetype = MOVETYPE_PUSH
         self.angles:Mul(0)
@@ -156,12 +156,6 @@ function ENT:DoorKilled(other, dmg)
 
     local attacker = dmg:GetAttacker()
     door_use(self.teammaster, attacker, attacker)
-
-end
-
-function ENT:DoorBlocked()
-
-    print("DOOR IS BLOCKED")
 
 end
 
