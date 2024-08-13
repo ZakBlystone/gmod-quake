@@ -318,6 +318,8 @@ function phys_push( pusher, move, amove )
                 check.groundentity = nil
             end
 
+            if check.IsItem then continue end
+
             local block = phys_test_entity_pos(check)
             if not block then continue end
 
@@ -332,6 +334,8 @@ function phys_push( pusher, move, amove )
         end
 
         obstacle = check
+
+        if dbg then print("BLOCKED BY: " .. tostring(obstacle)) end
 
         for i=num_pushed, 1, -1 do
             local t = pushed[i]

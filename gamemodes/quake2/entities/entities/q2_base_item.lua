@@ -9,6 +9,7 @@ ENT.PrintName = "Item"
 ENT.Model = "models/items/healing/stimpack/tris.md2"
 ENT.StartHealth = 0
 ENT.GibHealth = -80
+ENT.IsItem = true
 
 ITEM_TRIGGER_SPAWN = 0x00000001
 ITEM_NO_TOUCH = 0x00000002
