@@ -627,7 +627,7 @@ if SERVER then
                 ply:KeyPressed( IN_ATTACK2 ) or 
                 ply:KeyPressed( IN_JUMP ) then
                 
-                local already_spawned = false
+                --[[local already_spawned = false
                 if level.save_checkpoint then
                     local res = loadgame_from_binary(level.save_checkpoint)
                     if res and bit.band(res.flags, SAVEF_PLAYERS) ~= 0 then
@@ -635,12 +635,34 @@ if SERVER then
                     end
                 end
 
-                if not already_spawned then ply:Spawn() end
+                if not already_spawned then ply:Spawn() end]]
             end
 
             return false
         end
         return true
+
+    end
+
+    function level_load_game(slot)
+
+        if slot == "checkpoint" then
+
+            local already_spawned = false
+            if level.save_checkpoint then
+                local res = loadgame_from_binary(level.save_checkpoint)
+                if res and bit.band(res.flags, SAVEF_PLAYERS) ~= 0 then
+                    already_spawned = true
+                end
+            end
+
+            if not already_spawned then
+                for _,v in ipairs(level.players) do
+                    v:Spawn()
+                end
+            end
+
+        end
 
     end
 
@@ -1010,7 +1032,7 @@ if SERVER then
                 for _, ply in ipairs(level.players) do
                     if ply:KeyDown(IN_ATTACK) then
                         level.exitintermission = true
-                        level_change_map(level.changemap)
+                        level_change_map(level.changemap, true)
                     end
                 end
 
@@ -1227,7 +1249,7 @@ if SERVER then
     }
 
     local did_changelevel = false
-    function level_change_map(mapname)
+    function level_change_map(mapname, is_transition)
 
         if did_changelevel then return end
         did_changelevel = true
@@ -1242,9 +1264,11 @@ if SERVER then
         if t then map = t end
 
         print("*** write session spawnpoint: " .. tostring(spawn))
-        session_get().spawnpoint = spawn
-        session_save_mapstate()
-        session_write()
+        if is_transition then
+            session_get().spawnpoint = spawn
+            session_save_mapstate()
+        end
+        session_write(is_transition)
 
         print("mapname is : " .. tostring(mapname))
         print("change map to: " .. tostring(map) .. " : " .. tostring(spawn))

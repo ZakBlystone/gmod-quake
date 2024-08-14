@@ -67,20 +67,25 @@ function session_load_mapstate()
 
 end
 
-function session_write()
+function session_write(write_persist)
 
     if CLIENT then return end
 
     local session = session_get()
-    session.pers = {}
 
-    for _, ply in ipairs(level.players) do
-        local steam = util.SteamIDFrom64( ply:SteamID64() )
-        ply.client.pers.health = ply:Health()
-        ply.client.pers.max_health = ply:GetMaxHealth()
-        local t = table.Copy(ply.client.pers)
-        for k,v in pairs(t) do convert_pers_for_save(t, k) end
-        session.pers[steam] = t
+    if write_persist then
+        session.pers = {}
+
+        for _, ply in ipairs(level.players) do
+            local steam = util.SteamIDFrom64( ply:SteamID64() )
+            ply.client.pers.health = ply:Health()
+            ply.client.pers.max_health = ply:GetMaxHealth()
+            local t = table.Copy(ply.client.pers)
+            for k,v in pairs(t) do convert_pers_for_save(t, k) end
+            session.pers[steam] = t
+        end
+    else
+        session.pers = nil
     end
 
     session.helpmessage1 = level.helpmessage1
@@ -117,7 +122,7 @@ function session_read()
     end
     session.pers = loaded.pers
 
-    for _,v in pairs(session.pers) do
+    for _,v in pairs(session.pers or {}) do
         for k in pairs(v) do convert_pers_from_save(v, k) end
     end
 
@@ -127,7 +132,7 @@ function session_read()
 end
 
 concommand.Add("q2_session_write", function()
-    session_write()
+    session_write(true)
 end)
 
 concommand.Add("q2_session_read", function()

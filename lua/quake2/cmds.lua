@@ -103,13 +103,67 @@ if SERVER then
 
     end)
 
+    local skills = {
+        ["easy"] = SKILL_EASY,
+        ["medium"] = SKILL_MEDIUM,
+        ["hard"] = SKILL_HARD,
+        ["nightmare"] = SKILL_HARDPLUS,
+    }
+
+    concommand.Add("q2_newgame", function(p,c,a)
+    
+        print("NEW GAME: " .. table.concat(a, ","))
+
+        session_reset()
+        
+        local skill = skills[a[1]] or SKILL_EASY
+
+        local session = session_get()
+        session.skill = skill
+
+        level_change_map("base1")
+
+    end)
+
+    concommand.Add("q2_loadslot", function(p,c,a)
+    
+        local slot = a[1]
+
+        if slot == "checkpoint" then
+            level_load_game(slot)
+        end
+
+    end)
+
 end
 
 
 if CLIENT then
 
+    local latch_view_angle = Angle()
+
     hook.Remove("Tick", "q2_keyinput_tick")
     hook.Add("CreateMove", "q2_keyinput_tick", function(cmd)
+
+        if M_MenuIsOpen() then
+            M_UpdateKeys()
+            cmd:ClearButtons()
+            cmd:ClearMovement()
+            cmd:SetViewAngles(latch_view_angle)
+            return true
+        else
+            latch_view_angle = cmd:GetViewAngles()
+        end
+
+        if LocalPlayer():Alive() == false then
+            if cmd:KeyDown(IN_ATTACK) then
+                if not M_MenuIsOpen() then
+                    M_OpenMenu("m_loadgame")
+                end
+                cmd:ClearButtons()
+                return true
+            end
+        end
 
         --print("CL TICK")
         if input.IsKeyDown(KEY_LBRACKET) then

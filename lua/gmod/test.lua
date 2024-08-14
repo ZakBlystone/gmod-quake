@@ -239,6 +239,10 @@ else
 
             if game.GetMap() == "quake2_start" and not Q2_FIRST_MOUNTED then
                 Q2_FIRST_MOUNTED = true
+                hook.Add("Quake2CinematicComplete", "q2_cin2menu", function()
+                    quake2.M_OpenMenu()
+                    hook.Remove("Quake2CinematicComplete", "q2_cin2menu")
+                end)
                 quake2.SCR_PlayCinematic("idlog")
             end
 

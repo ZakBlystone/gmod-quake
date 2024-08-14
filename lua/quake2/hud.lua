@@ -745,7 +745,7 @@ hook.Add("PreRender", "q2_hud_render", function()
             cam.Start2D()
 
             render.OverrideAlphaWriteEnable( true, true )
-            render.Clear(0,0,0,0)
+            render.Clear(0,0,0,M_AllowBackout() and 0 or 255)
             surface.SetDrawColor(255,255,255)
 
             local b,e = pcall(function()
@@ -804,5 +804,6 @@ local hide_elements = {
 hook.Add("HUDShouldDraw", "q2_hud_hide", function(name)
 
     if hide_elements[name] then return false end
+    if (M_MenuIsOpen() or SCR_IsPlayingCinematic()) and name == "CHudCrosshair" then return false end
 
 end)

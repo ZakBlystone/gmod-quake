@@ -232,6 +232,8 @@ function SCR_PlayCinematic(name)
         return
     end
 
+    M_CloseMenu()
+
     cin = LoadCinematic(Q2PATH_BASEQ2 .. "video/" .. name .. ".cin")
     cin_name = name
     cin_finished = false
