@@ -141,6 +141,7 @@ end
 if CLIENT then
 
     local latch_view_angle = Angle()
+    local last_alive_time = 0
 
     hook.Remove("Tick", "q2_keyinput_tick")
     hook.Add("CreateMove", "q2_keyinput_tick", function(cmd)
@@ -157,12 +158,16 @@ if CLIENT then
 
         if LocalPlayer():Alive() == false then
             if cmd:KeyDown(IN_ATTACK) then
-                if not M_MenuIsOpen() then
-                    M_OpenMenu("m_loadgame")
+                if SysTime() - last_alive_time > 2 then
+                    if not M_MenuIsOpen() then
+                        M_OpenMenu("m_loadgame")
+                    end
                 end
                 cmd:ClearButtons()
                 return true
             end
+        else
+            last_alive_time = SysTime()
         end
 
         --print("CL TICK")

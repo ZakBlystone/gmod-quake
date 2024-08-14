@@ -67,6 +67,8 @@ function M_UpdateKeys()
     local page = M_ActivePage()
     if not page then return end
 
+    if M_TrapKey(KEY_N) then menu_pages[page]:key("n") end
+    if M_TrapKey(KEY_Y) then menu_pages[page]:key("y") end
     if M_TrapKey(KEY_ENTER) then
         menu_pages[page]:key("enter")
     end
@@ -151,15 +153,14 @@ end
 
 function M_ActivePage() return menu_stack[#menu_stack] end
 
-hook.Add("PlayerBindPress", "q2_bindpress_cl", function(ply, bind, pressed, code)
+hook.Add("OnPauseMenuShow", "q2_pausemenu", function()
 
-    if bind == "gm_showteam" and pressed then
-        if M_MenuIsOpen() then
-            M_CloseMenu()
-        else
-            M_OpenMenu()
-        end
+    if M_MenuIsOpen() then
+        M_CloseMenu()
+    else
+        M_OpenMenu()
     end
+    return false
 
 end)
 
@@ -280,6 +281,22 @@ m_game.options = {
     {"credits", function() M_OpenMenu("m_credits") end},
 }
 menu_pages["m_main_game"] = m_game
+
+local m_quit = {}
+function m_quit:init() end
+function m_quit:key(k) 
+    if k == "n" then M_CloseMenu() end
+    if k == "y" then LocalPlayer():ConCommand("disconnect") end
+end
+
+function m_quit:draw(state)
+
+    local scale = menu_scale
+    local w,h = PCX_AtlasSize("q2_pics", "quit")
+    PCX_AtlasDraw((state.vidwidth - w*scale) / 2, (state.vidheight - h*scale)/2,"q2_pics","quit", scale)
+
+end
+menu_pages["m_main_quit"] = m_quit
 
 local m_load_game = table.Inherit({}, mu_options)
 m_load_game.banner = "m_banner_load_game"
