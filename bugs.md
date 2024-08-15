@@ -17,6 +17,9 @@
 - elevator inside pyramid stopped working after saveload
 - p_trace tries to access player bounds before player is ready on map start
 - holdframe issue on machinegun soldier when shooting while running at player
+- soldiers sometimes go to "stand" state between shots
+- pressing enter to load game persists and activates powerup on load
+- main menu usable while console is open
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -70,7 +73,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
-
+- lava doesn't hurt monsters [FIXED]
 - in ware1 the boxes on the conveyor flicker for a frame when teleporting [FIXED]
 - crusher entities don't crush things [FIXED]
 - moving brush entities phase through blocking entities (player / monsters) [FIXED]

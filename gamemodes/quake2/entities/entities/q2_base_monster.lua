@@ -668,6 +668,8 @@ end
 function ENT:MonsterThink()
 
     self:MoveFrame()
+    M_CategorizePosition(self)
+    M_WorldEffects(self)
     self:MonsterSetFX()
 
     G_TouchTriggers(self)
