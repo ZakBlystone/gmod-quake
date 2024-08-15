@@ -30,7 +30,7 @@ ENT.Flashes = {
 
 function ENT:FireWeapon( start, aim, flashindex )
 
-    self:FireBlaster(start, aim, 5, 600, flashindex)
+    monster_fire_blaster(self, start, aim, 5, 600, flashindex)
 
 end
 

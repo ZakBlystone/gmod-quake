@@ -205,6 +205,11 @@ function HasFlagSV(ent, flag) return _band(ent.svflags or 0, flag) ~= 0 end
 
 local nil_info = {}
 function HasFlagAI(ent, flag) return _band((ent.info or nil_info).ai_flags or 0, flag) ~= 0 end
+function SetFlagAI(ent, flag) if ent.info then ent.info.ai_flags = _bor(ent.info.ai_flags, flag) end end
+function ClearFlagAI(ent, flag)
+    if not ent.info then return end
+    ent.info.ai_flags = _band( ent.info.ai_flags, bit.bnot(flag) )
+end
 
 function ENT:HasFlag( flag )
     return HasFlag(self, flag)
@@ -269,9 +274,31 @@ function ENT:Pain( other, dmg )
     --TODO: Calculate "Kick"
     if self.pain then self.pain( self, other, dmg ) end
 
+    if bit.band(self.svflags, SVF_MONSTER) ~= 0
+    and IsValid(other) 
+    and other:IsNPC() and other ~= self then
+        self.enemy = other
+    end
+
 end
 
 function ENT:Die( other, dmg )
+
+    self.enemy = other
+
+    if bit.band(self.svflags, SVF_MONSTER) ~= 0 and self.deadflag ~= DEAD_DEAD then
+        if not HasFlagAI(self, AI_GOOD_GUY) then
+            level.killed_monsters = level.killed_monsters + 1
+            if session_get().coop ~= 0 and IsValid(other) and other.client then
+                other.client.resp.score = other.client.resp.score + 1
+            end
+            if other:GetClass() == "q2_monster_medic" then
+                self.owner = other
+            end
+        end
+        self.touch = nil
+        monster_death_use(self)
+    end
 
     if self.die then self.die( self, other, dmg ) end
 
@@ -482,6 +509,40 @@ function ENT:InitFields()
         remaining_distance = 0,
         decel_distance = 0,
         endfunc = nil,
+    }
+
+    -- monsterinfo
+    self.info = {
+        currentmove = nil,
+        ai_flags = 0,
+        next_frame = 0,
+        scale = 1.0,
+
+        stand = nil,
+        idle = nil,
+        search = nil,
+        walk = nil,
+        run = nil,
+        dodge = nil,
+        attack = nil,
+        melee = nil,
+        sight = nil,
+        check_attack = monster_check_attack,
+
+        pause_time = 0,
+        attack_finished = 0,
+
+        saved_goal = Vector(0,0,0),
+        search_time = 0,
+        trail_time = 0,
+        last_sighting = Vector(0,0,0),
+        attack_state = 0,
+        lefty = 0,
+        idle_time = 0,
+        link_count = 0,
+
+        power_armor_type = 0,
+        power_armor_power = 0,
     }
 
     self.old_angles = self:GetAngles()

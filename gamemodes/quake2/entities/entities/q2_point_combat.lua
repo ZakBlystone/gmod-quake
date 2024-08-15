@@ -49,7 +49,7 @@ function ENT:CombatTouch(other)
     elseif bit.band(self.spawnflags, 1) ~= 0 and not (other.CanSwim or other.CanFly) then
 
         other.info.pause_time = level.time + 100000000
-        other:SetFlagAI( AI_STAND_GROUND )
+        SetFlagAI( other, AI_STAND_GROUND )
         other.info.stand(other)
 
     end
@@ -58,7 +58,7 @@ function ENT:CombatTouch(other)
         other.target = nil
         other.movetarget = nil
         other.goalentity = other.enemy
-        other:ClearFlagAI( AI_COMBAT_POINT )
+        ClearFlagAI( other, AI_COMBAT_POINT )
     end
 
     if self.pathtarget ~= nil then

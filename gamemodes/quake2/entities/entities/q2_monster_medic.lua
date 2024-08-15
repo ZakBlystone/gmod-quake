@@ -50,7 +50,7 @@ function ENT:Initialize()
         self.info.check_attack = self.CheckAttack
 
         self.info.currentmove = self.Medic_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -65,7 +65,7 @@ function ENT:Idle()
     if IsValid(ent) then
         self.enemy = ent
         self.enemy.owner = self
-        self:SetFlagAI(AI_MEDIC)
+        SetFlagAI(self, AI_MEDIC)
         ai_found_target(self)
     end
 
@@ -82,7 +82,7 @@ function ENT:Search()
             self.oldenemy = self.enemy
             self.enemy = ent
             self.enemy.owner = self
-            self:SetFlagAI(AI_MEDIC)
+            SetFlagAI(self, AI_MEDIC)
             ai_found_target(self)
         end
     end
@@ -125,21 +125,21 @@ end
 
 function ENT:Run()
 
-    if not self:HasFlagAI(AI_MEDIC) then
+    if not HasFlagAI(self, AI_MEDIC) then
 
         local ent = self:FindDeadMonster()
         if IsValid(ent) then
             self.oldenemy = self.enemy
             self.enemy = ent
             self.enemy.owner = self
-            self:SetFlagAI(AI_MEDIC)
+            SetFlagAI(self, AI_MEDIC)
             ai_found_target(self)
             return
         end
 
     end
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Medic_Move_Stand
 
@@ -201,7 +201,7 @@ end
 
 function ENT:CheckAttack()
 
-    if self:HasFlagAI(AI_MEDIC) then
+    if HasFlagAI(self, AI_MEDIC) then
         self:Attack()
         return true
     end
@@ -212,7 +212,7 @@ end
 
 function ENT:Attack()
 
-    if self:HasFlagAI(AI_MEDIC) then
+    if HasFlagAI(self, AI_MEDIC) then
         self.info.currentmove = self.Medic_Move_AttackCable
     else
         self.info.currentmove = self.Medic_Move_AttackBlaster
@@ -240,14 +240,14 @@ function ENT:MedicFireBlaster()
 
     end
 
-    local start, forward = self:MuzzlePos( MZ2_MEDIC_BLASTER_1 )
+    local start, forward = M_MuzzlePos(self, MZ2_MEDIC_BLASTER_1 )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireBlaster(start, dir, 2, 1000, MZ2_MEDIC_BLASTER_1, effect)
+    monster_fire_blaster(self, start, dir, 2, 1000, MZ2_MEDIC_BLASTER_1, effect)
 
 end
 
@@ -316,7 +316,7 @@ function ENT:HookAttack()
     local frame = self:GetFrame()
     if frame == self.Frames.attack43 then
         self:DoSound(self.Sound_Hook_Hit)
-        self.enemy:SetFlagAI(AI_RESURRECTING)
+        SetFlagAI(self.enemy, AI_RESURRECTING)
     elseif frame == self.Frames.attack50 then
         level_entity_removed(self.enemy) -- we need to unlink, because Initialize will add it again
         self.enemy.spawnflags = 0
@@ -334,7 +334,7 @@ function ENT:HookAttack()
             self.enemy.think(self.enemy)
         end
 
-        self.enemy:SetFlagAI(AI_RESURRECTING)
+        SetFlagAI(self.enemy, AI_RESURRECTING)
 
         if IsValid(self.oldenemy) and self.oldenemy.client then
             self.enemy.enemy = self.oldenemy
@@ -372,7 +372,7 @@ function ENT:HookRetract()
 
     --TODO: Handle case where enemy is not AI
     if self.enemy.IsQuake2 then
-        self.enemy:ClearFlagAI(AI_RESURRECTING)
+        ClearFlagAI(self.enemy, AI_RESURRECTING)
     end
 
 end
@@ -389,7 +389,7 @@ function ENT:FindDeadMonster()
 
             if ent == self then continue end
             if not HasFlagSV(ent, SVF_MONSTER) then continue end
-            if ent:HasFlagAI(AI_GOOD_GUY) then continue end
+            if HasFlagAI(ent, AI_GOOD_GUY) then continue end
             if IsValid(ent.owner) then continue end
             if ent:Health() > 0 then continue end
             if ent.nextthink ~= 0 then continue end
@@ -408,9 +408,9 @@ end
 
 function ENT:DuckDown()
 
-	if self:HasFlagAI(AI_DUCKED) then return end
+	if HasFlagAI(self, AI_DUCKED) then return end
 
-	self:SetFlagAI(AI_DUCKED)
+	SetFlagAI(self, AI_DUCKED)
 
     -- TODO: modify hitbox max z - 32
     self.takedamage = DAMAGE_YES
@@ -421,16 +421,16 @@ end
 function ENT:DuckHold()
 
     if level.time >= self.info.pause_time then
-        self:ClearFlagAI( AI_HOLD_FRAME )
+        ClearFlagAI( self, AI_HOLD_FRAME )
 	else
-        self:SetFlagAI( AI_HOLD_FRAME )
+        SetFlagAI( self, AI_HOLD_FRAME )
 	end
 
 end
 
 function ENT:DuckUp()
 
-    self:ClearFlagAI( AI_DUCKED )
+    ClearFlagAI( self, AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
 

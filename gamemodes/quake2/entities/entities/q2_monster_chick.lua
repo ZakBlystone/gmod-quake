@@ -56,7 +56,7 @@ function ENT:Initialize()
         --self.info.search = self.Search
 
         self.info.currentmove = self.Chick_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -76,7 +76,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Chick_Move_Stand
 
@@ -95,9 +95,9 @@ end
 
 function ENT:DuckDown()
 
-	if self:HasFlagAI(AI_DUCKED) then return end
+	if HasFlagAI(self, AI_DUCKED) then return end
 
-	self:SetFlagAI(AI_DUCKED)
+	SetFlagAI(self, AI_DUCKED)
 	-- TODO: modify hitbox max z - 32
 	self.takedamage = DAMAGE_YES
 	self.info.pause_time = level.time + 1
@@ -107,16 +107,16 @@ end
 function ENT:DuckHold()
 
 	if level.time >= self.info.pause_time then
-        self:ClearFlagAI( AI_HOLD_FRAME )
+        ClearFlagAI( self, AI_HOLD_FRAME )
 	else
-        self:SetFlagAI( AI_HOLD_FRAME )
+        SetFlagAI( self, AI_HOLD_FRAME )
 	end
 
 end
 
 function ENT:DuckUp()
 
-    self:ClearFlagAI( AI_DUCKED )
+    ClearFlagAI( self, AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
 
@@ -151,7 +151,7 @@ function ENT:DoSlash()
 
     self:DoSound( self.Sound_Melee_Swing )
 
-    self:FireHit(aim, 10 + math.random(0,5), 100)
+    monster_fire_hit(self, aim, 10 + math.random(0,5), 100)
 
 end
 
@@ -175,14 +175,14 @@ end
 
 function ENT:Rocket()
 
-    local start, forward = self:MuzzlePos( MZ2_CHICK_ROCKET_1 )
+    local start, forward = M_MuzzlePos(self, MZ2_CHICK_ROCKET_1 )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireRocket( start, dir, 50, 500, MZ2_CHICK_ROCKET_1 )
+    monster_fire_rocket( self, start, dir, 50, 500, MZ2_CHICK_ROCKET_1 )
 
 end
 

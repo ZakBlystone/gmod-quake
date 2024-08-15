@@ -44,20 +44,20 @@ function ENT:Initialize()
         self.info.stand = self.Stand
         self.info.walk = self.Walk
         self.info.run = self.Run
-        self:SetFlagAI(AI_GOOD_GUY)
+        SetFlagAI(self, AI_GOOD_GUY)
 
         self.info.currentmove = self.Insane_Move_Stand_Normal
 
         if bit.band(self.spawnflags, 16) ~= 0 then
-            self:SetFlagAI(AI_STAND_GROUND)
+            SetFlagAI(self, AI_STAND_GROUND)
         end
 
         if bit.band(self.spawnflags, 8) ~= 0 then
             self:InitBox( Vector(-16,0,0), Vector(16,8,32), MOVETYPE_FLY )
             self:SetFlag(FL_NO_KNOCKBACK)
-            self:Start_Fly()
+            flymonster_start(self)
         else
-            self:Start_Walk()
+            walkmonster_start(self)
             self:SetSkinNum(math.random(0,2))
         end
 
@@ -69,7 +69,7 @@ function ENT:Stand()
 
     if bit.band(self.spawnflags, 8) ~= 0 then
         self.info.currentmove = self.Insane_Move_Cross
-        self:SetFlagAI(AI_STAND_GROUND)
+        SetFlagAI(self, AI_STAND_GROUND)
     elseif bit.band(self.spawnflags, 4) ~= 0 and 
            bit.band(self.spawnflags, 16) ~= 0 then
         self.info.currentmove = self.Insane_Move_Down
@@ -194,8 +194,6 @@ function ENT:Onground()
     self.info.currentmove = self.Insane_Move_Down
 
 end
-
-function ENT:CurrentSkin() return self:GetSkinNum() end
 
 function ENT:InsaneDie(other, dmg)
 

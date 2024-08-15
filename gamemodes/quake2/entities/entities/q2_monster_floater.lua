@@ -48,7 +48,7 @@ function ENT:Initialize()
         else
             self.info.currentmove = self.Floater_Move_Stand2
         end
-        self:Start_Fly()
+        flymonster_start(self)
 
     end
 
@@ -72,7 +72,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Floater_Move_Stand
 
@@ -119,20 +119,21 @@ function ENT:FloaterFireBlaster()
 
     end
 
-    local start, forward = self:MuzzlePos( MZ2_FLOAT_BLASTER_1 )
+    local start, forward = M_MuzzlePos(self, MZ2_FLOAT_BLASTER_1 )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireBlaster(start, dir, 1, 1000, MZ2_FLOAT_BLASTER_1, effect)
+    monster_fire_blaster(self, start, dir, 1, 1000, MZ2_FLOAT_BLASTER_1, effect)
 
 end
 
+local v_melee = Vector(MELEE_DISTANCE, 0, 0)
 function ENT:FloaterWham()
 
-    self:FireHit(Vector(MELEE_DISTANCE, 0, 0), 5 + math.random(0,6), -50)
+    monster_fire_hit(self, v_melee, 5 + math.random(0,6), -50)
     self:DoSound( self.Sound_Attack3 )
 
 end

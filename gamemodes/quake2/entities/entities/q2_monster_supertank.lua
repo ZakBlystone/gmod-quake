@@ -45,7 +45,7 @@ function ENT:Initialize()
         self.info.search = self.Search
 
         self.info.currentmove = self.Supertank_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -65,7 +65,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Supertank_Move_Stand
 
@@ -112,14 +112,14 @@ function ENT:SupertankRocket()
         flash_number = MZ2_SUPERTANK_ROCKET_3
     end
 
-    local start, forward = self:MuzzlePos( flash_number )
+    local start, forward = M_MuzzlePos(self, flash_number )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireRocket(start, dir, 50, 500, flash_number, EF_BLASTER)
+    monster_fire_rocket(self, start, dir, 50, 500, flash_number, EF_BLASTER)
 
 end
 
@@ -130,7 +130,7 @@ function ENT:SupertankMachineGun()
     local frame = self:GetFrame()
     local flash_number = MZ2_SUPERTANK_MACHINEGUN_1 + (frame - self.Frames.attak1_1)
 
-    local start, forward = self:MuzzlePos( flash_number )
+    local start, forward = M_MuzzlePos(self, flash_number )
 
     if IsValid(self.enemy) then
         local endpos = Vector(self.enemy:GetPos())
@@ -140,7 +140,9 @@ function ENT:SupertankMachineGun()
         forward:Set(dir)
     end
 
-    self:FireBullet(start, forward, 6, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, flash_number)
+    monster_fire_bullet(self, start, forward, 6, 4,
+        DEFAULT_BULLET_HSPREAD, 
+        DEFAULT_BULLET_VSPREAD, flash_number)
 
 end
 
@@ -242,12 +244,6 @@ function ENT:SupertankDead()
     self:InitBox( Vector(-60,-60,0), Vector(60,60,72), MOVETYPE_TOSS )
     self:SetFlagSV( SVF_DEADMONSTER )
     self.nextthink = 0
-
-end
-
-function ENT:BossExplode()
-
-    BaseClass.BossExplode(self)
 
 end
 
@@ -756,7 +752,7 @@ ENT.Supertank_Frames_Death1 = mframes{
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
-	{ai_move, 0, ENT.BossExplode}
+	{ai_move, 0, M_BossExplode}
 };
 
 ENT.Supertank_Move_Death = movedata{

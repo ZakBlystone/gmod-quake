@@ -54,7 +54,7 @@ function ENT:Initialize()
         self.info.check_attack = self.CheckAttack
 
         self.info.currentmove = self.Jorg_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -80,7 +80,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI(AI_STAND_GROUND) then
+    if HasFlagAI(self, AI_STAND_GROUND) then
         self.info.currentmove = self.Jorg_Move_Stand
     else
         self.info.currentmove = self.Jorg_Move_Run
@@ -128,13 +128,13 @@ function ENT:JorgBFG()
 
     if not IsValid(self.enemy) then return end
 
-    local start = self:MuzzlePos( MZ2_JORG_BFG_1 )
+    local start = M_MuzzlePos(self, MZ2_JORG_BFG_1 )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireBFG(start, dir, 50, 300, 100, 300, MZ2_JORG_BFG_1)
+    monster_fire_bfg(self, start, dir, 50, 300, 100, 300, MZ2_JORG_BFG_1)
 
     self:DoSound(self.Sound_Attack2, CHAN_WEAPON)
 
@@ -144,24 +144,24 @@ function ENT:JorgFirebullet()
 
     if not IsValid(self.enemy) then return end
 
-    local start, forward = self:MuzzlePos(MZ2_JORG_MACHINEGUN_L1)
+    local start, forward = M_MuzzlePos(self, MZ2_JORG_MACHINEGUN_L1)
     local target = self.enemy.origin - self.enemy.velocity * 0.2
     target.z = target.z + self.enemy.viewheight
     forward:Set(target - start)
     forward:Normalize()
 
-    self:FireBullet(start, forward, 6, 4, 
+    monster_fire_bullet(self, start, forward, 6, 4, 
         DEFAULT_BULLET_HSPREAD, 
         DEFAULT_BULLET_VSPREAD,
         MZ2_JORG_MACHINEGUN_L1)
 
-    local start, forward = self:MuzzlePos(MZ2_JORG_MACHINEGUN_R1)
+    local start, forward = M_MuzzlePos(self, MZ2_JORG_MACHINEGUN_R1)
     local target = self.enemy.origin - self.enemy.velocity * 0.2
     target.z = target.z + self.enemy.viewheight
     forward:Set(target - start)
     forward:Normalize()
 
-    self:FireBullet(start, forward, 6, 4, 
+    monster_fire_bullet(self, start, forward, 6, 4, 
         DEFAULT_BULLET_HSPREAD, 
         DEFAULT_BULLET_VSPREAD,
         MZ2_JORG_MACHINEGUN_R1)
@@ -232,7 +232,7 @@ function ENT:CheckAttack()
     if not self.info.attack then return false end
     if level.time < self.info.attack_finished then return false end
     if range == RANGE_FAR then return false end
-    if self:HasFlagAI(AI_STAND_GROUND) then
+    if HasFlagAI(self, AI_STAND_GROUND) then
         chance = 0.4
     elseif range == RANGE_NEAR then
         chance = 0.4
@@ -339,12 +339,6 @@ function ENT:MakronToss()
             ent.groundentity = nil
         end
     end)
-
-end
-
-function ENT:BossExplode()
-
-    BaseClass.BossExplode(self)
 
 end
 
@@ -790,7 +784,7 @@ ENT.Jorg_Frames_Death1 = mframes{
     {ai_move, 0, nil},
     {ai_move, 0, nil},
     {ai_move, 0, ENT.MakronToss},
-    {ai_move, 0, ENT.BossExplode} /* 50 */
+    {ai_move, 0, M_BossExplode} /* 50 */
 };
 
 ENT.Jorg_Move_Death = movedata{

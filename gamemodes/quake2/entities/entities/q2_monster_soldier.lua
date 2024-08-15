@@ -51,7 +51,7 @@ function ENT:Initialize()
 		self.info.scale = 1.2
 
 		self.info.stand(self)
-		self:Start_Walk()
+		walkmonster_start(self)
 
 		self.pain = self.SoldierPain
 		self.die = self.SoldierDie
@@ -272,7 +272,7 @@ end
 
 function ENT:FireWeapon( start, aim, flashindex )
 
-	self:FireShotgun(start, aim, 2, 1, 1000, 500, 12, flashindex)
+	monster_fire_shotgun(self, start, aim, 2, 1, 1000, 500, 12, flashindex)
 
 end
 
@@ -299,7 +299,7 @@ function ENT:Shoot( flash_number )
 	local forward = ang:Forward()
 	local flashindex = self.Flashes[flash_number+1]
 
-	local start = self:MuzzlePos( flashindex )
+	local start = M_MuzzlePos(self, flashindex )
 	local aim = nil
 
 	if flash_number == 5 or flash_number == 6 then
@@ -343,9 +343,9 @@ end
 
 function ENT:DuckDown()
 
-	if self:HasFlagAI(AI_DUCKED) then return end
+	if HasFlagAI(self, AI_DUCKED) then return end
 
-	self:SetFlagAI(AI_DUCKED)
+	SetFlagAI(self, AI_DUCKED)
 	-- TODO: modify hitbox max z - 32
 	self.takedamage = DAMAGE_YES
 	self.info.pause_time = level.time + 1
@@ -355,16 +355,16 @@ end
 function ENT:DuckHold()
 
 	if level.time >= self.info.pause_time then
-        self:ClearFlagAI( AI_HOLD_FRAME )
+        ClearFlagAI( self, AI_HOLD_FRAME )
 	else
-        self:SetFlagAI( AI_HOLD_FRAME )
+        SetFlagAI( self, AI_HOLD_FRAME )
 	end
 
 end
 
 function ENT:DuckUp()
 
-    self:ClearFlagAI( AI_DUCKED )
+    ClearFlagAI( self, AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
 

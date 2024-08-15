@@ -769,6 +769,8 @@ if SERVER then
 
     function level_run_frame()
 
+        if level.profile then FProfiler.start() end
+
         level.frame_gc = collectgarbage("count")
 
         --local players = player.GetAll()
@@ -781,6 +783,7 @@ if SERVER then
             net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
             net.WriteUInt( level.framenum, 32 )
             net.Broadcast()
+            if level.profile then FProfiler.stop() level.profile = false end
             return 
         end
         level.step = false
@@ -897,7 +900,7 @@ if SERVER then
         pre_run_entities()
         for _,v in ipairs(level.entities) do
             if not v.IsQuake2 or v.Dormant then continue end
-            if v.IsMonster then ai_debug_update(v) end
+            if HasFlagSV(v, SVF_MONSTER) then ai_debug_update(v) end
 
             local pre_gc, post_gc
             local pre_time, post_time
@@ -963,6 +966,8 @@ if SERVER then
         end
 
         ai_debug_broadcast()
+
+        if level.profile then FProfiler.stop() level.profile = false end
 
     end
 

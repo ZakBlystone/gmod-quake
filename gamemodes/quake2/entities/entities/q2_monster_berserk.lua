@@ -41,7 +41,7 @@ function ENT:Initialize()
         self.info.search = self.Search
 
         self.info.currentmove = self.Berserk_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -61,7 +61,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Berserk_Move_Stand
 
@@ -150,7 +150,7 @@ end
 function ENT:Fidget()
 
     if self.enemy then return end
-    if self:HasFlagAI( AI_STAND_GROUND ) then return end
+    if HasFlagAI( self, AI_STAND_GROUND ) then return end
 
     if math.random() > 0.15 then return end
 
@@ -169,7 +169,7 @@ function ENT:AttackSpike()
 
     local aim = Vector(MELEE_DISTANCE, 0, -24)
 
-    self:FireHit(aim, 15 + math.random(0,5), 400)
+    monster_fire_hit(self, aim, 15 + math.random(0,5), 400)
 
 end
 
@@ -178,7 +178,7 @@ function ENT:AttackClub()
     local mins, maxs = self:GetCollisionBounds()
     local aim = Vector(MELEE_DISTANCE, mins.x, -4)
 
-    self:FireHit(aim, 5 + math.random(0,5), 400)
+    monster_fire_hit(self, aim, 5 + math.random(0,5), 400)
 
 end
 

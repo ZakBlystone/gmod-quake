@@ -34,7 +34,7 @@ function ENT:FireWeapon( start, aim, flashindex )
         self.info.pause_time = CurTime() + (3 + math.random(8)) * level.frametime
     end
 
-    self:FireBullet(start, aim, 2, 4, 300, 500, flashindex)
+    monster_fire_bullet(self, start, aim, 2, 4, 300, 500, flashindex)
 
     if CurTime() >= self.info.pause_time then
         self.info.ai_flags = bit.band(self.info.ai_flags, bit.bnot(AI_HOLD_FRAME))

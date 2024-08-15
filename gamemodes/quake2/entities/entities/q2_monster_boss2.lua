@@ -41,7 +41,7 @@ function ENT:Initialize()
         self.info.check_attack = self.CheckAttack
 
         self.info.currentmove = self.Boss2_Move_Stand
-        self:Start_Fly()
+        flymonster_start(self)
 
     end
 
@@ -61,7 +61,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI(AI_STAND_GROUND) then
+    if HasFlagAI(self, AI_STAND_GROUND) then
         self.info.currentmove = self.Boss2_Move_Stand
     else
         self.info.currentmove = self.Boss2_Move_Run
@@ -111,7 +111,7 @@ function ENT:CheckAttack()
     if not self.info.attack then return false end
     if level.time < self.info.attack_finished then return false end
     if range == RANGE_FAR then return false end
-    if self:HasFlagAI(AI_STAND_GROUND) then
+    if HasFlagAI(self, AI_STAND_GROUND) then
         chance = 0.4
     elseif range == RANGE_NEAR then
         chance = 0.8
@@ -170,24 +170,24 @@ function ENT:MachineGun()
 
     if not IsValid(self.enemy) then return end
 
-    local start, forward = self:MuzzlePos(MZ2_BOSS2_MACHINEGUN_L1)
+    local start, forward = M_MuzzlePos(self, MZ2_BOSS2_MACHINEGUN_L1)
     local target = self.enemy.origin - self.enemy.velocity * 0.2
     target.z = target.z + self.enemy.viewheight
     forward:Set(target - start)
     forward:Normalize()
 
-    self:FireBullet(start, forward, 6, 4, 
+    monster_fire_bullet(self, start, forward, 6, 4, 
         DEFAULT_BULLET_HSPREAD, 
         DEFAULT_BULLET_VSPREAD,
         MZ2_BOSS2_MACHINEGUN_L1)
 
-    local start, forward = self:MuzzlePos(MZ2_BOSS2_MACHINEGUN_R1)
+    local start, forward = M_MuzzlePos(self, MZ2_BOSS2_MACHINEGUN_R1)
     local target = self.enemy.origin - self.enemy.velocity * 0.2
     target.z = target.z + self.enemy.viewheight
     forward:Set(target - start)
     forward:Normalize()
 
-    self:FireBullet(start, forward, 6, 4, 
+    monster_fire_bullet(self, start, forward, 6, 4, 
         DEFAULT_BULLET_HSPREAD, 
         DEFAULT_BULLET_VSPREAD,
         MZ2_BOSS2_MACHINEGUN_R1)
@@ -216,12 +216,12 @@ end
 
 function ENT:RocketSingle(flashtype)
 
-    local start, forward = self:MuzzlePos(flashtype)
+    local start, forward = M_MuzzlePos(self, flashtype)
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
     local dir = (endpos - start)
     dir:Normalize()
-    self:FireRocket(start, dir, 50, 500, flashtype)
+    monster_fire_rocket(self, start, dir, 50, 500, flashtype)
 
 end
 
@@ -276,12 +276,6 @@ function ENT:Dead()
     self:InitBox( Vector(-56,-56,0), Vector(56,56,80), MOVETYPE_TOSS )
     self:SetFlagSV(SVF_DEADMONSTER)
     self.nextthink = 0
-
-end
-
-function ENT:BossExplode()
-
-    BaseClass.BossExplode(self)
 
 end
 
@@ -771,7 +765,7 @@ ENT.Boss2_Frames_Death = mframes{
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
 	{ai_move, 0, nil},
-	{ai_move, 0, ENT.BossExplode}
+	{ai_move, 0, M_BossExplode}
 };
 
 ENT.Boss2_Move_Death = movedata{

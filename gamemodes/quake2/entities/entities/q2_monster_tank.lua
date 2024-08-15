@@ -45,7 +45,7 @@ function ENT:Initialize()
         self.info.idle = self.Idle
 
         self.info.currentmove = self.Tank_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -66,12 +66,12 @@ end
 function ENT:Run()
 
     if IsValid(self.enemy) and self.enemy.client then
-        self:SetFlagAI(AI_BRUTAL)
+        SetFlagAI(self, AI_BRUTAL)
     else
-        self:ClearFlagAI(AI_BRUTAL)
+        ClearFlagAI(self, AI_BRUTAL)
     end
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Tank_Move_Stand
 
@@ -87,7 +87,7 @@ function ENT:Attack()
 
     if self.enemy:Health() < 0 then
         self.info.currentmove = self.Tank_Move_Attack_Strike
-        self:ClearFlagAI(AI_BRUTAL)
+        ClearFlagAI(self, AI_BRUTAL)
         return
     end
 
@@ -218,14 +218,14 @@ function ENT:TankBlaster()
         flash_number = MZ2_TANK_BLASTER_3
     end
 
-    local start, forward = self:MuzzlePos( flash_number )
+    local start, forward = M_MuzzlePos(self, flash_number )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireBlaster(start, dir, 30, 800, flash_number, EF_BLASTER)
+    monster_fire_blaster(self, start, dir, 30, 800, flash_number, EF_BLASTER)
 
 end
 
@@ -237,7 +237,7 @@ function ENT:TankMachineGun()
     local frame = self:GetFrame()
     local flash_number = MZ2_TANK_MACHINEGUN_1 + (frame - self.Frames.attak406)
 
-    local start, forward = self:MuzzlePos( flash_number )
+    local start, forward = M_MuzzlePos(self, flash_number )
 
     if IsValid(self.enemy) then
         local endpos = Vector(self.enemy:GetPos())
@@ -259,7 +259,7 @@ function ENT:TankMachineGun()
 
     local forward = shoot_angles:Forward()
 
-    self:FireBullet(start, forward, 20, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, flash_number)
+    monster_fire_bullet(self, start, forward, 20, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, flash_number)
 
 end
 
@@ -285,14 +285,14 @@ function ENT:TankRocket()
         flash_number = MZ2_TANK_ROCKET_3
     end
 
-    local start, forward = self:MuzzlePos( flash_number )
+    local start, forward = M_MuzzlePos(self, flash_number )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireRocket(start, dir, 50, 550, flash_number, EF_BLASTER)
+    monster_fire_rocket(self, start, dir, 50, 550, flash_number, EF_BLASTER)
 
 end
 

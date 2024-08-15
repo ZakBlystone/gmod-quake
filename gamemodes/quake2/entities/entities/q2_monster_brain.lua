@@ -53,7 +53,7 @@ function ENT:Initialize()
         self.info.power_armor_type = POWER_ARMOR_SCREEN
         self.info.power_armor_power = 100
         self.info.currentmove = self.Brain_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -75,7 +75,7 @@ function ENT:Run()
 
     self.info.power_armor_type = POWER_ARMOR_SCREEN
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Brain_Move_Stand
 
@@ -122,9 +122,9 @@ end
 
 function ENT:DuckDown()
 
-	if self:HasFlagAI(AI_DUCKED) then return end
+	if HasFlagAI(self, AI_DUCKED) then return end
 
-	self:SetFlagAI(AI_DUCKED)
+	SetFlagAI(self, AI_DUCKED)
 
 	-- TODO: modify hitbox max z - 32
 	self.takedamage = DAMAGE_YES
@@ -134,16 +134,16 @@ end
 function ENT:DuckHold()
 
 	if level.time >= self.info.pause_time then
-        self:ClearFlagAI( AI_HOLD_FRAME )
+        ClearFlagAI( self, AI_HOLD_FRAME )
 	else
-        self:SetFlagAI( AI_HOLD_FRAME )
+        SetFlagAI( self, AI_HOLD_FRAME )
 	end
 
 end
 
 function ENT:DuckUp()
 
-    self:ClearFlagAI( AI_DUCKED )
+    ClearFlagAI( self, AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
 
@@ -178,7 +178,7 @@ function ENT:BrainHit(right)
         aim.y = self.mins.x
     end
 
-    if self:FireHit(aim, 15 + math.random(0,5), 40) then
+    if monster_fire_hit(self, aim, 15 + math.random(0,5), 40) then
         self:DoSound( self.Sound_Melee3, CHAN_AUTO )
     end
 
@@ -204,7 +204,8 @@ function ENT:BrainChestAttack()
 
     local aim = Vector(MELEE_DISTANCE, 0, 8)
 
-    if self:FireHit(aim, 10 + math.random(0,5), -600) and session_get().skill > SKILL_EASY then
+    if monster_fire_hit(self, aim, 10 + math.random(0,5), -600) 
+    and session_get().skill > SKILL_EASY then
         self.spawnflags = bit.bor(self.spawnflags, 0x10000)
     end
     self:DoSound( self.Sound_Retract, CHAN_WEAPON )

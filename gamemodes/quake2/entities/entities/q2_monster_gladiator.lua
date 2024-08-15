@@ -48,7 +48,7 @@ function ENT:Initialize()
         self.info.search = self.Search
 
         self.info.currentmove = self.Gladiator_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -68,7 +68,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Gladiator_Move_Stand
 
@@ -182,7 +182,7 @@ function ENT:CleaverHit()
     local mins, maxs = self:GetCollisionBounds()
     local aim = Vector(MELEE_DISTANCE, mins.x, -4)
 
-    if self:FireHit(aim, 20 + math.random(0,5), 300) then
+    if monster_fire_hit(self, aim, 20 + math.random(0,5), 300) then
         self:DoSound( self.Sound_Cleaver_Hit )
     else
         self:DoSound( self.Sound_Cleaver_Miss )
@@ -195,11 +195,11 @@ function ENT:FireWeapon()
     --print("SHOOTED")
     local ang = self:GetAngles()
     local forward = ang:Forward()
-    local start = self:MuzzlePos( MZ2_GLADIATOR_RAILGUN_1 )
+    local start = M_MuzzlePos(self, MZ2_GLADIATOR_RAILGUN_1 )
     local dir = self.pos1 - start
     dir:Normalize()
 
-    self:FireRailgun(start, dir, 50, 100, MZ2_GLADIATOR_RAILGUN_1)
+    monster_fire_railgun(self, start, dir, 50, 100, MZ2_GLADIATOR_RAILGUN_1)
 
 end
 

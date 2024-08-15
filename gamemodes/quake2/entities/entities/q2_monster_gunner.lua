@@ -44,7 +44,7 @@ function ENT:Initialize()
         self.info.scale = 1.15
 
 		self.info.stand(self)
-		self:Start_Walk()
+		walkmonster_start(self)
 
         self.pain = self.GunnerPain
         self.die = self.GunnerDie
@@ -62,7 +62,7 @@ end
 function ENT:Fidget()
 
     if IsValid(self.enemy) then return end
-    if self:HasFlagAI( AI_STAND_GROUND ) then return end
+    if HasFlagAI( self, AI_STAND_GROUND ) then return end
     if math.random() <= 0.05 then
         self.info.currentmove = self.Gunner_Move_Fidget
     end
@@ -129,7 +129,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Gunner_Move_Stand
 
@@ -156,7 +156,7 @@ end
 function ENT:Shoot()
 
     local flash_number = MZ2_GUNNER_MACHINEGUN_1 + (self:GetFrame() - self.Frames.attak216)
-    local start = self:MuzzlePos(flash_number)
+    local start = M_MuzzlePos(self, flash_number)
     forward = self:GetAngles():Forward()
 
     if IsValid(self.enemy) then
@@ -169,7 +169,7 @@ function ENT:Shoot()
 
     end
 
-    self:FireBullet(start, forward, 3, 4, 300, 500, flash_number)
+    monster_fire_bullet(self, start, forward, 3, 4, 300, 500, flash_number)
 
 end
 
@@ -187,9 +187,9 @@ function ENT:ShootGrenade()
         flash_number = MZ2_GUNNER_GRENADE_4
     end
 
-    local start, forward = self:MuzzlePos(flash_number)
+    local start, forward = M_MuzzlePos(self, flash_number)
     forward:Rotate( Angle(0,-5,0) )
-    self:FireGrenade( start, forward, 50, 600, flash_number )
+    monster_fire_grenade( self, start, forward, 50, 600, flash_number )
 
 end
 
@@ -264,15 +264,15 @@ function ENT:Dead()
 
     self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_TOSS )
     self:SetFlagSV(SVF_DEADMONSTER)
-    self:FlyCheck()
+    M_FlyCheck(self)
 
 end
 
 function ENT:DuckDown()
 
-	if self:HasFlagAI(AI_DUCKED) then return end
+	if HasFlagAI(self, AI_DUCKED) then return end
 
-	self:SetFlagAI(AI_DUCKED)
+	SetFlagAI(self, AI_DUCKED)
 
     if self:Skill() >= SKILL_HARD then
 
@@ -289,16 +289,16 @@ end
 function ENT:DuckHold()
 
 	if level.time >= self.info.pause_time then
-        self:ClearFlagAI( AI_HOLD_FRAME )
+        ClearFlagAI( self, AI_HOLD_FRAME )
 	else
-        self:SetFlagAI( AI_HOLD_FRAME )
+        SetFlagAI( self, AI_HOLD_FRAME )
 	end
 
 end
 
 function ENT:DuckUp()
 
-    self:ClearFlagAI( AI_DUCKED )
+    ClearFlagAI( self, AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
 

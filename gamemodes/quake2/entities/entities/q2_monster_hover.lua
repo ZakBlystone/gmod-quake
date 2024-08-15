@@ -48,7 +48,7 @@ function ENT:Initialize()
         self.info.search = self.Search
 
         self.info.currentmove = self.Hover_Move_Stand
-        self:Start_Fly()
+        flymonster_start(self)
 
     end
 
@@ -68,7 +68,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Hover_Move_Stand
 
@@ -119,14 +119,14 @@ function ENT:HoverFireBlaster()
 
     end
 
-    local start, forward = self:MuzzlePos( MZ2_HOVER_BLASTER_1 )
+    local start, forward = M_MuzzlePos(self, MZ2_HOVER_BLASTER_1 )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
     local dir = (endpos - start)
     dir:Normalize()
 
-    self:FireBlaster(start, dir, 1, 1000, MZ2_HOVER_BLASTER_1, effect)
+    monster_fire_blaster(self, start, dir, 1, 1000, MZ2_HOVER_BLASTER_1, effect)
 
 end
 

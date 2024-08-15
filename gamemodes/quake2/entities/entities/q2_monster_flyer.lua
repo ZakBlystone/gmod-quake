@@ -49,7 +49,7 @@ function ENT:Initialize()
         self.info.idle = self.Idle
         self.flyer_next_move = 0
         self.info.stand(self)
-		self:Start_Fly()
+		flymonster_start(self)
 
 		self.pain = self.FlyerPain
 		self.die = self.FlyerDie
@@ -85,7 +85,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
         self.info.currentmove = self.Flyer_Move_Stand
     else
         self.info.currentmove = self.Flyer_Move_Run
@@ -158,7 +158,7 @@ function ENT:Shoot( barrel, r )
 
     end
 
-    local start, forward = self:MuzzlePos( flash_number )
+    local start, forward = M_MuzzlePos(self, flash_number )
     local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 
@@ -169,7 +169,7 @@ function ENT:Shoot( barrel, r )
     a:RotateAroundAxis( self:GetAngles():Right(), -r*0.5 )
     dir = a:Forward()
 
-    self:FireBlaster(start, dir, 1, 1000, flash_number, effect)
+    monster_fire_blaster(self, start, dir, 1, 1000, flash_number, effect)
 
 end
 
@@ -190,7 +190,7 @@ function ENT:Slash( side )
 
     end
 
-    self:FireHit(aim, 5, 10)
+    monster_fire_hit(self, aim, 5, 10)
     self:DoSound(self.Sound_Melee_Swing, CHAN_WEAPON)
 
 end

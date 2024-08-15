@@ -46,7 +46,7 @@ function ENT:Initialize()
         self.info.sight = self.Sight
 
         self.info.currentmove = self.Flipper_Move_Stand
-        self:Start_Swim()
+        swimmonster_start(self)
 
     end
 
@@ -97,7 +97,7 @@ end
 function ENT:Bite()
 
     local aim = Vector(MELEE_DISTANCE, 0, 0)
-    self:FireHit(aim, 10, 0) -- more damage here
+    monster_fire_hit(self, aim, 10, 0) -- more damage here
 
 end
 

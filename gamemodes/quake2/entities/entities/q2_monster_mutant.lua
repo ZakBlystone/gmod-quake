@@ -51,7 +51,7 @@ function ENT:Initialize()
         self.mass = 300
 
 		self.info.stand(self)
-		self:Start_Walk()
+		walkmonster_start(self)
 
         self.pain = self.MutantPain
         self.die = self.MutantDie
@@ -74,7 +74,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Mutant_Move_Stand
 
@@ -165,7 +165,7 @@ function ENT:MutantJumpTakeoff()
     self.velocity:Set( forward * 600 )
     self.velocity.z = 250
     self.groundentity = nil
-    self:SetFlagAI(AI_DUCKED)
+    SetFlagAI(self, AI_DUCKED)
     self.info.attack_finished = level.time + 3
     self.touch = self.MutantJumpTouch
     self.movetype = MOVETYPE_TOSS
@@ -202,7 +202,7 @@ function ENT:MutantCheckLanding()
         self.movetype = MOVETYPE_STEP
         self:DoSound(self.Sound_Thud, CHAN_AUTO)
         self.info.attack_finished = 0
-        self:ClearFlagAI(AI_DUCKED)
+        ClearFlagAI(self, AI_DUCKED)
         return
     end
 
@@ -243,7 +243,7 @@ function ENT:MutantHit( right )
 
     local aim = Vector(MELEE_DISTANCE, self.mins.x, 8)
 
-    if self:FireHit(aim, (10 + math.random(0,5)), 100) then
+    if monster_fire_hit(self, aim, (10 + math.random(0,5)), 100) then
         self:DoSound(right and self.Sound_Hit2 or self.Sound_Hit1, CHAN_AUTO)
     else
         self:DoSound(self.Sound_Swing, CHAN_AUTO)

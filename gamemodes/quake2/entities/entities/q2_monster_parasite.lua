@@ -49,7 +49,7 @@ function ENT:Initialize()
         self.info.idle = self.Idle
 
         self.info.currentmove = self.Parasite_Move_Stand
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -75,7 +75,7 @@ end
 
 function ENT:StartRun()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Parasite_Move_Stand
 
@@ -89,7 +89,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI( AI_STAND_GROUND ) then
+    if HasFlagAI( self, AI_STAND_GROUND ) then
 
         self.info.currentmove = self.Parasite_Move_Stand
 

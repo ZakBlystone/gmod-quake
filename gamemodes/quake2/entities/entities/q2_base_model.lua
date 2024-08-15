@@ -53,16 +53,6 @@ function ENT:Initialize()
 
 end
 
-function ENT:CurrentSkin() return 0 end
-
-function ENT:QThink()
-
-    BaseClass.QThink(self)
-
-    self:SetSkinNum( self:CurrentSkin() )
-
-end
-
 function ENT:OnTakeDamage(dmg)
 
     BaseClass.OnTakeDamage(self, dmg)

@@ -37,7 +37,7 @@ function ENT:Initialize()
         self.deadflag = DEAD_DEAD
         self:SetFlagSV( SVF_MONSTER )
         self:SetFlagSV( SVF_DEADMONSTER )
-        self:SetFlagAI( AI_GOOD_GUY )
+        SetFlagAI( self, AI_GOOD_GUY )
         self.takedamage = DAMAGE_YES
 
         --print("MY FLAGS: " .. flags)
@@ -47,7 +47,6 @@ function ENT:Initialize()
 
 end
 
-function ENT:CurrentSkin() return 0 end
 function ENT:CurrentFrame() return self:GetFrame() end
 
 function ENT:TestCollision( start, delta, isbox, extents, mask )

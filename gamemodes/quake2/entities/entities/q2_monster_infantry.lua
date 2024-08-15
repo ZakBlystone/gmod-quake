@@ -43,7 +43,7 @@ function ENT:Initialize()
         self.info.idle = self.Fidget
 
 		self.info.stand(self)
-		self:Start_Walk()
+		walkmonster_start(self)
 
         self.pain = self.InfantryPain
         self.die = self.InfantryDie
@@ -115,7 +115,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI(AI_STAND_GROUND) then
+    if HasFlagAI(self, AI_STAND_GROUND) then
         self.info.currentmove = self.Infantry_Move_Stand
     else
         self.info.currentmove = self.Infantry_Move_Run
@@ -177,9 +177,9 @@ function ENT:Shoot()
 
     self:InfantryMachineGun()
     if level.time >= self.info.pause_time then
-        self:ClearFlagAI( AI_HOLD_FRAME )
+        ClearFlagAI( self, AI_HOLD_FRAME )
     else
-        self:SetFlagAI( AI_HOLD_FRAME )
+        SetFlagAI( self, AI_HOLD_FRAME )
     end
 
 end
@@ -193,7 +193,7 @@ end
 function ENT:Smack()
 
     local aim = Vector( MELEE_DISTANCE, 0, 0 )
-    if self:FireHit(aim, 5 + (math.random(5) - 1), 50) then
+    if monster_fire_hit(self, aim, 5 + (math.random(5) - 1), 50) then
         self:DoSound( self.Sound_Melee_Hit, CHAN_WEAPON )
     end
 
@@ -220,7 +220,7 @@ function ENT:InfantryMachineGun()
     local ang = self:GetAngles()
     if self:GetFrame() == self.Frames.attak111 then
         flash_number = MZ2_INFANTRY_MACHINEGUN_1
-        start = self:MuzzlePos(flash_number)
+        start = M_MuzzlePos(self, flash_number)
         if IsValid(self.enemy) then
             local target = self.enemy:GetPos() + self.enemy.velocity * -0.2
             target.z = target.z + self.enemy.viewheight 
@@ -230,12 +230,12 @@ function ENT:InfantryMachineGun()
         end
     else
         flash_number = MZ2_INFANTRY_MACHINEGUN_2 + (self:GetFrame() - self.Frames.death211)
-        start = self:MuzzlePos(flash_number)
+        start = M_MuzzlePos(self, flash_number)
         ang = ang - mg_aim_angles[(flash_number - MZ2_INFANTRY_MACHINEGUN_2) + 1]
         forward = ang:Forward()
     end
 
-    self:FireBullet(start, forward, 3, 4, 300, 500, flash_number)
+    monster_fire_bullet(self, start, forward, 3, 4, 300, 500, flash_number)
 
 end
 
@@ -243,15 +243,15 @@ function ENT:Dead()
 
     self:InitBox( Vector(-16,-16,-24), Vector(16,16,-8), MOVETYPE_TOSS )
     self:SetFlagSV(SVF_DEADMONSTER)
-    self:FlyCheck()
+    M_FlyCheck(self)
 
 end
 
 function ENT:DuckDown()
 
-	if self:HasFlagAI(AI_DUCKED) then return end
+	if HasFlagAI(self, AI_DUCKED) then return end
 
-	self:SetFlagAI(AI_DUCKED)
+	SetFlagAI(self, AI_DUCKED)
 	-- TODO: modify hitbox max z - 32
 	self.takedamage = DAMAGE_YES
 	self.info.pause_time = level.time + 1
@@ -261,16 +261,16 @@ end
 function ENT:DuckHold()
 
 	if level.time >= self.info.pause_time then
-        self:ClearFlagAI( AI_HOLD_FRAME )
+        ClearFlagAI( self, AI_HOLD_FRAME )
 	else
-        self:SetFlagAI( AI_HOLD_FRAME )
+        SetFlagAI( self, AI_HOLD_FRAME )
 	end
 
 end
 
 function ENT:DuckUp()
 
-    self:ClearFlagAI( AI_DUCKED )
+    ClearFlagAI( self, AI_DUCKED )
 	-- TODO: modify hitbox max z + 32
 	self.takedamage = DAMAGE_AIM
 

@@ -38,7 +38,7 @@ function ENT:Initialize()
         self.info.stand = self.Stand
 
 		self.info.stand(self)
-		self:Start_Walk()
+		walkmonster_start(self)
 
         self.pain = self.DriverPain
         self.die = self.DriverDie

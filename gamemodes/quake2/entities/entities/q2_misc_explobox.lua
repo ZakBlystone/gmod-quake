@@ -30,7 +30,7 @@ function ENT:Initialize()
         --TODO: do this in q2_base_entity
         self:SetHealth( self.health or 10 )
 
-        self:SetFlagAI( AI_NOSTEP )
+        SetFlagAI( self, AI_NOSTEP )
         self:ClearFlagSV( SVF_MONSTER )
         self.takedamage = DAMAGE_YES
         self.touch = self.BarrelTouch

@@ -51,7 +51,7 @@ function ENT:Initialize()
         self.info.check_attack = self.CheckAttack
 
         self.info.currentmove = self.Makron_Move_Sight
-        self:Start_Walk()
+        walkmonster_start(self)
 
     end
 
@@ -71,7 +71,7 @@ end
 
 function ENT:Run()
 
-    if self:HasFlagAI(AI_STAND_GROUND) then
+    if HasFlagAI(self, AI_STAND_GROUND) then
         self.info.currentmove = self.Makron_Move_Stand
     else
         self.info.currentmove = self.Makron_Move_Run
@@ -137,7 +137,7 @@ function ENT:CheckAttack()
     if not self.info.attack then return false end
     if level.time < self.info.attack_finished then return false end
     if range == RANGE_FAR then return false end
-    if self:HasFlagAI(AI_STAND_GROUND) then
+    if HasFlagAI(self, AI_STAND_GROUND) then
         chance = 0.4
     elseif range == RANGE_NEAR then
         chance = 0.8
@@ -201,7 +201,7 @@ function ENT:MakronHyperblaster()
 	local frame = self:GetFrame()
 	local flash_number = MZ2_MAKRON_BLASTER_1 + (frame - self.Frames.attak405)
 
-	local start, forward = self:MuzzlePos( flash_number )
+	local start, forward = M_MuzzlePos(self, flash_number )
 	local my_angles = self:GetAngles()
 	local angle = Angle()
 
@@ -220,7 +220,9 @@ function ENT:MakronHyperblaster()
 	end
 
     local dir = angle:Forward()
-    self:FireBlaster(start, dir, 15, 1000, MZ2_MAKRON_BLASTER_1, EF_BLASTER)
+    monster_fire_blaster(self, start, dir, 15, 1000, 
+		MZ2_MAKRON_BLASTER_1, 
+		EF_BLASTER)
 
 end
 
@@ -228,13 +230,13 @@ function ENT:MakronBFG()
 
 	if not IsValid(self.enemy) then return end
 
-	local start = self:MuzzlePos( MZ2_MAKRON_BFG )
+	local start = M_MuzzlePos(self, MZ2_MAKRON_BFG )
 	local endpos = Vector(self.enemy:GetPos())
     endpos.z = endpos.z + self.enemy.viewheight
 	local dir = (endpos - start)
     dir:Normalize()
 
-	self:FireBFG(start, dir, 50, 300, 100, 300, MZ2_MAKRON_BFG)
+	monster_fire_bfg(self, start, dir, 50, 300, 100, 300, MZ2_MAKRON_BFG)
 
 	self:DoSound(self.Sound_AttackBFG, CHAN_WEAPON)
 
@@ -259,11 +261,11 @@ function ENT:MakronRailgun()
 
 	local ang = self:GetAngles()
     local forward = ang:Forward()
-    local start = self:MuzzlePos( MZ2_MAKRON_RAILGUN_1 )
+    local start = M_MuzzlePos(self, MZ2_MAKRON_RAILGUN_1 )
     local dir = self.pos1 - start
     dir:Normalize()
 
-    self:FireRailgun(start, dir, 50, 100, MZ2_MAKRON_RAILGUN_1)
+    monster_fire_railgun(self, start, dir, 50, 100, MZ2_MAKRON_RAILGUN_1)
 
 end
 
