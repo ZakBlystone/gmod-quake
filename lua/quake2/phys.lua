@@ -255,21 +255,28 @@ local skip_movetypes = {
     [MOVETYPE_NOCLIP] = true,
 }
 
+local vmeta = FindMetaTable("Vector")
+local __vlen = vmeta.Length
+local __vset = vmeta.Set
+local __vadd = vmeta.Add
+local __vsub = vmeta.Sub
+local __vmul = vmeta.Mul
+
 local v_prev_origin = Vector()
 function phys_push( pusher, move, amove )
 
     local dbg = cvar_debug_pushers:GetBool()
 
-    v_prev_origin:Set( pusher.origin )
+    __vset(v_prev_origin, pusher.origin )
 
     num_pushed = num_pushed + 1
     local t = pushed[num_pushed]
     t.ent = pusher
-    t.origin:Set( pusher.origin )
-    t.angles:Set( pusher.angles )
+    __vset(t.origin, pusher.origin )
+    __vset(t.angles, pusher.angles )
 
-    pusher.origin:Add( move )
-    pusher.angles:Add( amove )
+    __vadd(pusher.origin, move )
+    __vadd(pusher.angles, amove )
 
     pusher:QSetPos( pusher.origin )
 
@@ -284,15 +291,16 @@ function phys_push( pusher, move, amove )
 
     end
 
-    for _, check in ipairs(level.entities) do
+    local p_origin = pusher.origin
+    local p_mins = pusher.mins
+    local p_maxs = pusher.maxs
+    local psh_table = level.pushable_table
+    for i=1, level.num_pushables do
 
-        if not IsValid(check) or skip_movetypes[check.movetype] then 
-            continue 
-        end
-
+        local check = psh_table[i]
         if check.groundentity ~= pusher then
             local overlap = util.IsOBBIntersectingOBB( 
-                pusher.origin, angle_zero, pusher.mins, pusher.maxs,
+                p_origin, angle_zero, p_mins, p_maxs,
                 check.origin, angle_zero, check.mins, check.maxs, 0 )
             if not overlap then continue end
             if not phys_test_entity_pos(check) then continue end
@@ -303,8 +311,8 @@ function phys_push( pusher, move, amove )
             num_pushed = num_pushed + 1
             local t = pushed[num_pushed]
             t.ent = check
-            t.origin:Set( check.origin )
-            t.angles:Set( check.angles )
+            __vset(t.origin, check.origin )
+            __vset(t.angles, check.angles )
 
             if dbg then
                 print("PUSH: " .. tostring(check) .. " : " .. tostring(move))
@@ -312,7 +320,7 @@ function phys_push( pusher, move, amove )
                 check.origin, 1, Color(255,0,255), true)
             end
 
-            check.origin:Add(move)
+            __vadd(check.origin, move)
 
             if check.groundentity ~= pusher then
                 check.groundentity = nil
@@ -323,7 +331,7 @@ function phys_push( pusher, move, amove )
             local block = phys_test_entity_pos(check)
             if not block then continue end
 
-            check.origin:Sub(move)
+            __vsub(check.origin, move)
             block = phys_test_entity_pos(check)
 
             if not block then
@@ -333,7 +341,7 @@ function phys_push( pusher, move, amove )
 
         end
 
-        obstacle = check
+        obstacle = check and check.ent or nil
 
         if dbg then print("BLOCKED BY: " .. tostring(obstacle)) end
 
@@ -346,8 +354,8 @@ function phys_push( pusher, move, amove )
                 .. tostring(t.origin.z))
             end
 
-            t.ent.origin:Set(t.origin)
-            t.ent.angles:Set(t.angles)
+            __vset(t.ent.origin, t.origin)
+            __vset(t.ent.angles, t.angles)
 
             -- TODO: update client yaw??? (g_phys.c : 762)
 
@@ -364,17 +372,22 @@ function phys_push( pusher, move, amove )
 
 end
 
+local v_dpos = Vector()
+local v_dang = Vector()
 function phys_pusher( ent )
 
-    if not IsValid(ent) then return end
-    if ent:HasFlag( FL_TEAMSLAVE ) then return end
+    if HasFlag( ent, FL_TEAMSLAVE ) then return end
 
     num_pushed = 0
 
     local part = ent
     while part do
-        if part.velocity:Length() ~= 0 or part.avelocity:Length() ~= 0 then
-            if not phys_push(part, part.velocity * level.frametime, part.avelocity * level.frametime ) then
+        if __vlen(part.velocity) ~= 0 or __vlen(part.avelocity) ~= 0 then
+            __vset(v_dpos, part.velocity)
+            __vmul(v_dpos, level.frametime)
+            __vset(v_dang, part.avelocity)
+            __vmul(v_dang, level.frametime)
+            if not phys_push(part, v_dpos, v_dang ) then
                 break -- blocked
             end
         end

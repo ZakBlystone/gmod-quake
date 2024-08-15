@@ -125,6 +125,9 @@ if SERVER then
     util.AddNetworkString("q2_level_lightstyle")
     util.AddNetworkString("q2_level_debug")
 
+    local psh_table = {}
+    for i=1, 2048 do psh_table[i] = {} end
+
     level = level or {
         sight_client = nil,
         sight_entity_framenum = 0,
@@ -160,6 +163,7 @@ if SERVER then
         players = player.GetAll(),
         npcs = {},
         power_cubes = 0,
+        pushable_table = psh_table,
     }
 
     level_init_time()
@@ -377,13 +381,36 @@ if SERVER then
 
     end
 
+    local pusher_skip_movetypes = {
+        [MOVETYPE_PUSH] = true,
+        [MOVETYPE_STOP] = true,
+        [MOVETYPE_NONE] = true,
+        [MOVETYPE_NOCLIP] = true,
+    }
+
     local prev_origins = {}
     local function pre_run_entities()
+
+        local num_pushables = 0
+        local psh_table = level.pushable_table
 
         for k, ent in ipairs(level.entities) do
 
             local t = ent:GetTable()
             if not t.IsQuake2 or t.Dormant then continue end
+            if not pusher_skip_movetypes[t.movetype] then
+                num_pushables = num_pushables + 1
+                local psh = psh_table[num_pushables]
+                psh.origin = t.origin
+                psh.angles = t.angles
+                psh.ent = ent
+                psh.mins = t.mins
+                psh.maxs = t.maxs
+                psh.groundentity = t.groundentity
+                psh.clipmask = t.clipmask
+                psh.IsItem = t.IsItem
+            end
+            level.num_pushables = num_pushables
 
             if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
                 local idx = ent:EntIndex()
