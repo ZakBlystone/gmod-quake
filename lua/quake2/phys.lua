@@ -67,7 +67,7 @@ end
 local v_phys_push_entity_endpos = Vector()
 function phys_push_entity( ent, push )
 
-    local ignored = {ent, ent:GetOwner()}
+    local ignored = {ent, ent:GetOwner(), ent.owner}
     local start = ent:GetPos()
     local endpos = v_phys_push_entity_endpos
     endpos:Set(start)

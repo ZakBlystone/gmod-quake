@@ -70,7 +70,8 @@ function ENT:Initialize()
         self:SetFlagSV(SVF_MONSTER)
         
         self.pain_debounce_time = 0
-
+        self.item_name = spawn_temp.item
+        self.item = item_find_by_class(self.item_name)
 
     end
 

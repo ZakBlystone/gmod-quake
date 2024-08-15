@@ -114,6 +114,20 @@ function ENT:Draw()
             self:FrameInterp()
         )
 
+        local base_color = nil
+        if self:HasFlagRFX(RF_GLOW) then
+            base_color = Color(255,255,255,127 + math.cos(CurTime() * 7) * 127)
+            self.md2:Draw( 
+                self:GetPos(), 
+                ang, 
+                self:GetSkinNum(),
+                old_frame,
+                new_frame,
+                self:FrameInterp(),
+                base_color
+            )
+        end
+
         self.flashlight_ang = ang
         self.flashlight_old_frame = old_frame
         self.flashlight_new_frame = new_frame

@@ -1604,19 +1604,32 @@ function item_get_by_index( index )
 
 end
 
+local drop_angles = Angle()
 function item_drop( ent, item )
 
 	local dropped = ents.Create( "q2_base_item" )
 	dropped:SetKeyValue("q2_item", item.classname)
-	dropped:SetKeyValue("origin", tostring( ent:GetPos() ))
 	dropped:SetKeyValue("spawnflags", DROPPED_ITEM)
+	dropped:SetPos(ent:GetPos())
 
 	-- TODO: MOVETYPE_TOSS
 	-- drop_temp_touch ( g_items.c 1327 )
 	-- drop_make_touchable
 
+	if math.random() > 0.5 then
+		drop_angles:SetUnpacked(0, math.random() * 45, 0)
+	else
+		drop_angles:SetUnpacked(0, -math.random() * 45, 0)
+	end
+
+	dropped:SetAngles(drop_angles)
 	dropped:Spawn()
 	dropped:Activate()
+	dropped:SetFlagRFX(RF_GLOW)
+	dropped.owner = ent
+	dropped.velocity = drop_angles:Forward()
+	dropped.velocity:Mul(100)
+	dropped.velocity.z = 300
 
 end
 

@@ -21,7 +21,7 @@ function ENT:SetupDataTables()
 
     BaseClass.SetupDataTables(self)
 
-    self:NetworkVar( "Int", 3, "ItemIndex" )
+    self:NetworkVar( "Int", 5, "ItemIndex" )
 
 end
 
