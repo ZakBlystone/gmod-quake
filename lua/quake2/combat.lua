@@ -285,7 +285,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         local dtype = DMG_GENERIC
         local skillmult = GetSkillLevelMultiplier()
 
-        take = take / skillmult
+        if target.client then take = take / skillmult end
 
         if killing then dtype = DMG_BULLET end
         dtype = DMG_DIRECT
