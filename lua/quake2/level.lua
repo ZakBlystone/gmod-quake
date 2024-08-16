@@ -409,12 +409,13 @@ if SERVER then
                 psh.groundentity = t.groundentity
                 psh.clipmask = t.clipmask
                 psh.IsItem = t.IsItem
+                psh.svflags = t.svflags
             end
             level.num_pushables = num_pushables
 
             if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
                 local idx = ent:EntIndex()
-                t.origin = ent:QGetPos()
+                t.origin:Set(ent:QGetPos())
                 prev_origins[idx] = prev_origins[idx] or Vector()
                 prev_origins[idx]:Set( t.origin )
             end

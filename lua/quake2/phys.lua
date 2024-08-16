@@ -220,7 +220,7 @@ local function phys_test_entity_pos( ent )
     local trace = gi.trace( 
         ent.origin, 
         ent.mins, ent.maxs,
-        ent.origin, ent, mask )
+        ent.origin, ent.ent, mask )
 
     if trace.startsolid then
         if HasFlagSV(ent, SVF_DEADMONSTER) and IsValid(trace.ent) then
@@ -315,7 +315,7 @@ function phys_push( pusher, move, amove )
             __vset(t.angles, check.angles )
 
             if dbg then
-                print("PUSH: " .. tostring(check) .. " : " .. tostring(move))
+                print("PUSH: " .. tostring(check.ent) .. " : " .. tostring(move))
                 debugoverlay.Line(pusher:GetBrushPos(), 
                 check.origin, 1, Color(255,0,255), true)
             end
