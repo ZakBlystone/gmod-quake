@@ -389,10 +389,26 @@ if SERVER then
     }
 
     local prev_origins = {}
+    local v_no_angle = Vector()
     local function pre_run_entities()
 
         local num_pushables = 0
         local psh_table = level.pushable_table
+
+        for k, ply in ipairs(level.players) do
+            if not ply:Alive() then continue end
+            num_pushables = num_pushables + 1
+            local psh = psh_table[num_pushables]
+            psh.origin = ply.origin
+            psh.angles = v_no_angle
+            psh.ent = ply
+            psh.mins = ply.mins
+            psh.maxs = ply.maxs
+            psh.groundentity = ply.groundentity
+            psh.clipmask = 0
+            psh.IsItem = false
+            psh.svflags = 0
+        end
 
         for k, ent in ipairs(level.entities) do
 

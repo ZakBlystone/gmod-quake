@@ -47,6 +47,7 @@ function ENT:Initialize()
         if self.dmg == 0 then self.dmg = 2 end
 
         self.use = self.RotatingUse
+        self.blocked = door_blocked
 
         if bit.band(self.spawnflags, 1) ~= 0 then
             self.use(self, nil, nil)
