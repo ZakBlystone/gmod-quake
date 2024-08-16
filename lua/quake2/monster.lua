@@ -234,7 +234,7 @@ function monster_triggered_spawn(self)
 
 end
 
-function monster_triggered_spawn_use(other, activator)
+function monster_triggered_spawn_use(self, other, activator)
 
     --print("OK MONSTER WANTS TO SPAWN NOW: " .. tostring(self))
 
