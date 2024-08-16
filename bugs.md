@@ -20,6 +20,7 @@
 - soldiers sometimes go to "stand" state between shots
 - pressing enter to load game persists and activates powerup on load
 - main menu usable while console is open
+- yellow lasers on jail3 are already disabled before disabling in jail2
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -57,8 +58,6 @@
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity
 - exit still prints forcefield warning even through CPU is destroyed (double-check)
-##### city3.bsp
-- security pass is inside geo, but can still grab
 
 ## playable up to
 - boss1.bsp
@@ -73,6 +72,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- security pass is inside geo, but can still grab on city3 [FIXED]
 - lava doesn't hurt monsters [FIXED]
 - in ware1 the boxes on the conveyor flicker for a frame when teleporting [FIXED]
 - crusher entities don't crush things [FIXED]

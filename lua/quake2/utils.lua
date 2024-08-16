@@ -279,4 +279,47 @@ if SERVER then
 
     end
 
+    local m_pi = math.pi
+    local m_cos = math.cos
+    local m_sin = math.sin
+    local m_rad = math.rad
+    local __vmeta = FindMetaTable("Vector")
+    local __vunpack = __vmeta.Unpack
+    local __vsetunpacked = __vmeta.SetUnpacked
+    function AngleVectors(angles, forward, right, up)
+
+        local p,y,r = __vunpack(angles)
+        local angle = m_rad(y)
+        local sy = m_sin(angle)
+        local cy = m_cos(angle)
+        local angle = m_rad(p)
+        local sp = m_sin(angle)
+        local cp = m_cos(angle)
+        local angle = m_rad(r)
+        local sr = m_sin(angle)
+        local cr = m_cos(angle)
+
+        __vsetunpacked(
+            forward,
+            cp * cy,
+            cp * sy,
+            -sp
+        )
+
+        __vsetunpacked(
+            right,
+            -1 * sr * sp * cy - cr * -sy,
+            -1 * sr * sp * sy - cr * cy,
+            -1 * sr * cp
+        )
+
+        __vsetunpacked(
+            up,
+            cr * sp * cy - sr * -sy,
+            cr * sp * sy - sr * cy,
+            cr * cp
+        )
+
+    end
+
 end

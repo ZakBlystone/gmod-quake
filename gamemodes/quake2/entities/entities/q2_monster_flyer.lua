@@ -12,7 +12,6 @@ ENT.Model = "models/monsters/flyer/tris.md2"
 ENT.StartHealth = 50
 ENT.GibHealth = -50
 ENT.ShouldGib = false
-ENT.CanFly = true
 ENT.SpawnHeightOffset = 30
 
 ENT.Sound_Idle = Sound("quake2/flyer/flyidle1.wav")
@@ -37,7 +36,7 @@ function ENT:Initialize()
 
 	if self.LoadingSave then return end
 
-    self:InitBox( Vector(-16,-16,-24), Vector(16,16,32), MOVETYPE_FLY )
+    self:InitBox( Vector(-16,-16,-24), Vector(16,16,32), MOVETYPE_STEP )
 
     if SERVER then
 		self.info.stand = self.Stand

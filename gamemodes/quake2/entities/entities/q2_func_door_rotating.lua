@@ -31,6 +31,7 @@ function ENT:Initialize()
 
         self.angles:SetUnpacked(0,0,0)
         self.movedir:Mul(0)
+        self.blocked = door_blocked
 
         if bit.band(self.spawnflags, DOOR_X_AXIS) ~= 0 then
             self.movedir.z = 1.0

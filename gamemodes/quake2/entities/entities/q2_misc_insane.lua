@@ -53,7 +53,7 @@ function ENT:Initialize()
         end
 
         if bit.band(self.spawnflags, 8) ~= 0 then
-            self:InitBox( Vector(-16,0,0), Vector(16,8,32), MOVETYPE_FLY )
+            self:InitBox( Vector(-16,0,0), Vector(16,8,32), MOVETYPE_STEP )
             self:SetFlag(FL_NO_KNOCKBACK)
             flymonster_start(self)
         else

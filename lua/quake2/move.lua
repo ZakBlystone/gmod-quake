@@ -13,7 +13,7 @@ end
 
 function move_check_ground(ent)
 
-    if ent.CanFly or ent.CanSwim then
+    if bit.band(ent.flags, bit.bor(FL_FLY, FL_SWIM)) ~= 0 then
         return
     end
 
@@ -121,7 +121,7 @@ function move_step(ent, move, relink)
     new_org:Set(old_org)
     new_org:Add(move)
 
-    if ent.CanFly or ent.CanSwim then
+    if bit.band(ent.flags, bit.bor(FL_FLY, FL_SWIM)) ~= 0 then
 
         for i=1, 2 do
             
@@ -136,7 +136,7 @@ function move_step(ent, move, relink)
                 local dz = ent.origin.z - ent.goalentity:GetPos().z
                 if ent.goalentity.client then
                     if dz > 40 then new_org.z = new_org.z - 8 end
-                    if not (ent.CanSwim and water_level < 2) then
+                    if not (bit.band(ent.flags, FL_SWIM) ~= 0 and water_level < 2) then
                         if dz < 30 then
                             new_org.z = new_org.z + 8
                         end
@@ -158,7 +158,7 @@ function move_step(ent, move, relink)
             local trace = move_trace(ent.origin, mins, maxs, new_org, ent, MASK_NPCSOLID)
 
             -- fly monsters don't enter water voluntarily
-            if ent.CanFly then
+            if bit.band(ent.flags, FL_FLY) ~= 0 then
                 if water_level == 0 then
                     local test = trace.endpos + Vector(0,0, mins.z + 1 )
                     if bit.band(point_contents(test), MASK_WATER) ~= 0 then
@@ -168,7 +168,7 @@ function move_step(ent, move, relink)
             end
 
             -- swim monsters don't exit water voluntarily
-            if ent.CanSwim then
+            if bit.band(ent.flags, FL_SWIM) ~= 0 then
                 if water_level < 2 then
                     local test = trace.endpos + Vector(0,0, mins.z + 1 )
                     if bit.band(point_contents(test), MASK_WATER) == 0 then
@@ -436,7 +436,7 @@ function move_to_goal(ent, dist)
     local goal = ent.goalentity
     if not IsValid(goal) then return end
 
-    if not IsValid(ent.groundentity) and not (ent.CanFly or ent.CanSwim) then
+    if not IsValid(ent.groundentity) and bit.band(ent.flags, bit.bor(FL_FLY, FL_SWIM)) == 0 then
         --return
     end
 
@@ -454,7 +454,7 @@ local walk_vec = Vector()
 function move_walk(ent, yaw, dist)
 
     local ground = ent.groundentity
-    if not IsValid(ground) and not (ent.CanFly or ent.CanSwim) then -- TODO: Fix ground entity stuff :/
+    if not IsValid(ground) and bit.band(ent.flags, bit.bor(FL_FLY, FL_SWIM)) == 0 then -- TODO: Fix ground entity stuff :/
         --print("NOT ON GROUND")
         --return
     end

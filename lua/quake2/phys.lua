@@ -217,14 +217,16 @@ local function phys_test_entity_pos( ent )
         mask = MASK_SOLID
     end
 
+    if ent.mins == ent.maxs then return false end
+
     local trace = gi.trace( 
         ent.origin, 
         ent.mins, ent.maxs,
         ent.origin, ent.ent, mask )
 
     if trace.startsolid then
-        if HasFlagSV(ent, SVF_DEADMONSTER) and IsValid(trace.ent) then
-            if trace.ent.client ~= nil or HasFlagSV(trace.ent, SVF_MONSTER) then
+        if HasFlagSV(ent, SVF_DEADMONSTER) then
+            if IsValid(trace.ent) and (trace.ent.client ~= nil or HasFlagSV(trace.ent, SVF_MONSTER)) then
                 return false
             end
         end
@@ -261,13 +263,27 @@ local __vset = vmeta.Set
 local __vadd = vmeta.Add
 local __vsub = vmeta.Sub
 local __vmul = vmeta.Mul
+local __vdot = vmeta.Dot
+local __vsetunpacked = vmeta.SetUnpacked
 
 local v_prev_origin = Vector()
+local v_forward = Vector()
+local v_right = Vector()
+local v_up = Vector()
+local v_org = Vector()
+local v_org2 = Vector()
+local v_move2 = Vector()
+local a_temp = Angle()
+local a_prev_angles = Angle()
 function phys_push( pusher, move, amove )
 
     local dbg = cvar_debug_pushers:GetBool()
 
     __vset(v_prev_origin, pusher.origin )
+
+    __vset(v_org, vec3_origin)
+    __vsub(v_org, amove)
+    AngleVectors(v_org, v_forward, v_right, v_up)
 
     num_pushed = num_pushed + 1
     local t = pushed[num_pushed]
@@ -278,7 +294,10 @@ function phys_push( pusher, move, amove )
     __vadd(pusher.origin, move )
     __vadd(pusher.angles, amove )
 
+    a_temp:SetUnpacked( pusher.angles:Unpack() )
+    a_prev_angles:Set(a_temp)
     pusher:QSetPos( pusher.origin )
+    pusher:QSetAngles( a_temp )
 
     if not pusher.PhysVirtual then
 
@@ -300,7 +319,7 @@ function phys_push( pusher, move, amove )
         local check = psh_table[i]
         if check.groundentity ~= pusher then
             local overlap = util.IsOBBIntersectingOBB( 
-                p_origin, angle_zero, p_mins, p_maxs,
+                p_origin, a_temp, p_mins, p_maxs,
                 check.origin, angle_zero, check.mins, check.maxs, 0 )
             if not overlap then continue end
             if not phys_test_entity_pos(check) then continue end
@@ -314,13 +333,25 @@ function phys_push( pusher, move, amove )
             __vset(t.origin, check.origin )
             __vset(t.angles, check.angles )
 
+            __vadd(check.origin, move)
+
+            __vset(v_org, check.origin)
+            __vsub(v_org, p_origin)
+            local rx = __vdot(v_org, v_forward)
+            local ry = -__vdot(v_org, v_right)
+            local rz = __vdot(v_org, v_up)
+            __vsetunpacked(v_org2, rx, ry, rz)
+            __vset(v_move2, v_org2)
+            __vsub(v_move2, v_org)
+            __vadd(check.origin, v_move2)
+
             if dbg then
-                print("PUSH: " .. tostring(check.ent) .. " : " .. tostring(move))
-                debugoverlay.Line(pusher:GetBrushPos(), 
+                print(v_move2)
+                print("PUSH: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))
+                debugoverlay.Line(p_origin, 
                 check.origin, 1, Color(255,0,255), true)
             end
 
-            __vadd(check.origin, move)
 
             if check.groundentity ~= pusher then
                 check.groundentity = nil
@@ -362,12 +393,14 @@ function phys_push( pusher, move, amove )
         end
 
         pusher:QSetPos( v_prev_origin )
+        pusher:QSetAngles( a_prev_angles )
         return false
 
     end
 
     -- TODO: touch triggers??? (g_phys.c : 776)
     pusher:QSetPos( v_prev_origin )
+    pusher:QSetAngles( a_prev_angles )
     return true
 
 end
@@ -555,8 +588,8 @@ function phys_step( ent )
 
     local hitsound = false
     if not was_on_ground then
-        if not ent.CanFly then
-            if not (ent.CanSwim and water_level > 2) then
+        if bit.band(ent.flags, FL_FLY) == 0 then
+            if not (bit.band(ent.flags, FL_SWIM) ~= 0 and water_level > 2) then
                 if ent.velocity.z < -(800 * 0.1) then -- TODO: Actual sv_gravity value here
                     hitsound = true
                 end
@@ -568,7 +601,7 @@ function phys_step( ent )
         end
     end
 
-    if ent.CanFly and ent.velocity.z ~= 0 then
+    if bit.band(ent.flags, FL_FLY) ~= 0 and ent.velocity.z ~= 0 then
         local speed = math.abs(ent.velocity.z)
         local control = math.min(speed, PHYS_STOPSPEED)
         local friction = PHYS_FRICTION / 3
@@ -579,7 +612,7 @@ function phys_step( ent )
         ent.velocity.z = ent.velocity.z * newspeed
     end
 
-    if ent.CanSwim and ent.velocity.z ~= 0 then
+    if bit.band(ent.flags, FL_SWIM) ~= 0 and ent.velocity.z ~= 0 then
         local speed = math.abs(ent.velocity.z)
         local control = math.min(speed, PHYS_STOPSPEED)
         local newspeed = speed - level.frametime * control * PHYS_WATERFRICTION * water_level
@@ -590,7 +623,7 @@ function phys_step( ent )
     end
 
     if ent.velocity:Length() ~= 0 then
-        if was_on_ground or (ent.CanSwim or ent.CanFly) then
+        if was_on_ground or bit.band(ent.flags, bit.bor(FL_SWIM, FL_FLY)) ~= 0 then
             if not (ent:Health() <= 0 and not move_check_bottom(ent)) then
                 local vel = ent.velocity
                 local speed = math.sqrt(vel.x * vel.x + vel.y * vel.y)

@@ -179,8 +179,7 @@ end
 function monster_death_use(self)
 
     self.m_iClass = CLASS_NONE
-    self.CanFly = false
-    self.CanSwim = false
+    self.flags = bit.band(self.flags, bit.bnot(bit.bor(FL_FLY, FL_SWIM)))
     self.info.ai_flags = bit.band(self.info.ai_flags, AI_GOOD_GUY)
 
     if self.item then
@@ -212,14 +211,7 @@ function monster_triggered_spawn(self)
     self:ClearFlagSV(SVF_NOCLIENT)
     self.air_finished = level.time + 12
     self.takedamage = DAMAGE_AIM
-
-    if self.CanSwim then
-        self.movetype = MOVETYPE_STEP
-    elseif self.CanFly then
-        self.movetype = MOVETYPE_FLY
-    else
-        self.movetype = MOVETYPE_STEP
-    end
+    self.movetype = MOVETYPE_STEP
 
     monster_start_go(self)
 
@@ -367,6 +359,7 @@ function flymonster_start(self)
 
     self:SetFlag( FL_FLY )
     self.think = flymonster_start_go
+    self.flags = bit.bor(self.flags, FL_FLY)
     monster_start(self)
 
 end
@@ -392,6 +385,7 @@ end
 function swimmonster_start(self)
 
     self.think = swimmonster_start_go
+    self.flags = bit.bor(self.flags, FL_SWIM)
     monster_start(self)
 
 end
@@ -646,7 +640,7 @@ function M_WorldEffects(ent)
     local t = ent:GetTable()
     local world = game.GetWorld()
     if ent:Health() > 0 then
-        if not t.CanSwim then
+        if bit.band(t.flags, FL_SWIM) == 0 then
             if t.waterlevel < 3 then
                 t.air_finished = level.time + 12
             elseif t.air_finished < level.time then

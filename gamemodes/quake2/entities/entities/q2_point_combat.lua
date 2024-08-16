@@ -46,7 +46,7 @@ function ENT:CombatTouch(other)
 
         self.target = nil
 
-    elseif bit.band(self.spawnflags, 1) ~= 0 and not (other.CanSwim or other.CanFly) then
+    elseif bit.band(self.spawnflags, 1) ~= 0 and not (HasFlag(other, FL_SWIM) or HasFlag(other, FL_FLY)) then
 
         other.info.pause_time = level.time + 100000000
         SetFlagAI( other, AI_STAND_GROUND )

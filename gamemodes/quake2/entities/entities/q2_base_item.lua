@@ -57,7 +57,8 @@ function ENT:Initialize()
 
     BaseClass.Initialize(self)
 
-    self:InitBox(Vector(-16,-16,-16), Vector(16,16,16), MOVETYPE_TOSS)
+    -- we're making items slightly smaller here to fix epsilon issues
+    self:InitBox(Vector(-15,-15,-15), Vector(15,15,15), MOVETYPE_TOSS)
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then

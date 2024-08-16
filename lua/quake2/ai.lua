@@ -806,7 +806,7 @@ function monster_check_attack(self)
         return true
     end
 
-    if self.CanFly then
+    if HasFlag(self, FL_FLY) then
         if math.random() < 0.3 then
             self.info.attack_state = AS_SLIDING
         else
@@ -1089,7 +1089,7 @@ function ai_run(self, dist)
         if IsValid(self.enemy) then
             --print("I'm moving to: " .. tostring(self.enemy) .. " " .. tostring(self.enemy:GetPos()))
         else
-            print("The sound is gone, I cannot find it")
+            --print("The sound is gone, I cannot find it")
         end
 
         move_to_goal(self, dist)

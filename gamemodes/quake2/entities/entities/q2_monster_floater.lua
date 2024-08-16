@@ -11,7 +11,6 @@ ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/float/tris.md2"
 ENT.StartHealth = 200
 ENT.GibHealth = -80
-ENT.CanFly = true
 ENT.SpawnHeightOffset = 30
 
 ENT.Sound_Idle = Sound("quake2/floater/fltidle1.wav")
@@ -30,7 +29,7 @@ function ENT:Initialize()
 
     if SERVER then
 
-        self:InitBox( Vector(-24,-24,-24), Vector(24,24,32), MOVETYPE_FLY )
+        self:InitBox( Vector(-24,-24,-24), Vector(24,24,32), MOVETYPE_STEP )
         self.die = self.FloaterDie
         self.pain = self.FloaterPain
         self.mass = 300

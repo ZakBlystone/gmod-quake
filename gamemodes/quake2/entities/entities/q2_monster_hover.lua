@@ -11,7 +11,6 @@ ENT.Category = "Quake 2 Monsters"
 ENT.Model = "models/monsters/hover/tris.md2"
 ENT.StartHealth = 240
 ENT.GibHealth = -100
-ENT.CanFly = true
 ENT.SpawnHeightOffset = 30
 
 ENT.Sound_Idle = Sound("quake2/hover/hovidle1.wav")
@@ -32,7 +31,7 @@ function ENT:Initialize()
 
     if SERVER then
 
-        self:InitBox( Vector(-24,-24,-24), Vector(24,24,32), MOVETYPE_FLY )
+        self:InitBox( Vector(-24,-24,-24), Vector(24,24,32), MOVETYPE_STEP )
         self.die = self.HoverDie
         self.pain = self.HoverPain
         self.mass = 150

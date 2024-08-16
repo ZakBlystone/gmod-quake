@@ -16,15 +16,6 @@ ENT.Model = "models/deadbods/dude/tris.md2"
 
 local model_powerscreen = "models/items/armor/effect/tris.md2"
 
-function ENT:CheckGround()
-
-    if self.CanSwim or self.CanFly then return end
-    if self.velocity.z > 100 then
-        self.groundentity = nil return
-    end
-
-end
-
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
