@@ -78,7 +78,7 @@ function ENT:Initialize()
         if self.health ~= 0 then
             self.takedamage = DAMAGE_YES
             self.dir = self.DoorKilled
-            self.maxhealth = self.health
+            self.max_health = self.health
         end
 
         if self.targetname ~= nil and self.message ~= nil then
@@ -128,7 +128,7 @@ function ENT:DoorKilled(other, dmg)
 
     local ent = self.teammaster
     while ent do
-        ent.health = ent.maxhealth
+        ent.health = ent.max_health
         ent.takedamage = DAMAGE_NO
         ent = ent.teamchain
     end

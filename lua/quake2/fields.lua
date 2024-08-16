@@ -43,6 +43,7 @@ fields = {
     {"style", "style", F_INT},
     {"count", "count", F_INT},
     {"health", "health", F_INT},
+    {"max_health", "max_health", F_INT},
     {"sounds", "sounds", F_INT},
     {"light", nil, F_IGNORE},
     {"dmg", "dmg", F_INT},

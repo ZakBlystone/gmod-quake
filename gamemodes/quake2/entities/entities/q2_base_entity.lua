@@ -490,7 +490,7 @@ function ENT:InitFields()
     self.teammaster = nil
     self.teamchain = nil
     self.health = 0
-    self.maxhealth = 0
+    self.max_health = 0
     self.moveinfo = {
         state = 0,
         start_origin = Vector(0,0,0),
