@@ -306,7 +306,7 @@ function ENT:TankRefireBlaster()
 
     local skill = session_get().skill
     if skill >= SKILL_HARD then
-        if self.enemy:Health() > 0 and ai_visible(self, self.enemy) then
+        if IsValid(self.enemy) and self.enemy:Health() > 0 and ai_visible(self, self.enemy) then
             if math.random() <= 0.6 then
                 self.info.currentmove = self.Tank_Move_Attack_Blast
                 return
@@ -322,7 +322,7 @@ function ENT:TankRefireRocket()
 
     local skill = session_get().skill
     if skill >= SKILL_HARD then
-        if self.enemy:Health() > 0 and ai_visible(self, self.enemy) then
+        if IsValid(self.enemy) and self.enemy:Health() > 0 and ai_visible(self, self.enemy) then
             if math.random() <= 0.4 then
                 self.info.currentmove = self.Tank_Move_Attack_Fire_Rocket
                 return
