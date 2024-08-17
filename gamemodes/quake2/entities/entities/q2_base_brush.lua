@@ -304,25 +304,22 @@ if SERVER then
         self.prev_origin = self.prev_origin or Vector()
         self.prev_origin:Set(self.origin)
 
-        self:RunPhysics()
+        self.prev_velocity = self.prev_velocity or Vector()
+        self.prev_velocity:Set(self.velocity)
 
     end
     
     function ENT:QPostFrame()
 
-        if self.PhysVirtual and self.origin == self.prev_origin then
-        
-            local target = self
-            if self.UseSourceAnalog then target = self.analog end
-
-            target:SetLocalVelocity( vec3_origin )
-
-        end
+        self:RunPhysics()
 
     end
 
     function ENT:RunPhysics()
 
+        -- So the approach here is to move the brush to where it was
+        -- at the beginning of the virtual tick, and give it velocity to 
+        -- move in realtime to the current origin.
         if self.PhysVirtual and self.PhysVirtualSync then
 
             local target = self
@@ -331,13 +328,13 @@ if SERVER then
             local ax,ay,az = self.angles:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
             if self.UseSourceAnalog then
-                target:SetPos( self.origin )
+                target:SetPos( self.prev_origin )
                 --self.origin = self.analog:GetPos()
                 --[[if self:GetClass() == "q2_func_water" then
                     print("WATER: [" .. self:EntIndex() ..  "] pos: " .. tostring(self.origin) .. " vel: " .. tostring(self.velocity))
                 end]]
             else
-                target:QSetPos( self.origin )
+                target:QSetPos( self.prev_origin )
             end
             target:SetAngles( temp_angle )
         
@@ -348,10 +345,15 @@ if SERVER then
             local target = self
             if self.UseSourceAnalog then target = self.analog end
 
+            local vel = self.prev_velocity
+            if self.prev_origin == self.origin then
+                vel = vec3_origin
+            end
+
             local ax,ay,az = self.avelocity:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
             temp_angle:Mul(level.relative_time_correction)
-            target:SetLocalVelocity( self.velocity * level.relative_time_correction )
+            target:SetLocalVelocity( vel * level.relative_time_correction )
             target:SetLocalAngularVelocity( temp_angle)
             target:SetMoveType(_G.MOVETYPE_PUSH)
             target:SetSaveValue("m_flMoveDoneTime", CurTime() + 10)

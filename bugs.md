@@ -19,6 +19,8 @@
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
 - objective computer counters don't reset when loading a game
+- some monster traps (like the tank trap in fact2) have a monster_clip around
+  the rim. Monsters get pushed up into it and get stuck.
 
 ### Multiplayer
 - entities do not interpolate angles correctly

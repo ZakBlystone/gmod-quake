@@ -231,7 +231,7 @@ local function phys_test_entity_pos( ent )
             end
         end
 
-        return true
+        return true, trace.ent
     end
 
     return false
@@ -313,6 +313,7 @@ function phys_push( pusher, move, amove )
     local p_origin = pusher.origin
     local p_mins = pusher.mins
     local p_maxs = pusher.maxs
+
     local psh_table = level.pushable_table
     for i=1, level.num_pushables do
 
@@ -345,22 +346,37 @@ function phys_push( pusher, move, amove )
             __vsub(v_move2, v_org)
             __vadd(check.origin, v_move2)
 
-            if dbg then
-                print(v_move2)
-                print("PUSH: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))
-                debugoverlay.Line(p_origin, 
-                check.origin, 1, Color(255,0,255), true)
-            end
-
-
             if check.groundentity ~= pusher then
                 check.groundentity = nil
             end
 
             if check.IsItem then continue end
 
-            local block = phys_test_entity_pos(check)
-            if not block then continue end
+            local block, blocked_by = phys_test_entity_pos(check)
+            if not block then 
+
+                if dbg then
+                    print("PUSH: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))
+                    debugoverlay.BoxAngles(check.origin - move, check.mins, check.maxs, angle_zero, 0.1, Color(255,120,0,20))
+                    debugoverlay.BoxAngles(check.origin, check.mins, check.maxs, angle_zero, 0.1, Color(255,120,0,150))
+                    debugoverlay.BoxAngles(p_origin - move, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,20))
+                    debugoverlay.BoxAngles(p_origin, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,150))
+                end
+                continue
+            
+            else
+
+                if dbg then
+                    --level.pause = true
+                    print("BLOCKING: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))
+                    print("PUSHED ENTITY BLOCKED BY: " .. tostring(blocked_by))
+                    debugoverlay.BoxAngles(check.origin - move, check.mins, check.maxs, angle_zero, 0.1, Color(255,0,0,20))
+                    debugoverlay.BoxAngles(check.origin, check.mins, check.maxs, angle_zero, 0.1, Color(255,0,0,150))
+                    debugoverlay.BoxAngles(p_origin - move, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,20))
+                    debugoverlay.BoxAngles(p_origin, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,150))
+                end
+
+            end
 
             __vsub(check.origin, move)
             block = phys_test_entity_pos(check)
@@ -399,8 +415,6 @@ function phys_push( pusher, move, amove )
     end
 
     -- TODO: touch triggers??? (g_phys.c : 776)
-    pusher:QSetPos( v_prev_origin )
-    pusher:QSetAngles( a_prev_angles )
     return true
 
 end
@@ -479,6 +493,7 @@ function phys_flymove( ent, time, mask )
 
         local endpos = ent.origin + ent.velocity * time_left
         local trace = gi.trace(ent.origin, ent.mins, ent.maxs, endpos, ent, mask)
+
         if trace.allsolid then
             --print("ENT STUCKSOLID 1 : " .. tostring(ent)) --TODO: FIX
             ent.velocity:SetUnpacked(0,0,0)
