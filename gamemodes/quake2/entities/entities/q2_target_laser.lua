@@ -177,8 +177,6 @@ end
 
 function ENT:LaserOn()
 
-    print("LASER TURN ON: " .. tostring(self))
-
     self.spawnflags = bit.bor(self.spawnflags, 1)
     self:ClearFlagSV(SVF_NOCLIENT)
     self:LaserThink()
@@ -186,8 +184,6 @@ function ENT:LaserOn()
 end
 
 function ENT:LaserOff()
-
-    print("LASER TURN OFF: " .. tostring(self))
 
     self.spawnflags = bit.band(self.spawnflags, bit.bnot(1))
     self:SetFlagSV(SVF_NOCLIENT)
