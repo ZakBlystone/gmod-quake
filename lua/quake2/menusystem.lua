@@ -62,6 +62,16 @@ local function M_TrapKey(key)
 
 end
 
+function M_IsKeyTrapped(key)
+
+    if not input.IsKeyDown(key) then
+        trap_keys[key] = nil
+        return false 
+    end
+    return trap_keys[key] ~= nil
+
+end
+
 function M_UpdateKeys()
 
     local page = M_ActivePage()

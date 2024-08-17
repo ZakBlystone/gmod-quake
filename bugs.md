@@ -18,9 +18,8 @@
 - p_trace tries to access player bounds before player is ready on map start
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
-- pressing enter to load game persists and activates powerup on load
-- main menu usable while console is open
 - yellow lasers on jail3 are already disabled before disabling in jail2
+- objective computer counters don't reset when loading a game
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -49,6 +48,7 @@
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
+- lasers not active in starting area
 ##### biggun.bsp
 - most of the logic here is a bit messed up
 ##### lab.bsp
@@ -58,6 +58,8 @@
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity
 - exit still prints forcefield warning even through CPU is destroyed (double-check)
+##### jail1.bsp
+- 2 of the security lasers are not visible but do activate
 
 ## playable up to
 - boss1.bsp
@@ -72,6 +74,8 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- pressing enter to load game persists and activates powerup on load [FIXED]
+- main menu usable while console is open [FIXED]
 - security pass is inside geo, but can still grab on city3 [FIXED]
 - lava doesn't hurt monsters [FIXED]
 - in ware1 the boxes on the conveyor flicker for a frame when teleporting [FIXED]

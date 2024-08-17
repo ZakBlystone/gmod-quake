@@ -781,6 +781,8 @@ hook.Add("HUDPaint", "q2_draw_hud", function()
 
     if M_MenuIsOpen() then
 
+        M_UpdateKeys()
+
         local w, h = ScrW(),ScrH()
         local p = 0.5
         surface.SetMaterial(stipple)

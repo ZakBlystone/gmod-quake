@@ -147,7 +147,6 @@ if CLIENT then
     hook.Add("CreateMove", "q2_keyinput_tick", function(cmd)
 
         if M_MenuIsOpen() then
-            M_UpdateKeys()
             cmd:ClearButtons()
             cmd:ClearMovement()
             cmd:SetViewAngles(latch_view_angle)
@@ -171,6 +170,7 @@ if CLIENT then
         end
 
         --print("CL TICK")
+        local enter_trapped = M_IsKeyTrapped(KEY_ENTER)
         if input.IsKeyDown(KEY_LBRACKET) then
             --print("INV PREV")
             cmd:AddKey(IN_Q2INV_PREV)
@@ -179,7 +179,9 @@ if CLIENT then
             cmd:AddKey(IN_Q2INV_NEXT)
         elseif input.IsKeyDown(KEY_ENTER) then
             --print("INV USE")
-            cmd:AddKey(IN_Q2INV_USE)
+            if not enter_trapped then
+                cmd:AddKey(IN_Q2INV_USE)
+            end
         end
 
 
