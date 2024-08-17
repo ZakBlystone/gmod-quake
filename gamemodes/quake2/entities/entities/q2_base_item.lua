@@ -46,8 +46,9 @@ function ENT:SVInitializeItem()
     self:SetSolidFlags(bit.bor(FSOLID_CUSTOMRAYTEST, FSOLID_CUSTOMBOXTEST, FSOLID_TRIGGER))
     self:SetFlagFX( item.world_model_flags )
 
+    self.movetype = MOVETYPE_NONE
     self.think = self.DropItemToFloor
-    self.nextthink = level.time + 2 * level.frametime
+    self.nextthink = level.time + 3 * level.frametime
     self.count = item.count or self.count
     self.style = item.style or self.style
 
@@ -90,6 +91,7 @@ function ENT:DropItemToFloor()
     --TODO: Handle this properly for items: g_items.c : 1387
     self:QDropToFloor()
 
+    self.movetype = MOVETYPE_TOSS
     self.touch = self.TouchItem
 
     if bit.band(self.spawnflags, ITEM_NO_TOUCH) ~= 0 then
