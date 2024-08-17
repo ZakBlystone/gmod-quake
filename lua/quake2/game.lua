@@ -104,11 +104,6 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
         tr = util.TraceLine( t_line )
     end
 
-    if tr.StartSolid then
-        toi = 0
-        tr.Fraction = 0
-    end
-
     t_vec:Set(endpos)
     t_vec:Sub(origin)
     local len = t_vec:Length()
@@ -126,8 +121,6 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
             if p_toi <= toi then
                 --print("P_HIT: " .. tostring(p_toi / len))
                 tr.Fraction = p_toi / len
-                tr.StartSolid = false
-                tr.AllSolid = false
                 tr.HitNormal = p_nrm
                 tr.HitPos = p_res
                 tr.Contents = CONTENTS_SOLID

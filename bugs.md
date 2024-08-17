@@ -18,7 +18,6 @@
 - p_trace tries to access player bounds before player is ready on map start
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
-- yellow lasers on jail3 are already disabled before disabling in jail2
 - objective computer counters don't reset when loading a game
 
 ### Multiplayer
@@ -48,12 +47,8 @@
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
-- lasers not active in starting area
 ##### biggun.bsp
 - most of the logic here is a bit messed up
-##### lab.bsp
-- lasers not working on lab tables
-- chick trap at end of level doesn't move monsters into position
 ##### command.bsp
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity
@@ -74,6 +69,10 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- chick trap at end of level doesn't move monsters into position [FIXED]
+- lasers not working on lab tables [FIXED]
+- lasers not active in starting area [FIXED]
+- yellow lasers on jail3 are already disabled before disabling in jail2 [FIXED]
 - pressing enter to load game persists and activates powerup on load [FIXED]
 - main menu usable while console is open [FIXED]
 - security pass is inside geo, but can still grab on city3 [FIXED]

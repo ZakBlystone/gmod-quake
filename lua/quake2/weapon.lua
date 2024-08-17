@@ -130,7 +130,7 @@ function weapon_fire_lead(self, start, aimdir, damage, kick, te_impact, hspread,
 
 	local tr = gi.trace(self:GetPos(), nil, nil, start, self, MASK_SHOT)
 
-	if true then --tr.fraction >= 1.0
+	if tr.fraction >= 1.0 then --tr.fraction >= 1.0
 
 		local ang = aimdir:Angle()
 		local forward = ang:Forward()
