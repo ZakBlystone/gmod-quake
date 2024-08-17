@@ -24,7 +24,7 @@ function ENT:Initialize()
         G_SetMoveDir(self.q2_angles, self.movedir)
         self.angles:Mul(0)
         self.movetype = MOVETYPE_STOP
-        self:SetSolid(SOLID_BSP)
+        self:SetSolid(SOLID_VPHYSICS)
 
         if self.speed == 0 then self.speed = 40 end
         if self.accel == 0 then self.accel = self.speed end

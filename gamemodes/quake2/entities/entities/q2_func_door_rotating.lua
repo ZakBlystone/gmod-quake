@@ -55,7 +55,7 @@ function ENT:Initialize()
         self.moveinfo.distance = spawn_temp.distance
 
         self.movetype = MOVETYPE_PUSH
-        self:SetSolid(SOLID_BSP)
+        self:SetSolid(SOLID_VPHYSICS)
         self.use = door_use
 
         if self.speed == 0 then self.speed = 100 end

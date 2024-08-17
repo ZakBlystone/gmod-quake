@@ -16,7 +16,7 @@ function ENT:Initialize()
     if SERVER then
         
         self.movetype = MOVETYPE_PUSH
-        self:SetSolid(SOLID_BSP)
+        self:SetSolid(SOLID_VPHYSICS)
 
     end
 

@@ -34,7 +34,7 @@ function ENT:Initialize()
             if self.model ~= nil then
                 self:SetModel( self.model )
                 self:QSetAngles(Angle(0,0,0))
-                self:SetSolid(SOLID_BSP)
+                self:SetSolid(SOLID_VPHYSICS)
                 self:SetMoveType(MOVETYPE_NONE)
                 self.mins, self.maxs = self:GetCollisionBounds()
                 self.size = self.maxs - self.mins

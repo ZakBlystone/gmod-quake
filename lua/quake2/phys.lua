@@ -514,7 +514,7 @@ function phys_flymove( ent, time, mask )
 
         if trace.plane.normal.z > 0.7 then
             blocked = bit.bor(blocked, 1)
-            if IsValid(hit) and hit:GetSolid() == SOLID_BSP then -- TODO: Worldspawn?
+            if IsValid(hit) and (hit:GetSolid() == SOLID_VPHYSICS or hit:GetSolid() == SOLID_BSP) then -- TODO: Worldspawn?
                 ent.groundentity = hit
             end
         end

@@ -26,7 +26,7 @@ function ENT:Initialize()
         self:SetFlagSV(SVF_NOCLIENT)
         self.use = self.ExplosiveSpawn
     else
-        self:SetSolid(SOLID_BSP)
+        self:SetSolid(SOLID_VPHYSICS)
         if self.targetname then
             self.use = self.ExplosiveUse
         end
@@ -52,7 +52,7 @@ end
 
 function ENT:ExplosiveSpawn( other )
 
-    self:SetSolid(SOLID_BSP)
+    self:SetSolid(SOLID_VPHYSICS)
     self:ClearFlagSV(SVF_NOCLIENT)
     self.use = nil
     -- TODO: KillBox inside self

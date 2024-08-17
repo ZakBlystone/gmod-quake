@@ -64,7 +64,7 @@ function ENT:Initialize()
     end
 
     self:SetMoveType(_G.MOVETYPE_PUSH)
-    self:SetSolid(SOLID_BSP)
+    self:SetSolid(SOLID_VPHYSICS)
 
 end
 
