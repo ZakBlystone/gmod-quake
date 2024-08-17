@@ -107,11 +107,15 @@ if SERVER then
 
     function G_UseTargets( ent, activator, nodelay )
 
-        if not IsValid(activator) then return end
+        if not IsValid(activator) then print("IGNORE USE ON: " .. tostring(ent) .. ", NO ACTIVATOR!") return end
 
         if ent.delay ~= nil and ent.delay ~= 0 and not nodelay then
 
-            level_timer(level.time + ent.delay, ent, activator)
+            level_timer(level.time + ent.delay, {
+                message = ent.message,
+                target = ent.target,
+                killtarget = ent.killtarget,
+            }, activator)
             return
 
         end

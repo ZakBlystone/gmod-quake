@@ -362,6 +362,7 @@ if SERVER then
 
     function level_entity_removed(ent)
 
+        assert(level.running_frame == false, "Entity removed during frame")
         assert(ent ~= nil, "Null entity removed from level")
 
         local idx = level.entity_index[ent]
@@ -813,6 +814,7 @@ if SERVER then
 
     function level_run_frame()
 
+        level.running_frame = true
         if level.profile then FProfiler.start() end
 
         level.frame_gc = collectgarbage("count")
@@ -828,6 +830,7 @@ if SERVER then
             net.WriteUInt( level.framenum, 32 )
             net.Broadcast()
             if level.profile then FProfiler.stop() level.profile = false end
+            level.running_frame = false
             return 
         end
         level.step = false
@@ -1012,6 +1015,7 @@ if SERVER then
         ai_debug_broadcast()
 
         if level.profile then FProfiler.stop() level.profile = false end
+        level.running_frame = false
 
     end
 

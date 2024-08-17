@@ -116,7 +116,7 @@ function ENT:MultiTrigger()
     else
         self.touch = nil
         self.think = self.Remove
-        self.nextthink = level.time + level.frametime + self.delay
+        self.nextthink = level.time + level.frametime
     end
 
 end

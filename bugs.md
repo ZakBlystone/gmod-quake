@@ -52,8 +52,6 @@
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity
 - exit still prints forcefield warning even through CPU is destroyed (double-check)
-##### jail1.bsp
-- 2 of the security lasers are not visible but do activate
 
 ## playable up to
 - boss1.bsp
@@ -68,6 +66,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- jail1: 2 of the security lasers are not visible but do activate [FIXED]
 - enemies can walk in-air sometimes (move code not finished) [FIXED]
 - some monster traps (like the tank trap in fact2) have a monster_clip around
   the rim. Monsters get pushed up into it and get stuck. [FIXED]

@@ -390,7 +390,9 @@ function savegame_to_binary(flags, save_single_entity)
     if not save_single_entity then
         binwrite.uint32(#level.timers)
         for _,v in ipairs(level.timers) do
-            binwrite.int32(edict_index[safe_ent_index(v.ent)] or 0)
+            binwrite.nullstr(v.ent.message or str_null)
+            binwrite.nullstr(v.ent.target or str_null)
+            binwrite.nullstr(v.ent.killtarget or str_null)
             binwrite.int32(edict_index[safe_ent_index(v.activator)] or 0)
             binwrite.float32(v.time - level.time)
             binwrite.int32(v.idx)
@@ -522,8 +524,16 @@ function loadgame_from_binary(bin)
         level.timers = {}
         print("load " .. num_timers .. " timers")
         for i=1, num_timers do
+            local message = binread.nullstr()
+            local target = binread.nullstr()
+            local killtarget = binread.nullstr()
+            if message == str_null then message = nil end
+            if target == str_null then target = nil end
+            if killtarget == str_null then killtarget = nil end
             level.timers[#level.timers+1] = {
-                ent = edict_index[binread.int32()],
+                message = message,
+                target = target,
+                killtarget = killtarget,
                 activator = edict_index[binread.int32()],
                 time = level.time + binread.float32(),
                 idx = binread.int32(),
