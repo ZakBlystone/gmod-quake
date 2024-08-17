@@ -76,9 +76,9 @@ function ENT:Initialize()
             self.move.state = STATE_BOTTOM
         end
 
-        self.move.start_origin = self.pos1
+        self.move.start_origin:Set(self.pos1)
         self.move.start_angles:Set(self.angles)
-        self.move.end_origin = self.pos2
+        self.move.end_origin:Set(self.pos2)
         self.move.end_angles:Set(self.angles)
 
         self.move.speed = self.speed

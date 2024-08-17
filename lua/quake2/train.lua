@@ -16,7 +16,7 @@ function func_train_use( self, other, activator )
         end
 
         self.spawnflags = bit.band(self.spawnflags, bit.bnot(TRAIN_START_ON))
-        self.velocity = Vector(0,0,0)
+        self.velocity:Set(vec3_origin)
         self.nextthink = 0
     else
         if IsValid(self.target_ent) then
@@ -66,7 +66,7 @@ function func_train_wait( self )
         elseif bit.band(self.spawnflags, TRAIN_TOGGLE) ~= 0 then
             func_train_next(self)
             self.spawnflags = bit.band(self.spawnflags, bit.bnot(TRAIN_START_ON))
-            self.velocity = Vector(0,0,0)
+            self.velocity:Set(vec3_origin)
             self.nextthink = 0
         end
 
@@ -162,7 +162,7 @@ function func_train_next( self )
 
     local dest = ent:GetPos() - mins
     self.moveinfo.state = STATE_TOP
-    self.moveinfo.start_origin = Vector(self:GetPos())
+    self.moveinfo.start_origin:Set(self.origin)
     self.moveinfo.end_origin = dest
     phys_move_calc(self, dest, func_train_wait)
     self.spawnflags = bit.bor(self.spawnflags, TRAIN_START_ON)
@@ -177,7 +177,7 @@ function func_train_resume( self )
     local mins, maxs = self:GetCollisionBounds()
     local dest = ent:GetPos() - mins
     self.moveinfo.state = STATE_TOP
-    self.moveinfo.start_origin = Vector(self:GetPos())
+    self.moveinfo.start_origin:Set(self:GetPos())
     self.moveinfo.end_origin = dest
     phys_move_calc(self, dest, func_train_wait)
     self.spawnflags = bit.bor(self.spawnflags, TRAIN_START_ON)

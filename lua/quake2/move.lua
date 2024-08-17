@@ -287,14 +287,15 @@ function move_change_yaw(ent)
 end
 
 local v_move_step_direction_prev = Vector()
+local v_move_step_direction = Vector()
 function move_step_direction(ent, yaw, dist)
 
     ent.ideal_yaw = yaw
     move_change_yaw(ent)
 
     yaw = math.rad(yaw)
-    local vec = Vector( math.cos(yaw) * dist, math.sin(yaw) * dist, 0 )
-
+    local vec = v_move_step_direction
+    vec:SetUnpacked( math.cos(yaw) * dist, math.sin(yaw) * dist, 0 )
     v_move_step_direction_prev:Set( ent:GetPos() )
 
     if move_step(ent, vec, false) then

@@ -66,9 +66,9 @@ function ENT:Initialize()
         self.moveinfo.decel = self.decel
         self.moveinfo.wait = self.wait
 
-        self.moveinfo.start_origin = self.pos1
+        self.moveinfo.start_origin:Set(self.pos1)
         self.moveinfo.start_angles:Set(self.angles)
-        self.moveinfo.end_origin = self.pos2
+        self.moveinfo.end_origin:Set(self.pos2)
         self.moveinfo.end_angles:Set(self.angles)
 
     end

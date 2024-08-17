@@ -765,7 +765,7 @@ if SERVER then
 
         trail[#trail+1] = {
             angle = ply:GetAngles(),
-            pos = Vector(ply.origin) + Vector(0,0,24),
+            pos = ply.origin + Vector(0,0,24),
             viewheight = ply.viewheight,
             timestamp = level.time,
         }

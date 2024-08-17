@@ -534,6 +534,7 @@ function ai_attack_finished(self, time)
 
 end
 
+local v_ai_ply_sighting_offset = Vector(0,0,24)
 function ai_found_target(self)
 
     loop_safe()
@@ -556,10 +557,9 @@ function ai_found_target(self)
 
     self.show_hostile = level.time + 1
 
+    self.info.last_sighting:Set(self.enemy:GetPos())
     if self.enemy.client then
-        self.info.last_sighting:Set(self.enemy:GetPos() + Vector(0,0,24))
-    else
-        self.info.last_sighting:Set(self.enemy:GetPos())
+        self.info.last_sighting:Add(v_ai_ply_sighting_offset)
     end
     self.info.trail_time = level.time
 
@@ -982,10 +982,9 @@ function ai_check_attack(self)
 
     if enemy_vis then
         self.info.search_time = level.time + 5
+        self.info.last_sighting:Set(self.enemy:GetPos())
         if self.enemy.client then
-            self.info.last_sighting:Set(self.enemy:GetPos() + Vector(0,0,24))
-        else
-            self.info.last_sighting:Set(self.enemy:GetPos())
+            self.info.last_sighting:Add(v_ai_ply_sighting_offset)
         end
     end
 
@@ -1052,6 +1051,8 @@ local function ptrail_pick_next(self)
 end
 
 local v_ai_run_delta = Vector()
+local v_ai_left_target = Vector()
+local v_ai_right_target = Vector()
 function ai_run(self, dist)
 
     loop_safe()
@@ -1110,10 +1111,9 @@ function ai_run(self, dist)
     if enemy_vis then
         move_to_goal(self, dist)
         ClearFlagAI(self, AI_LOST_SIGHT)
+        self.info.last_sighting:Set(self.enemy:GetPos())
         if self.enemy.client then
-            self.info.last_sighting:Set(self.enemy:GetPos() + Vector(0,0,24))
-        else
-            self.info.last_sighting:Set(self.enemy:GetPos())
+            self.info.last_sighting:Add(v_ai_ply_sighting_offset)
         end
         self.info.trail_time = level.time
         return
@@ -1129,12 +1129,14 @@ function ai_run(self, dist)
     local save = self.goalentity
     self.goalentity = temp_goal
 
-    if IsValid(self.goalentity) then
-       debugoverlay.Line(self.origin, self.goalentity:GetPos(), 0.1, Color(206,0,34), true)
-       debugoverlay.Line(self.goalentity:GetPos(), self.goalentity:GetPos() + Vector(0,0,200), 0.1, Color(255,100,255), true)
-    end
+    if cvar_ai_debug:GetBool() then
+        if IsValid(self.goalentity) then
+        debugoverlay.Line(self.origin, self.goalentity:GetPos(), 0.1, Color(206,0,34), true)
+        debugoverlay.Line(self.goalentity:GetPos(), self.goalentity:GetPos() + Vector(0,0,200), 0.1, Color(255,100,255), true)
+        end
 
-    debugoverlay.Line(self.origin, self.info.last_sighting, 0.1, Color(255,136,0), true)
+        debugoverlay.Line(self.origin, self.info.last_sighting, 0.1, Color(255,136,0), true)
+    end
 
     local new = false
     local marker = nil
@@ -1200,8 +1202,8 @@ function ai_run(self, dist)
             local center = tr.fraction
             local d2 = d1 * ((center + 1) / 2)
             local angles = self:GetAngles()
-            local left_target = Vector()
-            local right_target = Vector()
+            local left_target = v_ai_left_target
+            local right_target = v_ai_right_target
 
             self.ideal_yaw = util.v_to_yaw(v)
             self:SetAngles(Angle(angles.p, self.ideal_yaw, angles.r))
