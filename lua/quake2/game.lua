@@ -63,7 +63,8 @@ end
 
 local t_num = 0
 local t_output = {}
-local t_line = {}
+local t_line_output = {}
+local t_line = { output = t_line_output }
 local t_hull = { output = t_output }
 local t_vec = Vector()
 local t_res_cache = {}
