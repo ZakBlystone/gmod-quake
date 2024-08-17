@@ -64,6 +64,7 @@ end
 local t_num = 0
 local t_output = {}
 local t_line_output = {}
+local t_line_output2 = {}
 local t_line = { output = t_line_output }
 local t_hull = { output = t_output }
 local t_vec = Vector()
@@ -103,6 +104,18 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
         t_line.filter = ent
         t_line.mask = mask or CONTENTS_SOLID
         tr = util.TraceLine( t_line )
+
+        -- If the trace starts in a solid we need to do a second trace.
+        -- This is because the trace hit the world, and not a potential entity.
+        -- If the second trace is closer, use it instead.
+        if tr.StartSolid then
+            t_line.output = t_line_output2
+            t_line.ignoreworld = true
+            local tr2 = util.TraceLine( t_line )
+            t_line.ignoreworld = false
+            t_line.output = t_line_output
+            if tr2.Fraction < tr.Fraction then tr = tr2 end
+        end
     end
 
     t_vec:Set(endpos)

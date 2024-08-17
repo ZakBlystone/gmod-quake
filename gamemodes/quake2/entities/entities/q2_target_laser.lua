@@ -8,6 +8,8 @@ ENT.Base = "q2_base_entity"
 ENT.PrintName = "Laser"
 ENT.Interpolated = false
 
+cvar_debug_lasers = CreateConVar("q2_debug_lasers", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -93,8 +95,8 @@ function ENT:LaserThink()
 
     if IsValid(self.enemy) then
         v_lastmovedir:Set(self.movedir)
-        local mins, maxs = self.enemy:GetCollisionBounds()
-        local pos = self.enemy:GetPos()
+        local mins, maxs = self.enemy.mins, self.enemy.maxs --:GetCollisionBounds()
+        local pos = self.enemy.origin --:GetPos()
         v_absmin:Set(pos)
         v_absmin:Add(mins)
         v_absmax:Set(pos)
@@ -102,7 +104,7 @@ function ENT:LaserThink()
         v_dir:Set(v_absmin)
         v_dir:Add(v_absmax)
         v_dir:Div(2)
-        v_dir:Sub(self:GetPos())
+        v_dir:Sub(self.origin)
         v_dir:Normalize()
         self.movedir:Set(v_dir)
 
@@ -175,6 +177,8 @@ end
 
 function ENT:LaserOn()
 
+    print("LASER TURN ON: " .. tostring(self))
+
     self.spawnflags = bit.bor(self.spawnflags, 1)
     self:ClearFlagSV(SVF_NOCLIENT)
     self:LaserThink()
@@ -182,6 +186,8 @@ function ENT:LaserOn()
 end
 
 function ENT:LaserOff()
+
+    print("LASER TURN OFF: " .. tostring(self))
 
     self.spawnflags = bit.band(self.spawnflags, bit.bnot(1))
     self:SetFlagSV(SVF_NOCLIENT)
@@ -202,21 +208,29 @@ function ENT:Think()
     BaseClass.Think(self)
     if CLIENT then
         self:SetRenderBoundsWS(self:GetPosition(),self:GetOldPosition(), 8)
+        self:SetRenderMode(RENDERMODE_TRANSCOLOR)
     end
 
 end
 
-function ENT:Draw()
+function ENT:Draw() end
+
+local beam_col = Color(0,0,0)
+function ENT:DrawTranslucent()
 
     local color = self:GetSkinNum()
     local pal = quake2.PCX_GetPalette()
     local col = pal[1 + bit.band(color, 0xFF)]
     local r,g,b,a = CorrectPix(col)
-    
-    render.SetColorMaterial()
-    --render.DrawBox(self:GetPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(0,255,255))
-    --render.DrawBox(self:GetOldPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(255,0,255))
+    beam_col:SetUnpacked(r,g,b,80)
 
-    render.DrawBeam(self:GetPosition(),self:GetOldPosition(), 8, 0, 0, Color(r,g,b,80))
+    render.SetColorMaterial()
+
+    if cvar_debug_lasers:GetBool() then
+        render.DrawBox(self:GetPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(0,255,255))
+        render.DrawBox(self:GetOldPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(255,0,255))
+    end
+
+    render.DrawBeam(self:GetPosition(),self:GetOldPosition(), 8, 0, 0, beam_col)
 
 end
