@@ -456,6 +456,7 @@ end
 function monster_think(self)
 
     M_MoveFrame(self)
+    --move_check_ground(self)
     M_CategorizePosition(self)
     M_WorldEffects(self)
     M_SetEffects(self)

@@ -6,7 +6,6 @@
 - explosive damage does not propagate to other explosives sometimes
 - enemy AI path-finding doesn't work correctly
 - enemies aren't always alerted to player when they should be
-- enemies can walk in-air sometimes (move code not finished)
 - enemies can sight player through walls
 - gibbing monster being heal target causes lua error
 - 4x soldier trap on bunk1 doesn't work sometimes?
@@ -19,8 +18,6 @@
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
 - objective computer counters don't reset when loading a game
-- some monster traps (like the tank trap in fact2) have a monster_clip around
-  the rim. Monsters get pushed up into it and get stuck.
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -71,6 +68,9 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- enemies can walk in-air sometimes (move code not finished) [FIXED]
+- some monster traps (like the tank trap in fact2) have a monster_clip around
+  the rim. Monsters get pushed up into it and get stuck. [FIXED]
 - chick trap at end of level doesn't move monsters into position [FIXED]
 - lasers not working on lab tables [FIXED]
 - lasers not active in starting area [FIXED]

@@ -217,6 +217,8 @@ function ENT:DrainAttack()
         damage = 2
     end
 
+    if cvar_ai_noshoot:GetBool() then return end
+
     gi.WriteByte(svc_temp_entity)
     gi.WriteByte(TE_PARASITE_ATTACK)
     gi.WriteShort(self:EntIndex())

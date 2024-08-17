@@ -111,14 +111,17 @@ end
 -- TODO: figure out relink
 local v_move_step_new_org = Vector()
 local v_move_step_endp = Vector()
+local v_old_org = Vector()
+local v_test = Vector()
+local v_testdelta = Vector()
 function move_step(ent, move, relink)
 
     local stepsize = 0
-    local old_org = ent:GetPos()
     local new_org = v_move_step_new_org
     local water_level = ent:WaterLevel()
     local mins, maxs = ent.mins, ent.maxs
-    new_org:Set(old_org)
+    v_old_org:Set(ent.origin)
+    new_org:Set(v_old_org)
     new_org:Add(move)
 
     if bit.band(ent.flags, bit.bor(FL_FLY, FL_SWIM)) ~= 0 then
@@ -211,14 +214,16 @@ function move_step(ent, move, relink)
 
     -- don't go into water
     if water_level == 0 then
-        local test = trace.endpos + Vector(0,0, mins.z + 1 )
-        if bit.band(point_contents(test), MASK_WATER) ~= 0 then
+        v_testdelta:SetUnpacked(0,0, mins.z + 1)
+        v_test:Set(trace.endpos)
+        v_test:Sub(v_testdelta)
+        if bit.band(point_contents(v_testdelta), MASK_WATER) ~= 0 then
             return false
         end
     end
 
     if trace.fraction == 1 then
-        if HasFlag(ent, FL_PARTIALGROUND) then -- might need to set this
+        if HasFlag(ent, FL_PARTIALGROUND) then
             ent.origin:Add(move)
             ent.groundentity = nil
             return true
@@ -233,10 +238,13 @@ function move_step(ent, move, relink)
         if HasFlag(ent, FL_PARTIALGROUND) then
             return true
         end
+
+        ent.origin:Set(v_old_org)
+        return false
     end
 
     if HasFlag(ent, FL_PARTIALGROUND) then
-        ent:RemoveFlags(FL_PARTIALGROUND)
+        ent.flags = bit.band(ent.flags, bit.bnot(FL_PARTIALGROUND))
     end
 
     ent.groundentity = trace.ent
@@ -306,7 +314,7 @@ end
 
 function move_fix_check_bottom(ent)
 
-    ent:AddFlags( FL_PARTIALGROUND )
+    ent.flags = bit.bor(ent.flags, FL_PARTIALGROUND)
 
 end
 
