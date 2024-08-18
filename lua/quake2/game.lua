@@ -84,7 +84,7 @@ hook.Add("Tick", "q2_reset_tr_cache", function()
     t_res_cache_i = 1
 end)
 
-local function g_trace(origin, mins, maxs, endpos, ent, mask)
+local function g_trace(origin, mins, maxs, endpos, ent, mask, retrace_for_solid)
 
     local tr = nil
     --print("TRACE: " .. t_num)
@@ -108,7 +108,9 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask)
         -- If the trace starts in a solid we need to do a second trace.
         -- This is because the trace hit the world, and not a potential entity.
         -- If the second trace is closer, use it instead.
-        if tr.StartSolid then
+
+        -- only fixing in some cases for now
+        if retrace_for_solid and tr.StartSolid then
             t_line.output = t_line_output2
             t_line.ignoreworld = true
             local tr2 = util.TraceLine( t_line )
