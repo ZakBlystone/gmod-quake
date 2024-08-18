@@ -1,6 +1,7 @@
 module("quake2", package.seeall)
 
 cvar_player_sounds = CreateConVar("q2_player_sounds", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_computer_updated = CreateConVar("q2_player_computer_sound", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 local hitsounds = {
     "physics/flesh/flesh_impact_bullet1.wav",
@@ -227,18 +228,20 @@ function G_SetClientSound( ent )
 
     if session_get().disable_computer then return end
 
-	local client = ent.client
-	if client.pers.game_helpchanged ~= level.helpchanged then
-		client.pers.game_helpchanged = level.helpchanged
-		client.pers.helpchanged = 1
-	end
+    local client = ent.client
+    if client.pers.game_helpchanged ~= level.helpchanged then
+        client.pers.game_helpchanged = level.helpchanged
+        client.pers.helpchanged = 1
+    end
 
-	if client.pers.helpchanged ~= 0 and client.pers.helpchanged <= 3 and bit.band(level.framenum, 63) == 0 then
-		client.pers.helpchanged = client.pers.helpchanged + 1
-		ent:EmitSound("quake2/misc/pc_up.wav", 75, 100, 1, CHAN_ITEM)
-	end
+    if client.pers.helpchanged ~= 0 and client.pers.helpchanged <= 3 and bit.band(level.framenum, 63) == 0 then
+        client.pers.helpchanged = client.pers.helpchanged + 1
+        if cvar_computer_updated:GetBool() then
+		    ent:EmitSound("quake2/misc/pc_up.wav", 75, 100, 1, CHAN_ITEM)
+        end
+    end
 
-	--TODO: weapon looping sounds / environment looping sounds
+    --TODO: weapon looping sounds / environment looping sounds
 
 end
 
