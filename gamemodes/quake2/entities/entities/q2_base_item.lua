@@ -47,8 +47,14 @@ function ENT:SVInitializeItem()
     self:SetFlagFX( item.world_model_flags )
 
     self.movetype = MOVETYPE_NONE
-    self.think = self.DropItemToFloor
-    self.nextthink = level.time + 3 * level.frametime
+
+    if not self.SpawnedByPlayer then
+        self.think = self.DropItemToFloor
+        self.nextthink = level.time + 3 * level.frametime
+    else
+        --self.movetype = MOVETYPE_TOSS
+        self.touch = self.TouchItem
+    end
     self.count = item.count or self.count
     self.style = item.style or self.style
 

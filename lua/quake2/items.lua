@@ -1734,13 +1734,12 @@ for _, item in ipairs(item_table) do
 			if md2 then pos:Sub(Vector(0,0,md2.mins.z)) end
 			local ent = ents.Create( "q2_base_item" )
 			ent:SetKeyValue("q2_item", item.classname)
-			ent:SetKeyValue("origin", tostring(pos))
 			ent:SetCreator(ply)
-			ent:SetAngles(ang)
+			ent:QSetAngles(ang)
+			ent:QSetPos(pos)
+			ent.SpawnedByPlayer = true
 			ent:Spawn()
 			ent:Activate()
-			ent:DropItemToFloor()
-			ent.SpawnedByPlayer = true
 			return ent
 
 		end
