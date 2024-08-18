@@ -18,6 +18,7 @@
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
 - objective computer counters don't reset when loading a game
+- dead-monster on moving platform can "block" player and cause damage
 
 ### Multiplayer
 - entities do not interpolate angles correctly

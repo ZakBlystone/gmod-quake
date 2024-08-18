@@ -88,7 +88,7 @@ local function GatherEntityFirsts(substr, docounts)
     local BSPHeader = Struct({ UINT32.magic, UINT32.version, BSPLump.lump[19] })
     local hash = {}
     for _, path in ipairs(chrono) do
-        local stream, base, size = quake2.PAK_Open(path)
+        local stream, base, size = quake2.FS_Open(path)
         local bsp = BSPHeader.read(stream)
         local lseek = function(x, size)
             stream:Seek(base + bsp.lump[x+1].offset)

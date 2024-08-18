@@ -282,7 +282,7 @@ function MD2_Load( path, model_scale, skip_tris )
 
     local s = SysTime()
 
-    local stream, base, size = PAK_Open( path )
+    local stream, base, size = FS_Open( path )
     local model = {}
 
     local head = MD2.Model.read(stream)

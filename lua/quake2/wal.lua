@@ -18,7 +18,7 @@ WAL.MipTex = Struct({
 function WAL_Info( path )
 
 	local tobyte = string.byte
-	local stream, base, size = PAK_Open( path )
+	local stream, base, size = FS_Open( path )
 	local wal = WAL.MipTex.read(stream)
 	return wal
 
@@ -29,7 +29,7 @@ function WAL_Load( path )
 	--if image_cache[path] then return image_cache[path] end
 
 	local tobyte = string.byte
-	local stream, base, size = PAK_Open( path )
+	local stream, base, size = FS_Open( path )
 	local wal = WAL.MipTex.read(stream)
 
 	local image = {}

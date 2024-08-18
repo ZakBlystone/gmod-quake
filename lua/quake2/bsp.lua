@@ -329,7 +329,7 @@ end
 
 function BSP_Load(path)
 
-	local stream, base, size = PAK_Open(path)
+	local stream, base, size = FS_Open(path)
 
 	m_ptr, m_stack = 1, {}
 	m_size = size

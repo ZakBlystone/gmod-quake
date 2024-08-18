@@ -71,3 +71,14 @@ function PAK_List( search )
     return out
 
 end
+
+function FS_Open( path )
+
+    local stream = file.Open( "quake2/baseq2/" .. path, "rb", "DATA" )
+    if stream ~= nil then
+        return stream, 0, stream:Size()
+    end
+
+    return PAK_Open(path)
+
+end

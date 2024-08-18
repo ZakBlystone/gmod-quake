@@ -262,7 +262,7 @@ function GenerateAndMountContent_Quake2()
         for _, path in ipairs(files) do
             local out_path = path:gsub("^sound/", "sound/quake2/")
             --print(out_path)
-            local stream, offset, size = quake2.PAK_Open(path)
+            local stream, offset, size = quake2.FS_Open(path)
             local data = stream:Read(size)
             sounds[out_path] = gmod.GMA_BufferFile(data, size)
         end
