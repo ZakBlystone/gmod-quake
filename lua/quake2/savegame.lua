@@ -531,9 +531,11 @@ function loadgame_from_binary(bin)
             if target == str_null then target = nil end
             if killtarget == str_null then killtarget = nil end
             level.timers[#level.timers+1] = {
-                message = message,
-                target = target,
-                killtarget = killtarget,
+                ent = {
+                    message = message,
+                    target = target,
+                    killtarget = killtarget,
+                },
                 activator = edict_index[binread.int32()],
                 time = level.time + binread.float32(),
                 idx = binread.int32(),
@@ -567,7 +569,7 @@ function loadgame_from_binary(bin)
             -- read player persistent data
             if bit.band(flags, SAVEF_PLAYERPERSIST) ~= 0 then
                 print("Load player persist: " .. tostring(ply))
-                local pers = ply.client.pers
+                local pers = table.Copy(ply.client.pers)
                 ply.loaded_health = binread.int32()
                 pers.health = binread.int32()
                 pers.max_health = binread.int32()
@@ -599,6 +601,8 @@ function loadgame_from_binary(bin)
                 for i=1, 256 do
                     pers.inventory[i] = binread.int32()
                 end
+
+                ply.loaded_pers = pers
             end
 
             if IsValid(ply) then

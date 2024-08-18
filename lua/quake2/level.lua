@@ -362,7 +362,9 @@ if SERVER then
 
     function level_entity_removed(ent)
 
-        assert(level.running_frame == false, "Entity removed during frame")
+        if level.running_frame then 
+            MsgC(Color(255,100,100), "WARNING: Entity removed during frame!\n") 
+        end
         assert(ent ~= nil, "Null entity removed from level")
 
         local idx = level.entity_index[ent]
@@ -725,6 +727,11 @@ if SERVER then
             ply.client.pers = level_make_persist(ply)
         elseif session_get().coop == 1 then
             ply.client.pers = table.Copy(ply.client.resp.coop_respawn)
+        end
+
+        if ply.loaded_pers ~= nil then
+            ply.client.pers = ply.loaded_pers
+            ply.loaded_pers = nil
         end
 
         ply:SetHealth(ply.loaded_health or ply.client.pers.health)
