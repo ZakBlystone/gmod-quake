@@ -1305,7 +1305,7 @@ function Transcode_Quake2( src_map )
             local animated = #v.mat_frames > 1
 
             -- TODO: Material builder
-            if v.is_water then
+            if v.is_water and (v.is_translucent33 or v.is_translucent66) then
 
                 print("WRITE WATER FOR: " .. v.mat_name)
 
@@ -1315,6 +1315,15 @@ function Transcode_Quake2( src_map )
 	"$basetexture" "quake2/]] .. v.name .. [["
     "$translucent" 1
     "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
+	"$surfaceprop" "water"
+}]], "materials/quake2/" .. v.mat_name .. ".vmt")
+            
+            elseif v.is_water then
+
+                pak:AddData([[
+"UnLitGeneric"
+{
+	"$basetexture" "quake2/]] .. v.name .. [["
 	"$surfaceprop" "water"
 }]], "materials/quake2/" .. v.mat_name .. ".vmt")
 
