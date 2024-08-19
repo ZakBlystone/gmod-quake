@@ -657,7 +657,7 @@ local rt_menu_system = irt.New("q2_player_menus", vwidth, vheight)
 :EnableDepth(false)
 :SetAlphaBits(8)
 
-local debug_fmt = "SVGCT: %ikb / %imb\nSVGC: %ikb\nSVGCF: %ikb\nCLGC: %ikb\nX: %0.2f\nY: %0.2f\nZ: %0.2f\nSVTime: %0.2f\nCLTime: %0.2f\nSpeed: %0.2f\nFrame: %i"
+local debug_fmt = "SVGCT: %ikb / %imb\nSVGC: %ikb\nSVGCF: %ikb\nTRACEGC: %ikb\nCLGC: %ikb\nX: %0.2f\nY: %0.2f\nZ: %0.2f\nSVTime: %0.2f\nCLTime: %0.2f\nSpeed: %0.2f\nFrame: %i"
 local debug_gckb_p = 0
 
 cvar_hud_showdebugstats = CreateConVar("q2_debug_showstats", "0", FCVAR_ARCHIVE, "Show debug stats on HUD")
@@ -672,6 +672,7 @@ local function DrawDebugStats(state)
         math.floor(level.gckb) / 1024, math.floor(level.gckb) / 1024 / 1024,
         math.floor(level.gckb - level.gckb_p) / 1024, 
         math.floor(level.gckbf or 0) / 1024,
+        math.floor(level.trace_gckb or 0) / 1024,
         math.floor((gc - debug_gckb_p) * 1024) / 1024, 
         pos.x, pos.y, pos.z, level.servertime or 0, level.time or 0,
         LocalPlayer():GetVelocity():Length(),

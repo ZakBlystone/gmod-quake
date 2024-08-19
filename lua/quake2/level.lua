@@ -836,6 +836,7 @@ if SERVER then
             net.Start("q2_level_sync")
             net.WriteUInt( collectgarbage("count") * 1024, 32 )
             net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
+            net.WriteUInt( level.trace_gc_cost, 32 )
             net.WriteUInt( level.framenum, 32 )
             net.Broadcast()
             if level.profile then FProfiler.stop() level.profile = false end
@@ -1009,9 +1010,12 @@ if SERVER then
             ClientEndServerFrame(v)
         end
 
+        print(level.trace_gc_cost)
+
         net.Start("q2_level_sync")
         net.WriteUInt( collectgarbage("count") * 1024, 32 )
         net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
+        net.WriteUInt( level.trace_gc_cost * 1024, 32 )
         net.WriteUInt( level.framenum, 32 )
         net.Broadcast()
 
@@ -1447,6 +1451,7 @@ else
         level.gckb_p = level.gckb
         level.gckb = net.ReadUInt(32)
         level.gckbf = net.ReadInt(32)
+        level.trace_gckb = net.ReadUInt(32)
         level.frame = level.frame + 1
         level.serverframe = net.ReadUInt(32)
         level.servertime = level.serverframe * level.client_frametime_ms

@@ -167,7 +167,7 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask, collisiongroup, re
     res.contents = tr.Contents
     res.ent = tr.Entity
 
-    local gc_cost = collectgarbage("count") - gc_prev
+    local gc_cost = math.max(collectgarbage("count") - gc_prev, 0)
     level.trace_gc_cost = level.trace_gc_cost + gc_cost
 
     return res
