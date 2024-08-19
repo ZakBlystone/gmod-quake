@@ -588,7 +588,7 @@ function SWEP:BeginFrame()
 			vm:SetCycle(self:RemapFrame(self.new_frame))
 			vm:SetupBones()
 			for i=0, vm:GetBoneCount() - 1 do
-				local m1 = vm:GetBoneMatrix( i )
+				local m1 = vm:GetBoneMatrix( i ) or Matrix()
 				self.bone_blends[i]:Mul(m1)
 			end
 
