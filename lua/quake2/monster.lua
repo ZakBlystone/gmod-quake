@@ -453,7 +453,14 @@ function monster_start(self)
 
 end
 
+cvar_debug_monsterthink = CreateConVar("q2_debug_monsterthink", "1", FCVAR_ARCHIVE)
+
 function monster_think(self)
+
+    if not cvar_debug_monsterthink:GetBool() then 
+        self.nextthink = level.frametime 
+        return 
+    end
 
     M_MoveFrame(self)
     --move_check_ground(self)

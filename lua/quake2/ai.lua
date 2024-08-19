@@ -107,6 +107,7 @@ function ai_debug_update(self)
         }
     else
         self.ai_debug = nil
+        return
     end
 
     ai_dvalue(self, "enemy", tostring(self.enemy))

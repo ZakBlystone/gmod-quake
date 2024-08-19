@@ -299,16 +299,6 @@ if SERVER then
     
     end
 
-    function ENT:QPreFrame()
-
-        self.prev_origin = self.prev_origin or Vector()
-        self.prev_origin:Set(self.origin)
-
-        self.prev_velocity = self.prev_velocity or Vector()
-        self.prev_velocity:Set(self.velocity)
-
-    end
-    
     function ENT:QPostFrame()
 
         self:RunPhysics()
@@ -322,19 +312,20 @@ if SERVER then
         -- move in realtime to the current origin.
         if self.PhysVirtual and self.PhysVirtualSync then
 
+            local ed = level.edict_data[self.index]
             local target = self
             if self.UseSourceAnalog then target = self.analog end
 
             local ax,ay,az = self.angles:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
             if self.UseSourceAnalog then
-                target:SetPos( self.prev_origin )
+                target:SetPos( ed.prev_origin )
                 --self.origin = self.analog:GetPos()
                 --[[if self:GetClass() == "q2_func_water" then
                     print("WATER: [" .. self:EntIndex() ..  "] pos: " .. tostring(self.origin) .. " vel: " .. tostring(self.velocity))
                 end]]
             else
-                target:QSetPos( self.prev_origin )
+                target:QSetPos( ed.prev_origin )
             end
             target:SetAngles( temp_angle )
         
@@ -342,11 +333,12 @@ if SERVER then
 
         if self.PhysVirtual then
 
+            local ed = level.edict_data[self.index]
             local target = self
             if self.UseSourceAnalog then target = self.analog end
 
-            local vel = self.prev_velocity
-            if self.prev_origin == self.origin then
+            local vel = ed.prev_velocity
+            if ed.prev_origin == self.origin then
                 vel = vec3_origin
             end
 

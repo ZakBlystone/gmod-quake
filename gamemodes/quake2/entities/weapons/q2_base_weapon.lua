@@ -105,6 +105,9 @@ function SWEP:SetFlagRFX( flag )
     self:SetRFX( _bor( self:GetRFX(), flag ) )
 end
 
+function SWEP:QGetPos() return self:GetPos() end
+function SWEP:QGetAngles() return self:GetAngles() end
+
 function SWEP:Initialize()
 
 	self:SetWeaponHoldType( self.HoldType )

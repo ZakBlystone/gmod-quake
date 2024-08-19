@@ -676,7 +676,7 @@ local function DrawDebugStats(state)
         math.floor((gc - debug_gckb_p) * 1024) / 1024, 
         pos.x, pos.y, pos.z, level.servertime or 0, level.time or 0,
         LocalPlayer():GetVelocity():Length(),
-        level.serverframe)
+        level.serverframe or 0)
     state:draw_hud_string_scaled(text, 10, 10, 0, 0, 1)
     debug_gckb_p = gc
 

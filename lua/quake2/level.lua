@@ -164,6 +164,7 @@ if SERVER then
         npcs = {},
         power_cubes = 0,
         pushable_table = psh_table,
+        edict_data = {},
     }
 
     level_init_time()
@@ -353,8 +354,22 @@ if SERVER then
         assert(ent ~= nil, "Null entity added to level")
         assert(level.entity_index[ent] == nil, "Tried to re-add existing entity to level: " .. tostring(ent))
 
+        local idx = ent:EntIndex()
+        ent.index = idx
         level.entities[#level.entities+1] = ent
         level.entity_index[ent] = #level.entities
+
+        level.edict_data[idx] = level.edict_data[idx] or {}
+        local ed = level.edict_data[idx]
+        ed.prev_origin = ed.prev_origin or Vector()
+        ed.prev_angles = ed.prev_angles or Vector()
+        ed.prev_velocity = ed.prev_velocity or Vector()
+        ed.prev_avelocity = ed.prev_avelocity or Vector()
+
+        ed.prev_origin:Set(ent.origin or ent:QGetPos())
+        ed.prev_angles:Set(ent.angles or Vector(ent:QGetAngles():Unpack()))
+        ed.prev_velocity:Set(ent.velocity or ent:GetVelocity())
+        ed.prev_avelocity:Set(ent.avelocity or Vector(ent:GetLocalAngularVelocity():Unpack()))
 
         --PrintTable(level.entity_index)
 
@@ -392,6 +407,8 @@ if SERVER then
     }
 
     local prev_origins = {}
+    local prev_angles = {}
+    local prev_velocities = {}
     local v_no_angle = Vector()
     local function pre_run_entities()
 
@@ -433,11 +450,14 @@ if SERVER then
             end
             level.num_pushables = num_pushables
 
+            local ed = level.edict_data[t.index]
+            ed.prev_origin:Set( t.origin or vec3_origin )
+            ed.prev_angles:Set( t.angles or vec3_origin )
+            ed.prev_velocity:Set( t.velocity or vec3_origin )
+            ed.prev_avelocity:Set( t.avelocity or vec3_origin )
+
             if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
-                local idx = ent:EntIndex()
                 t.origin:Set(ent:QGetPos())
-                prev_origins[idx] = prev_origins[idx] or Vector()
-                prev_origins[idx]:Set( t.origin )
             end
 
             if t.QPreFrame then t.QPreFrame(ent) end
@@ -453,9 +473,9 @@ if SERVER then
             local t = ent:GetTable()
             if not t.IsQuake2 or t.Dormant then continue end
 
+            local ed = level.edict_data[t.index]
             if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
-                local idx = ent:EntIndex()
-                if t.origin ~= prev_origins[idx] then ent:QSetPos(ent.origin) end
+                if t.origin ~= ed.prev_origin then ent:QSetPos(ent.origin) end
             end
 
             if t.QPostFrame then t.QPostFrame(ent) end
@@ -464,8 +484,15 @@ if SERVER then
 
     end
 
-    local v_prev_origin = Vector()
+    cvar_debug_allthink = CreateConVar("q2_debug_thinkall", "1", FCVAR_ARCHIVE)
+    cvar_debug_genericthink = CreateConVar("q2_debug_thinkgeneric", "1", FCVAR_ARCHIVE)
+    cvar_debug_stepthink = CreateConVar("q2_debug_thinkstep", "1", FCVAR_ARCHIVE)
+    cvar_debug_pusherthink = CreateConVar("q2_debug_thinkpusher", "1", FCVAR_ARCHIVE)
+    cvar_debug_tossthink = CreateConVar("q2_debug_thinktoss", "1", FCVAR_ARCHIVE)
+
     local function level_run_entity(ent)
+
+        if not cvar_debug_allthink:GetBool() then return end
 
         local t = ent:GetTable()
 
@@ -473,29 +500,20 @@ if SERVER then
 
         if t.prethink then t.prethink(ent) end
 
-        --[[if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then 
-            ent.origin = ent:QGetPos()
-            v_prev_origin:Set(ent.origin)
-        end]]
-
         if t.posted_event ~= nil and t.posted_event ~= EV_NONE then
             ent:SetEvent(EV_NONE) -- clear active event
             t.posted_event = nil
         end
 
         if t.movetype == MOVETYPE_PUSH or t.movetype == MOVETYPE_STOP then
-            phys_pusher(ent)
+            if cvar_debug_pusherthink:GetBool() then phys_pusher(ent) end
         elseif t.movetype == MOVETYPE_BOUNCE or t.movetype == MOVETYPE_FLYMISSILE or t.movetype == MOVETYPE_TOSS then
-            phys_toss(ent)
+            if cvar_debug_tossthink:GetBool() then phys_toss(ent) end
         elseif t.movetype == MOVETYPE_STEP then
-            phys_step(ent)
+            if cvar_debug_stepthink:GetBool() then phys_step(ent) end
         else
-            level_run_think(ent)
+            if cvar_debug_genericthink:GetBool() then level_run_think(ent) end
         end
-
-        --[[if ent.movetype ~= MOVETYPE_NONE and not ent.PhysVirtual then
-            if ent.origin ~= v_prev_origin then ent:QSetPos(ent.origin) end
-        end]]
 
     end
 

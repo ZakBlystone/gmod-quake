@@ -361,8 +361,10 @@ end
 
 function ENT:QPostFrame()
 
+    local ed = level.edict_data[self.index]
+
     if SERVER and self.Interpolated and self.movetype ~= MOVETYPE_NONE then
-        self:SetOldPosition( self:GetPosition() )
+        self:SetOldPosition( ed.prev_origin or self.origin )
         self:SetPosition( self.origin )
         --self:SetAbsVelocity( self.velocity / level.frametime )
     end
