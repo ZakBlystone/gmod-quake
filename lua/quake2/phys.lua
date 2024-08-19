@@ -222,7 +222,8 @@ local function phys_test_entity_pos( ent )
     local trace = gi.trace( 
         ent.origin, 
         ent.mins, ent.maxs,
-        ent.origin, ent.ent, mask )
+        ent.origin, ent.ent, mask, 
+        COLLISION_GROUP_PLAYER )
 
     if trace.startsolid then
         if HasFlagSV(ent, SVF_DEADMONSTER) then

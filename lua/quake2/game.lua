@@ -84,8 +84,9 @@ hook.Add("Tick", "q2_reset_tr_cache", function()
     t_res_cache_i = 1
 end)
 
-local function g_trace(origin, mins, maxs, endpos, ent, mask, retrace_for_solid)
+local function g_trace(origin, mins, maxs, endpos, ent, mask, collisiongroup, retrace_for_solid)
 
+    local gc_prev = collectgarbage("count")
     local tr = nil
     --print("TRACE: " .. t_num)
     t_num = t_num + 1
@@ -97,12 +98,14 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask, retrace_for_solid)
         t_hull.mins = mins
         t_hull.maxs = maxs
         t_hull.mask = mask or CONTENTS_SOLID
+        t_hull.collisiongroup = collisiongroup or COLLISION_GROUP_NONE
         tr = util.TraceHull( t_hull )
     else
         t_line.start = origin
         t_line.endpos = endpos
         t_line.filter = ent
         t_line.mask = mask or CONTENTS_SOLID
+        t_line.collisiongroup = collisiongroup or COLLISION_GROUP_NONE
         tr = util.TraceLine( t_line )
 
         -- If the trace starts in a solid we need to do a second trace.
@@ -163,6 +166,9 @@ local function g_trace(origin, mins, maxs, endpos, ent, mask, retrace_for_solid)
     res.plane.dist = tr.HitNormal:Dot( tr.HitPos )
     res.contents = tr.Contents
     res.ent = tr.Entity
+
+    local gc_cost = collectgarbage("count") - gc_prev
+    level.trace_gc_cost = level.trace_gc_cost + gc_cost
 
     return res
 

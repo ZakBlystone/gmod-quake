@@ -127,7 +127,7 @@ function ENT:LaserThink()
     local tr = nil
 
     for i=1, 100 do
-        tr = gi.trace(start, nil, nil, endpos, ignore, MASK_SHOT, true)
+        tr = gi.trace(start, nil, nil, endpos, ignore, MASK_SHOT, COLLISION_GROUP_NONE, true)
 
         if not IsValid(tr.ent) then break end
 

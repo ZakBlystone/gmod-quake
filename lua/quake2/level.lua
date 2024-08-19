@@ -400,6 +400,7 @@ if SERVER then
 
         for k, ply in ipairs(level.players) do
             if not ply:Alive() then continue end
+            if ply.movetype == MOVETYPE_NOCLIP then continue end
             num_pushables = num_pushables + 1
             local psh = psh_table[num_pushables]
             psh.origin = ply.origin
@@ -821,6 +822,7 @@ if SERVER then
 
     function level_run_frame()
 
+        level.trace_gc_cost = 0
         level.running_frame = true
         if level.profile then FProfiler.start() end
 
@@ -914,6 +916,10 @@ if SERVER then
             v.groundentity = v:GetGroundEntity()
             v.show_hostile = v.show_hostile or 0
             v.movetype = MOVETYPE_WALK
+            if v:GetMoveType() == _G.MOVETYPE_NOCLIP then
+                v.movetype = MOVETYPE_NOCLIP
+            end
+
             v.deadflag = DEAD_NO
             v.mass = 200
             v.flags = 0

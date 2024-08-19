@@ -18,7 +18,6 @@
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
 - objective computer counters don't reset when loading a game
-- dead-monster on moving platform can "block" player and cause damage
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -67,6 +66,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- dead-monster on moving platform can "block" player and cause damage [FIXED]
 - jail1: 2 of the security lasers are not visible but do activate [FIXED]
 - enemies can walk in-air sometimes (move code not finished) [FIXED]
 - some monster traps (like the tank trap in fact2) have a monster_clip around
