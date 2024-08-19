@@ -1010,8 +1010,6 @@ if SERVER then
             ClientEndServerFrame(v)
         end
 
-        print(level.trace_gc_cost)
-
         net.Start("q2_level_sync")
         net.WriteUInt( collectgarbage("count") * 1024, 32 )
         net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
