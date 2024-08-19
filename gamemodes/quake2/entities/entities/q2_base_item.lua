@@ -33,11 +33,13 @@ function ENT:SVInitializeItem()
     --print("INITIALIZE ITEM: " .. tostring(item.classname))
 
     if item.classname == "key_power_cube" then
+    
         self.spawnflags = 0
         if session_get().coop ~= 0 then
             self.spawnflags = bit.lshift(1, 8 + level.power_cubes)
             level.power_cubes = level.power_cubes + 1
         end
+
     end
 
     self:SetItemIndex( item.index )
@@ -52,7 +54,7 @@ function ENT:SVInitializeItem()
         self.think = self.DropItemToFloor
         self.nextthink = level.time + 3 * level.frametime
     else
-        --self.movetype = MOVETYPE_TOSS
+        self.movetype = MOVETYPE_TOSS
         self.touch = self.TouchItem
     end
     self.count = item.count or self.count
@@ -92,6 +94,13 @@ function ENT:TestCollision( start, delta, isbox, extents, mask )
 
 end
 
+local cube_test_dirs = {
+    Vector(1,0,0),
+    Vector(-1,0,0),
+    Vector(0,1,0),
+    Vector(0,-1,0),
+}
+
 function ENT:DropItemToFloor()
 
     --TODO: Handle this properly for items: g_items.c : 1387
@@ -113,6 +122,24 @@ function ENT:DropItemToFloor()
         self:SetFlagSV( SVF_NOCLIENT )
         self:SetSolid( SOLID_NONE )
         self.use = self.UseItem
+
+    end
+
+    if self.item.classname == "key_power_cube" then
+
+        -- bump powercubes 4-units away from sockets if one side is open air.
+        local open_dir = nil
+        for i=1, #cube_test_dirs do
+            local tr = gi.trace(self.origin, self.mins, self.maxs, 
+                self.origin + cube_test_dirs[i] * (8 * QUAKE2_SCALE))
+
+            if tr.fraction < 1.0 then continue end
+            if not open_dir then open_dir = i else open_dir = nil break end
+        end
+        if open_dir then
+            self.origin:Add(cube_test_dirs[open_dir] * 4)
+            self:QSetPos(self.origin)
+        end
 
     end
 
