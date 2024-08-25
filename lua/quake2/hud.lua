@@ -807,6 +807,9 @@ local hide_elements = {
 hook.Add("HUDShouldDraw", "q2_hud_hide", function(name)
 
     if hide_elements[name] then return false end
-    if (M_MenuIsOpen() or SCR_IsPlayingCinematic()) and name == "CHudCrosshair" then return false end
+    if M_MenuIsOpen() 
+    or SCR_IsPlayingCinematic() 
+    or bit.band(state.stats[STAT_LAYOUTS], 1) ~= 0 
+    and name == "CHudCrosshair" then return false end
 
 end)
