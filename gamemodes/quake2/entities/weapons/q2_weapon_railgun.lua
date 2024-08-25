@@ -7,6 +7,7 @@ end
 SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_rail/tris.md2"
+SWEP.QWorldModel = "models/weapons/g_rail/tris.md2"
 SWEP.Base = "q2_base_weapon"
 SWEP.FireFrames = {4}
 SWEP.PauseFrames = {56}
@@ -20,6 +21,9 @@ SWEP.AmmoIndex = item_find("Slugs").index
 
 SWEP.ViewOffset = Vector(0,1,1)
 -- activate, fire, idle, deactivate
+SWEP.WM_Translate = Vector(11,-3,11)
+
+SWEP.HoldType = "shotgun"
 
 function SWEP:FireWeapon()
 

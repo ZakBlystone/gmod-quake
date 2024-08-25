@@ -168,7 +168,7 @@ if CLIENT then
 
     end
 
-    function meta:Draw( pos, angles, skin_num, old_frame, frame, frac, color, shell )
+    function meta:Draw( pos, angles, skin_num, old_frame, frame, frac, color, shell, mtx )
 
         skin_num = skin_num or 0
         local sk = self.skins[skin_num+1]
@@ -209,7 +209,7 @@ if CLIENT then
         rmatrix:SetAngles(angles)
 
         --render.SetLightingOrigin( pos )
-        cam.PushModelMatrix(rmatrix)
+        cam.PushModelMatrix(mtx or rmatrix)
 
         local lverts = LERP_VERTS
         local lnormals = LERP_NORMALS

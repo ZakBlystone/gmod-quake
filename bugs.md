@@ -41,8 +41,6 @@
 - explode door box sequence timing is way off
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
-##### train.bsp
-- water rendering issues
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
@@ -66,6 +64,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- water rendering issues [FIXED]
 - dead-monster on moving platform can "block" player and cause damage [FIXED]
 - jail1: 2 of the security lasers are not visible but do activate [FIXED]
 - enemies can walk in-air sometimes (move code not finished) [FIXED]

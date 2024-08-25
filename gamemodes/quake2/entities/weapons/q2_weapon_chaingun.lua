@@ -7,6 +7,7 @@ end
 SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_chain/tris.md2"
+SWEP.QWorldModel = "models/weapons/g_chain/tris.md2"
 SWEP.Base = "q2_base_weapon"
 SWEP.FireFrames = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}
 SWEP.PauseFrames = {38, 43, 51, 61}
@@ -17,6 +18,8 @@ SWEP.DeactivateLast = 64
 SWEP.PrintName = "Chaingun"
 SWEP.ItemIndex = item_find("Chaingun").index
 SWEP.AmmoIndex = item_find("Bullets").index
+SWEP.HoldType = "crossbow"
+SWEP.WM_Translate = Vector(22,-1,12)
 
 -- activate, fire, idle, deactivate
 

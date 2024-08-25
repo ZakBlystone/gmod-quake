@@ -7,6 +7,7 @@ end
 SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_bfg/tris.md2"
+SWEP.QWorldModel = "models/weapons/g_bfg/tris.md2"
 SWEP.Base = "q2_base_weapon"
 SWEP.FireFrames = {9, 17}
 SWEP.PauseFrames = {39, 45, 50, 55}
@@ -28,6 +29,7 @@ SWEP.HideVMTris = {
 SWEP.SequenceInfo = {
     sequence = "bfg",
 }
+SWEP.HoldType = "shotgun"
 
 function SWEP:FireWeapon()
 

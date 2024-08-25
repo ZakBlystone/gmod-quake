@@ -7,6 +7,7 @@ end
 SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_launch/tris.md2"
+SWEP.QWorldModel = "models/weapons/g_launch/tris.md2"
 SWEP.Base = "q2_base_weapon"
 SWEP.FireFrames = {6}
 SWEP.PauseFrames = {34, 51, 59}
@@ -33,6 +34,8 @@ SWEP.HideVMTris = {
 SWEP.SequenceInfo = {
     sequence = "grenadelauncher",
 }
+SWEP.HoldType = "crossbow"
+SWEP.WM_Translate = Vector(20,-2,12)
 
 function SWEP:FireWeapon()
 

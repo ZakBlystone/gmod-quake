@@ -11,11 +11,13 @@ local GRENADE_MAXSPEED = 800
 SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_handgr/tris.md2"
+SWEP.QWorldModel = "models/items/ammo/grenades/medium/tris.md2"
 SWEP.Base = "q2_base_weapon"
 SWEP.PrintName = "Grenade"
 SWEP.ItemIndex = item_find("Grenades").index
 SWEP.AmmoIndex = item_find("Grenades").index
 SWEP.ViewOffset = Vector(8,1,1)
+SWEP.HoldType = "grenade"
 
 -- activate, fire, idle, deactivate
 SWEP.HideVMTris = {
@@ -27,6 +29,8 @@ SWEP.HideVMTris = {
 SWEP.SequenceInfo = {
     sequence = "grenade",
 }
+SWEP.WM_Translate = Vector(8,-9,-12)
+SWEP.WM_Scale = Vector(0.27,0.27,0.27)
 
 function SWEP:QThink()
 

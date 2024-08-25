@@ -42,6 +42,7 @@ SWEP.Secondary.Automatic = false
 
 SWEP.Spawnable = false
 SWEP.Model = "models/weapons/v_shotg/tris.md2"
+SWEP.QWorldModel = "models/weapons/g_shotg/tris.md2"
 SWEP.IsQuake2 = true
 SWEP.IsWeaponEntity = true
 
@@ -57,6 +58,10 @@ SWEP.ViewOffset = Vector(4,1,1)
 SWEP.SequenceInfo = {
     sequence = "idle",
 }
+
+SWEP.WM_Scale = Vector(0.7,0.7,0.7)
+SWEP.WM_Translate = Vector(10,-3,15)
+SWEP.WM_Rotate = Angle(180,180,0)
 
 local _bor = bit.bor
 local _band = bit.band
@@ -114,6 +119,9 @@ function SWEP:Initialize()
 
 	if CLIENT then
 		self.md2 = quake2.MD2_Load(self.Model, 1.0, self.HideVMTris)
+		if self.QWorldModel then
+			self.wmd2 = quake2.MD2_Load(self.QWorldModel, 1.0)
+		end
 		self.old_frame = 0
 		self.new_frame = 0
 	else
@@ -688,6 +696,39 @@ function SWEP:DrawHUD()
 		"BudgetLabel", 
 		ScrW() - 100, 
 		ScrH() - 90, k[1], TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+	end
+
+end
+
+function SWEP:DrawWorldModel()
+
+	local owner = self:GetOwner()
+	if not IsValid(owner) then return end
+
+	local hand_bone = owner:LookupBone("ValveBiped.Bip01_R_Hand")
+	if not hand_bone then return end
+
+	local mtx = owner:GetBoneMatrix(hand_bone)
+	if not mtx then return end
+
+	if self.wmd2 then
+
+		mtx:Scale( self.WM_Scale )
+		mtx:Translate( self.WM_Translate )
+		mtx:Rotate( self.WM_Rotate )
+
+		self.wmd2:Draw(
+			Vector(0,0,0),
+			Angle(0,0,0),
+			0,
+			0, --old
+			0, --new
+			0, --interp
+			nil, --color
+			nil, --shell
+			mtx
+		)
+
 	end
 
 end

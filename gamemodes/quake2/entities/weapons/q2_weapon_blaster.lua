@@ -7,6 +7,7 @@ end
 SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_blast/tris.md2"
+SWEP.QWorldModel = "models/weapons/g_blast/tris.md2"
 SWEP.Base = "q2_base_weapon"
 SWEP.FireFrames = {5}
 SWEP.PauseFrames = {19, 32}
@@ -26,6 +27,8 @@ SWEP.HideVMTris = {
 SWEP.SequenceInfo = {
     sequence = "blaster",
 }
+
+SWEP.WM_Translate = Vector(15,-2,12)
 
 function SWEP:FireWeapon()
 

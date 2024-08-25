@@ -7,6 +7,7 @@ end
 SWEP.Category = "Quake 2"
 SWEP.Spawnable = true
 SWEP.Model = "models/weapons/v_rocket/tris.md2"
+SWEP.QWorldModel = "models/weapons/g_rocket/tris.md2"
 SWEP.Base = "q2_base_weapon"
 SWEP.FireFrames = {5}
 SWEP.PauseFrames = {25, 33, 42, 50}
@@ -17,7 +18,8 @@ SWEP.DeactivateLast = 54
 SWEP.PrintName = "Rocket Launcher"
 SWEP.ItemIndex = item_find("Rocket Launcher").index
 SWEP.AmmoIndex = item_find("Rockets").index
-
+SWEP.HoldType = "rpg"
+SWEP.WM_Translate = Vector(-6,-3,8)
 -- activate, fire, idle, deactivate
 
 function SWEP:FireWeapon()
