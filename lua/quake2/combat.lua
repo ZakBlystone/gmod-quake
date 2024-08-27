@@ -225,7 +225,13 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
     dir:Normalize()
 
-    --TODO: extra damage for monsters
+    if bit.band(dflags or 0, DAMAGE_RADIUS) == 0 
+    and HasFlagSV(target, SVF_MONSTER)
+    and attacker.client
+    and target.enemy == nil
+    and target:Health() > 0 then
+        damage = damage * 2
+    end
 
     if HasFlag(target, FL_NO_KNOCKBACK) then knockback = 0 end
 
