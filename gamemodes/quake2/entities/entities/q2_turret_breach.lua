@@ -6,7 +6,9 @@ DEFINE_BASECLASS( "q2_base_brush" )
 
 ENT.Base = "q2_base_brush"
 ENT.PrintName = "Turret Breach"
-
+ENT.Interpolated = false
+ENT.PhysVirtual = true
+ENT.ShouldCreateClientPhysics = true
 ENT.DebugColor = Color(80,255,197)
 
 function ENT:Initialize()
@@ -34,13 +36,10 @@ function ENT:Initialize()
         self.ideal_yaw = self:GetAngles().y
         self.move_angles.y = self.ideal_yaw
 
-        self.think = self.FinishInit
+        self.think = turret_breach_finish_init
         self.nextthink = level.time + level.frametime
+        self.blocked = turret_blocked
 
     end
-
-end
-
-function ENT:FinishInit()
 
 end

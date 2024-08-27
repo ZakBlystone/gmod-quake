@@ -326,4 +326,47 @@ if SERVER then
 
     end
 
+    function vectoangles(vec, angles)
+
+        local x,y,z = __vunpack(vec)
+        local yaw = 0
+        local pitch = 0
+        if y == 0 and x == 0 then
+            if z > 0 then
+                pitch = 90
+            else
+                pitch = 270
+            end
+        else
+            if x ~= 0 then
+                yaw = math.atan2(y,x) * (180 / math.pi)
+            elseif y > 0 then
+                yaw = 90
+            else
+                yaw = -90
+            end
+
+            if yaw < 0 then yaw = yaw + 360 end
+
+            local forward = math.sqrt(x*x + y*y)
+            pitch = math.atan2(z, forward) * (180 / math.pi)
+
+            if pitch < 0 then pitch = pitch + 360 end
+        end
+
+        __vsetunpacked(angles, -pitch, yaw, 0)
+
+    end
+
+    function AnglesNormalize(vec)
+
+        local x,y,z = __vunpack(vec)
+        while x > 360 do x = x - 360 end
+        while x < 0 do x = x + 360 end
+        while y > 360 do y = y - 360 end
+        while y < 0 do y = y + 360 end
+        __vsetunpacked(vec, x,y,z)
+
+    end
+
 end

@@ -468,7 +468,7 @@ function ENT:InitFields()
     self.watertype = self.watertype or 0
     self.waterlevel = self.waterlevel or 0
     self.move_origin = self.move_origin or Vector(0,0,0)
-    self.move_angles = self.move_angles or Angle(0,0,0)
+    self.move_angles = self.move_angles or Vector(0,0,0)
     self.light_level = self.light_level or 0
     self.style = self.style or 0
     self.speed = self.speed or 0

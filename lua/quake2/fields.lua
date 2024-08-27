@@ -39,7 +39,7 @@ fields = {
     {"delay", "delay", F_FLOAT},
     {"random", "random", F_FLOAT},
     {"move_origin", "move_origin", F_VECTOR},
-    {"move_angles", "move_angles", F_ANGLES},
+    {"move_angles", "move_angles", F_VECTOR},
     {"style", "style", F_INT},
     {"count", "count", F_INT},
     {"health", "health", F_INT},
