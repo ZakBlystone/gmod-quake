@@ -61,6 +61,8 @@ function ENT:Initialize()
 
         self.moveinfo.state = STATE_BOTTOM
 
+        self.speed = self.speed * QUAKE2_SCALE
+
         self.moveinfo.speed = self.speed
         self.moveinfo.accel = self.accel
         self.moveinfo.decel = self.decel

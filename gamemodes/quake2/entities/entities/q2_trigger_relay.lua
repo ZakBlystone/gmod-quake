@@ -23,6 +23,7 @@ function ENT:FillDebugKeys(t)
     BaseClass.FillDebugKeys(self, t)
 
     t[#t+1] = "wasused"
+    t[#t+1] = "delay"
 end
 
 function ENT:RelayUse(other, activator)

@@ -40,6 +40,8 @@ function ENT:Initialize()
 
         if self.speed == 0 then self.speed = 100 end
 
+        self.speed = self.speed * QUAKE2_SCALE
+
         self.moveinfo.speed = self.speed
         self.moveinfo.decel = self.speed
         self.moveinfo.accel = self.moveinfo.decel

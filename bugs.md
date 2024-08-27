@@ -37,7 +37,6 @@
 - powercubes are spawned in sockets when they shouldn't be
 - spiral-stair does not do step interpolation when player walks on it
 - flickering on explode door
-- explode door box sequence timing is way off
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
 ##### fact2.bsp
@@ -63,6 +62,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- explode door box sequence timing is way off [FIXED]
 - explosions do damage through walls [FIXED]
 - water rendering issues [FIXED]
 - dead-monster on moving platform can "block" player and cause damage [FIXED]
