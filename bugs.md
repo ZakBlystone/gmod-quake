@@ -42,8 +42,6 @@
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
-##### biggun.bsp
-- most of the logic here is a bit messed up
 ##### command.bsp
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity
@@ -62,6 +60,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- most of the logic here is a bit messed up on biggun.bsp [FIXED]
 - explode door box sequence timing is way off [FIXED]
 - explosions do damage through walls [FIXED]
 - water rendering issues [FIXED]

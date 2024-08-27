@@ -369,4 +369,20 @@ if SERVER then
 
     end
 
+    function KillBox(ent)
+
+        if not IsValid(ent) then return end
+
+        local found = ents.FindInBox(ent.mins + ent.origin, ent.maxs + ent.origin)
+
+        for i=1, #found do
+            if found[i].client or found[i].IsQuake2 then
+                T_Damage(found[i], ent, ent, vec3_origin, 
+                ent.origin, vec3_origin, 
+                100000, 0, DAMAGE_NO_PROTECTION, MOD_TELEFRAG)
+            end
+        end
+
+    end
+
 end
