@@ -6,10 +6,44 @@ cvar_dmg_emulate_bullets = CreateConVar("q2_dmg_emulate_bullets", "0", FCVAR_ARC
 cvar_dmg_allow_dead = CreateConVar("q2_dmg_allow_dead", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_dmg_player_mult = CreateClientConVar("q2_dmg_player_mult", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
+local dest_samples = {
+    Vector(0,0,0),
+    Vector(15,15,0),
+    Vector(15,-15,0),
+    Vector(-15,15,0),
+    Vector(-15,-15,0),
+}
+
+local v_dest = Vector()
+local v_dest_offset = Vector()
 function CanDamage(target, inflictor)
 
-    --TODO: Line-of-sight check for damage
-    return true
+    if not IsValid(target) or not IsValid(inflictor) then return false end
+
+    if target.movetype == MOVETYPE_PUSH and target.IsBrush then
+        local dest = target:GetBrushPos()
+        local trace = gi.trace(inflictor:GetPos(), nil, nil, dest, inflictor, MASK_SOLID)
+        if trace.fraction == 1 then return true end
+        if trace.ent == target then return true end
+        return false
+    end
+
+    v_dest:Set(inflictor:GetPos())
+    local dest = v_dest
+
+    for i=1, #dest_samples do
+
+        v_dest_offset:Set(dest)
+        v_dest_offset:Add(dest_samples[i])
+
+        local trace = gi.trace(v_dest_offset, nil, nil, 
+        target:GetPos(), inflictor, MASK_SOLID)
+
+        if trace.fraction == 1 then return true end
+
+    end
+
+    return false
 
 end
 
@@ -158,6 +192,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
     local te_sparks = nil
     local kvel = Vector(0,0,0)
 
+    if target == game.GetWorld() then return end
     if not IsValid(target) or not util.IsValidOrWorld(inflictor) or not util.IsValidOrWorld(attacker) then
         print("T_Damage: invalid inputs")
         print(" T: " .. tostring(target))

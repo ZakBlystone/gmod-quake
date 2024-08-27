@@ -1,6 +1,5 @@
 ## General Game Bugs
 - bullet traces can hit bolts
-- explosions do damage through walls
 - some on-screen messages aren't showing up, but sound plays
 - possible bug? mutant clips through ceilings on jump (seen in jail5), might happen in vanilla q2 tho
 - explosive damage does not propagate to other explosives sometimes
@@ -64,6 +63,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- explosions do damage through walls [FIXED]
 - water rendering issues [FIXED]
 - dead-monster on moving platform can "block" player and cause damage [FIXED]
 - jail1: 2 of the security lasers are not visible but do activate [FIXED]
