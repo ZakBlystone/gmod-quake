@@ -168,3 +168,22 @@ function ENT:GibThink()
     end
 
 end
+
+function ENT:Think()
+
+    BaseClass.Think(self)
+
+    if CLIENT then
+
+        if self.__lcurtime == CurTime() then return end
+        local pos = self:GetPos()
+        self.__lcurtime = CurTime()
+        self.__lastpos = self.__lastpos or pos
+        if self.__lastpos:DistToSqr(pos) > 1 then
+            CL_DiminishingTrail(self.__lastpos, pos, self, EF_GIB)
+        end
+        self.__lastpos = self:GetPos()
+
+    end
+
+end

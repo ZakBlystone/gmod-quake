@@ -147,6 +147,144 @@ function CL_BlasterTrail(start, endpos)
 
 end
 
+function CL_DiminishingTrail(start, endpos, ent, flags)
+
+    local emitter = ParticleEmitter( start )
+    if emitter == nil then return end
+
+    ent.trailcount = ent.trailcount or 1024
+
+    local pal = quake2.PCX_GetPalette()
+    local cs = PARTICLE_COLORSCALE
+    local move = Vector(start)
+    local vec = (endpos - start):GetNormalized() * 5
+    local len = math.ceil(endpos:Distance(start))
+    local dec = 5
+
+    local velscale, orgscale
+    if ent.trailcount > 900 then
+        orgscale = 4
+        velscale = 15
+    elseif ent.trailcount > 800 then
+        orgscale = 2
+        velscale = 10
+    else
+        velscale = 1
+        orgscale = 5
+    end
+    velscale = velscale * (QUAKE2_SCALE / level.game_timescale)
+
+    while len > 0 do
+
+        len = len - dec
+
+        if math.random(0,1023) >= ent.trailcount then continue end
+
+        local org = Vector(origin)
+        local vel = Vector()
+        for j=1, 3 do
+            org[j] = move[j] + util.crandom() * orgscale
+            vel[j] = util.crandom() * velscale
+        end
+
+        local particle = emitter:Add( "color", org )
+        if particle then
+
+            particle:SetVelocity(vel)
+            particle:SetStartAlpha(255)
+            particle:SetEndAlpha(0)
+            particle:SetStartSize( PARTICLE_SIZE )
+            particle:SetEndSize( PARTICLE_SIZE )
+
+            if bit.band(flags, EF_GIB) ~= 0 then
+
+                local r,g,b,a = CorrectPix(pal[1 + 0xe8 + math.random(0,7)])
+
+                vel.z = vel.z - PARTICLE_GRAVITY * (QUAKE2_SCALE / level.game_timescale)
+                particle:SetDieTime( (1 + math.random() * 0.4) * level.game_timescale )
+                particle:SetColor( r*cs,g*cs,b*cs )
+                particle:SetVelocity(vel)
+
+            elseif bit.band(flags, EF_GREENGIB) ~= 0 then
+
+                local r,g,b,a = CorrectPix(pal[1 + 0xdb + math.random(0,7)])
+
+                vel.z = vel.z - PARTICLE_GRAVITY * (QUAKE2_SCALE / level.game_timescale)
+                particle:SetDieTime( (1 + math.random() * 0.4) * level.game_timescale )
+                particle:SetColor( r*cs,g*cs,b*cs )
+                particle:SetVelocity(vel)
+
+            else
+
+                local r,g,b,a = CorrectPix(pal[1 + 4 + math.random(0,7)])
+
+                particle:SetDieTime( (1 + math.random() * 0.2) * level.game_timescale )
+                particle:SetColor( r*cs,g*cs,b*cs )
+                particle:SetGravity( Vector(0,0,20) * (QUAKE2_SCALE / level.game_timescale) )
+
+            end
+
+        end
+
+        move:Add(vec)
+
+    end
+
+    emitter:Finish()
+
+end
+
+function CL_RocketTrail(start, endpos, ent)
+
+    local emitter = ParticleEmitter( start )
+    if emitter == nil then return end
+
+    CL_DiminishingTrail(start, endpos, ent, EF_ROCKET)
+
+    local pal = quake2.PCX_GetPalette()
+    local cs = PARTICLE_COLORSCALE
+    local dec = 5
+
+    local move = Vector(start)
+    local vec = (endpos - start):GetNormalized() * 5
+    local len = math.ceil(endpos:Distance(start))
+
+    while len > 0 do
+
+        len = len - dec
+
+        local col = pal[1 + 0xdc + math.random(0,3)]
+        local r,g,b,a = CorrectPix(col)
+
+        local org = Vector(origin)
+        local vel = Vector()
+        for j=1, 3 do
+            org[j] = move[j] + util.crandom()
+            vel[j] = util.crandom() * 5
+        end
+
+        local particle = emitter:Add( "color", org )
+        if particle then
+
+            particle:SetDieTime( (1 + math.random() * 0.2) * level.game_timescale )
+            particle:SetStartSize( PARTICLE_SIZE )
+            particle:SetEndSize( PARTICLE_SIZE )
+            particle:SetColor( r*cs,g*cs,b*cs )
+            particle:SetGravity( Vector(0,0,-PARTICLE_GRAVITY) * (QUAKE2_SCALE / level.game_timescale) )
+            particle:SetStartAlpha(255)
+            particle:SetEndAlpha(0)
+            particle:SetVelocity(vel * (QUAKE2_SCALE / level.game_timescale))
+
+        end
+
+        move:Add(vec)
+
+    end
+
+    emitter:Finish()
+
+end
+
 local function MakeNormalVectors(forward, right, up)
 
     right.y = -forward.x

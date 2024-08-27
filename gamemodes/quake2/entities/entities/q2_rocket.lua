@@ -86,3 +86,19 @@ function ENT:RocketTouch(other, tr)
     self:Remove()
 
 end
+
+function ENT:Think()
+
+    BaseClass.Think(self)
+
+    if CLIENT then
+
+        if self.__lcurtime == CurTime() then return end
+        self.__lcurtime = CurTime()
+        self.__lastpos = self.__lastpos or self:GetPos()
+        CL_RocketTrail(self.__lastpos, self:GetPos(), self)
+        self.__lastpos = self:GetPos()
+
+    end
+
+end
