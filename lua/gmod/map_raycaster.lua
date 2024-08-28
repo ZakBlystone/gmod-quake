@@ -1,5 +1,3 @@
-if true then return end
-
 module("gmod", package.seeall)
 
 local meta = {}
@@ -186,35 +184,49 @@ function meta:Trace(tdata)
 
 end
 
-function MapRaycaster(bsp_data)
+local wal_cache = {}
+local function resolve_uv(x, y, z, texinfo, wal)
 
-    return setmetatable({bsp = bsp_data}, meta):Init()
+    local uaxis = texinfo.u_axis
+    local uoffset = texinfo.u_offset
+    local vaxis = texinfo.v_axis
+    local voffset = texinfo.v_offset
+
+    local u = x * uaxis[1] + y * uaxis[2] + z * uaxis[3] + uoffset
+    local v = x * vaxis[1] + y * vaxis[2] + z * vaxis[3] + voffset
+    return math.floor(u % wal.width), math.floor(v % wal.height)
 
 end
 
-if CLIENT then
+local function resolve_color(tr)
 
-    local function resolve_uv(x, y, z, texinfo, wal)
+    if tr.hit then
 
-        local uaxis = texinfo.u_axis
-        local uoffset = texinfo.u_offset
-        local vaxis = texinfo.v_axis
-        local voffset = texinfo.v_offset
+        local pal = quake2.PCX_GetPalette()
+        if not tr.texinfo then return 255,0,255,255 end
+        local x, y, z = tr.x, tr.y, tr.z
+        local wal = wal_cache[tr.texinfo.name]
+        if not wal then
+            wal = quake2.WAL_Load( "textures/" .. tr.texinfo.name .. ".wal" )
+            wal_cache[tr.texinfo.name] = wal
+        end
 
-        local u = x * uaxis[1] + y * uaxis[2] + z * uaxis[3] + uoffset
-        local v = x * vaxis[1] + y * vaxis[2] + z * vaxis[3] + voffset
-        return math.floor(u % wal.width), math.floor(v % wal.height)
+        local u0,v0 = resolve_uv(x, y, z, tr.texinfo, wal)
+        local wd = wal.data[ 1 + u0 + v0 * wal.width ]
+        if not wd then return 255,0,255,255 end
+        local pel = pal[ wd + 1 ]
+        local r,g,b,a = util.UnpackPix(pel)
+        return r,g,b,a
 
     end
 
-    local t0 = SysTime()
-    RAYCASTER_TEST_MAP = nil
-    RAYCASTER_TEST_MAP = RAYCASTER_TEST_MAP or quake2.BSP_Load("maps/bunk1.bsp")
+    return 255,0,255,255
 
-    local t1 = SysTime()
-    print("MAP LOAD TOOK: " .. (t1 - t0)*1000 .. "ms")
+end
 
-    local entities = quake2.BSP_ParseEntities(RAYCASTER_TEST_MAP)
+function meta:SetupCamera()
+
+    local entities = quake2.BSP_ParseEntities(self.bsp)
     local camera_entity = nil
 
     for _,v in ipairs(entities) do
@@ -223,8 +235,29 @@ if CLIENT then
         end
     end
 
-    local rc = MapRaycaster(RAYCASTER_TEST_MAP)
-    local wal_cache = {}
+    if camera_entity == nil then print("NO CAMERA FOUND!") end
+    if not camera_entity then
+        for _,v in ipairs(entities) do
+            if v.classname == "info_player_start" then
+                camera_entity = v
+                break
+            end
+        end
+    end
+
+    self.camera_entity = camera_entity
+    if camera_entity then print("FOUND CAMERA!") end
+
+end
+
+function meta:RenderMapIcon(ox,oy,w,h)
+
+    local _setdrawcolor = surface.SetDrawColor
+    local _drawrect = surface.DrawRect
+
+    local mesh_pos = mesh.Position
+    local mesh_color = mesh.Color
+    local mesh_advance = mesh.AdvanceVertex
 
     local tr = {
         start = EyePos() / quake2.QUAKE2_SCALE,
@@ -235,135 +268,77 @@ if CLIENT then
         model = 1,
     }
 
-    local pal = quake2.PCX_GetPalette()
+    local rc = self
+    local ang = EyeAngles()
+    tr.start = EyePos() / quake2.QUAKE2_SCALE
 
-    local function resolve_color(tr)
+    if self.camera_entity then
+        tr.start = self.camera_entity.origin
+        ang = self.camera_entity.angles or self.camera_entity.angle
+    end
 
-        if tr.hit then
+    tr.dir = ang:Forward()
 
-            if not tr.texinfo then return 255,0,255,255 end
-            local x, y, z = tr.x, tr.y, tr.z
-            local wal = wal_cache[tr.texinfo.name]
-            if not wal then
-                wal = quake2.WAL_Load( "textures/" .. tr.texinfo.name .. ".wal" )
-                wal_cache[tr.texinfo.name] = wal
-            end
+    local right = ang:Right()
+    local up = ang:Up()
 
-            local u0,v0 = resolve_uv(x, y, z, tr.texinfo, wal)
-            local wd = wal.data[ 1 + u0 + v0 * wal.width ]
-            if not wd then return 255,0,255,255 end
-            local pel = pal[ wd + 1 ]
-            local r,g,b,a = util.UnpackPix(pel)
-            return r,g,b,a
+    tr.dir:Mul(1)
+    local vec = Vector()
+    local px,py,pz = tr.start:Unpack()
+    local dx,dy,dz = tr.dir:Unpack()
+    local ux,uy,uz = up:Unpack()
+    local rx,ry,rz = right:Unpack()
+    local fov = 45
+    local tan_fov = math.tan(math.rad(fov/2))
+
+    render.SetColorMaterialIgnoreZ()
+    mesh.Begin(MATERIAL_POINTS, w*h)
+
+    local hw, hh = w/2, h/2
+
+    for y = 1, w do
+
+        for x = 1, h do
+
+            local u,v = (x - hw) / hw, -(y - hh) / hh
+            u = u * tan_fov
+            v = v * tan_fov
+
+            vsetunpacked( tr.dir,
+                dx + ux * v + rx * u,
+                dy + uy * v + ry * u,
+                dz + uz * v + rz * u
+            )
+            vnormalize(tr.dir)
+            rc:Trace(tr)
+
+            local r,g,b,a = resolve_color(tr)
+            vsetunpacked(vec,x+ox,y+oy,0)
+            mesh_pos( vec )
+            mesh_color(r,g,b,255)
+            mesh_advance()
 
         end
-
-        return 255,0,255,255
 
     end
 
-    local _setdrawcolor = surface.SetDrawColor
-    local _drawrect = surface.DrawRect
-
-    local mesh_pos = mesh.Position
-    local mesh_color = mesh.Color
-    local mesh_advance = mesh.AdvanceVertex
-
-    hook.Add("HUDPaint", "raycaster_test", function()
-
-        local t0 = SysTime()
-        local ang = EyeAngles()
-        tr.start = EyePos() / quake2.QUAKE2_SCALE
-
-        --[[if camera_entity then
-            tr.start = camera_entity.origin
-            ang = camera_entity.angles or camera_entity.angle
-        end]]
-
-        tr.dir = ang:Forward()
-
-        local right = ang:Right()
-        local up = ang:Up()
-
-        tr.dir:Mul(1)
-        local vec = Vector()
-        local px,py,pz = tr.start:Unpack()
-        local dx,dy,dz = tr.dir:Unpack()
-        local ux,uy,uz = up:Unpack()
-        local rx,ry,rz = right:Unpack()
-        local max_steps = 0
-        local fov = 45
-        local tan_fov = math.tan(math.rad(fov/2))
-
-        render.SetColorMaterialIgnoreZ()
-        mesh.Begin(MATERIAL_POINTS, 128*128)
-
-        local ox,oy = 800, 800
-
-        for y = 1, 128 do
-
-            for x = 1, 128 do
-
-                local u,v = (x - 64) / 64, -(y - 64) / 64
-                u = u * tan_fov
-                v = v * tan_fov
-
-                vsetunpacked( tr.dir,
-                    dx + ux * v + rx * u,
-                    dy + uy * v + ry * u,
-                    dz + uz * v + rz * u
-                )
-                vnormalize(tr.dir)
-                rc:Trace(tr)
-                max_steps = math.max(max_steps, tr.steps)
-
-                local r,g,b,a = resolve_color(tr)
-                vsetunpacked(vec,x+ox,y+oy,0)
-                mesh_pos( vec )
-                mesh_color(r,g,b,255)
-                mesh_advance()
-                --local r,g,b,a = resolve_color(tr)
-                --_setdrawcolor(r,g,b,a)
-                --_drawrect(800+x,800+y,1,1)
-
-            end
-
-        end
-
-        mesh.End()
-
-        local t1 = SysTime()
-        print(max_steps, (t1 - t0) * 1000 .. "ms")
-
-    end)
-
-    hook.Add("PostDrawOpaqueRenderables", "raycaster_test", function()
-    
-        --[[tr.start = EyePos() / quake2.QUAKE2_SCALE
-        tr.dir = EyeAngles():Forward()
-        rc:Trace(tr)
-    
-        local hitpos = EyePos() + tr.dir * tr.t
-        --print(hitpos, (tr.texinfo and tr.texinfo.name or ""))
-
-        render.SetColorMaterial()
-
-        if tr.hit then
-
-            local wal = wal_cache[tr.texinfo.name]
-            if not wal then
-                wal = quake2.WAL_Load( "textures/" .. tr.texinfo.name .. ".wal" )
-                wal_cache[tr.texinfo.name] = wal
-            end
-
-            local u0,v0 = resolve_uv(tr.start + tr.dir * tr.t, tr.texinfo, wal)
-            local pel = pal[ wal.data[ u0 + v0 * wal.width ] + 1 ]
-            local r,g,b,a = util.UnpackPix(pel)
-
-            render.DrawBox( hitpos, Angle(0,0,0), Vector(-1,-1,-1), Vector(1,1,1), Color(r,g,b) )
-
-        end]]
-
-    end)
+    mesh.End()
 
 end
+
+function MapRaycaster(bsp_data)
+
+    return setmetatable({bsp = bsp_data}, meta):Init()
+
+end
+
+--[[RAYCASTER_TEST_MAP = nil
+RAYCASTER_TEST_MAP = RAYCASTER_TEST_MAP or quake2.BSP_Load("maps/city1.bsp")
+local rc = MapRaycaster(RAYCASTER_TEST_MAP)]]
+
+--rc:SetupCamera()
+
+--[[hook.Add("HUDPaint", "raycaster_test", function()
+
+end)]]
+
