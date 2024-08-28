@@ -2,6 +2,22 @@ module("gmod", package.seeall)
 
 if SERVER then
 
+    function execute_map_switch(map, transcode_if_missing)
+
+        local key = file.Read("gamemodes/quake2/mk_" .. map .. ".txt", "GAME")
+        if key then 
+            map = map .. "_" .. key
+        else
+            if transcode_if_missing then
+                player.GetAll()[1]:ConCommand("transcode " .. map)
+            end
+            return
+        end
+
+        RunConsoleCommand("changelevel", map)
+
+    end
+
     util.AddNetworkString("__mapswitch")
     net.Receive("__mapswitch", function(len, ply)
         local map = net.ReadString()
@@ -10,10 +26,7 @@ if SERVER then
             return
         end
 
-        local key = file.Read("gamemodes/quake2/mk_" .. map .. ".txt", "GAME")
-        if key then map = map .. "_" .. key end
-
-        RunConsoleCommand("changelevel", map)
+        execute_map_switch(map)
     end)
 
 else

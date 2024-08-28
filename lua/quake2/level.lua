@@ -1360,11 +1360,8 @@ if SERVER then
 
         print("mapname is : " .. tostring(mapname))
         print("change map to: " .. tostring(map) .. " : " .. tostring(spawn))
-        if not file.Exists("maps/" .. map .. ".bsp", "GAME") then
-            player.GetAll()[1]:ConCommand("transcode " .. map)
-        else
-            RunConsoleCommand("changelevel", map)
-        end
+
+        gmod.execute_map_switch(map, true)
 
     end
 
