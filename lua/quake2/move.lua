@@ -118,7 +118,7 @@ function move_step(ent, move, relink)
 
     local stepsize = 0
     local new_org = v_move_step_new_org
-    local water_level = ent:WaterLevel()
+    local water_level = ent.waterlevel or ent:WaterLevel()
     local mins, maxs = ent.mins, ent.maxs
     v_old_org:Set(ent.origin)
     new_org:Set(v_old_org)
