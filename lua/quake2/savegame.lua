@@ -8,6 +8,7 @@ SAVEF_DEFAULT = 0
 SAVEF_PLAYERS = 1
 SAVEF_PLAYERPERSIST = 2
 SAVEF_PLAYERTRANSFORMS = 4
+SAVEF_LEVELSTATE = 8
 
 SAVEMASK_REQUIRES_PLAYERS = bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
 
@@ -401,6 +402,19 @@ function savegame_to_binary(flags, save_single_entity)
         binwrite.uint32(0xFFFFFFFF)
     end
 
+    -- write level states
+    if bit.band(flags, SAVEF_LEVELSTATE) ~= 0 then
+        binwrite.uint32(level.total_secrets)
+        binwrite.uint32(level.found_secrets)
+        binwrite.uint32(level.total_goals)
+        binwrite.uint32(level.found_goals)
+        binwrite.uint32(level.total_monsters)
+        binwrite.uint32(level.killed_monsters)
+        binwrite.uint32(level.helpchanged)
+        binwrite.nullstr(level.helpmessage1)
+        binwrite.nullstr(level.helpmessage2)
+    end
+
     -- write players
     if bit.band(flags, SAVEF_PLAYERS) ~= 0 then
         print("Save players: " .. #level.players)
@@ -542,6 +556,19 @@ function loadgame_from_binary(bin)
             }
         end
 
+    end
+
+    -- read level states
+    if bit.band(flags, SAVEF_LEVELSTATE) ~= 0 then
+        level.total_secrets = binread.uint32()
+        level.found_secrets = binread.uint32()
+        level.total_goals = binread.uint32()
+        level.found_goals = binread.uint32()
+        level.total_monsters = binread.uint32()
+        level.killed_monsters = binread.uint32()
+        level.helpchanged = binread.uint32()
+        level.helpmessage1 = binread.nullstr()
+        level.helpmessage2 = binread.nullstr()
     end
 
     -- read players
@@ -696,7 +723,9 @@ concommand.Add("q2_checkpoint", function(p,c,a)
 
     print("Saved checkpoint")
     level.save_checkpoint = savegame_to_binary(
-        bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
+        bit.bor(SAVEF_PLAYERPERSIST, 
+            SAVEF_PLAYERTRANSFORMS, 
+            SAVEF_LEVELSTATE)
     )
 
     file.Write("q2_checkpoint.dat", level.save_checkpoint)

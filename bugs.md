@@ -14,7 +14,6 @@
 - p_trace tries to access player bounds before player is ready on map start
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
-- objective computer counters don't reset when loading a game
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -54,6 +53,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- objective computer counters don't reset when loading a game [FIXED]
 - gibbing monster being heal target causes lua error [FIXED]
 - picking up grenade gives 1 grenade on first go [FIXED]
 - power armor implemented [FIXED]
