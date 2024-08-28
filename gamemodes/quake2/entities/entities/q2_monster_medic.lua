@@ -286,6 +286,7 @@ local v_absmin, v_absmax = Vector(), Vector()
 function ENT:HookAttack()
 
     if not IsValid(self.enemy) then print("Hook attack, but no enemy") return end
+    if not HasFlagSV(self.enemy, SVF_MONSTER) then print("Enemy changed to non-monster") return end
 
     local forward = self:GetForward()
     local right = self:GetRight()

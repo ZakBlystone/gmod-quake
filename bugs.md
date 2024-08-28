@@ -6,7 +6,6 @@
 - enemy AI path-finding doesn't work correctly
 - enemies aren't always alerted to player when they should be
 - enemies can sight player through walls
-- gibbing monster being heal target causes lua error
 - 4x soldier trap on bunk1 doesn't work sometimes?
 - monsters are doing too much damage (mostly melee)
 - 'kills' counter on computer does not update
@@ -55,6 +54,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- gibbing monster being heal target causes lua error [FIXED]
 - picking up grenade gives 1 grenade on first go [FIXED]
 - power armor implemented [FIXED]
 - most of the logic here is a bit messed up on biggun.bsp [FIXED]

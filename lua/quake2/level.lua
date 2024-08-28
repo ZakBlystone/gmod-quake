@@ -378,7 +378,7 @@ if SERVER then
     function level_entity_removed(ent)
 
         if level.running_frame then 
-            MsgC(Color(255,100,100), "WARNING: Entity removed during frame!\n") 
+            MsgC(Color(255,100,100), "WARNING: Entity removed during frame: " .. tostring(ent) .. "!\n") 
         end
         assert(ent ~= nil, "Null entity removed from level")
 
