@@ -562,3 +562,31 @@ function PrintContents(contents)
 	end
 
 end
+
+function BaseEncode(number, lut)
+
+    assert(number >= 0, "only works with positive numbers")
+    local str = ""
+    local len = #lut
+    for i=1, 100 do
+        str = lut[1 + number % len] .. str
+        number = math.floor(number / len)
+        if number == 0 then break end
+    end
+    return str
+
+end
+
+function BaseDecode(str, lut)
+
+    local n, r = 0, 1
+    for i=#str, 1, -1 do
+        n = n + (lut:find(str[i]) - 1) * r
+        r = r * #lut
+    end
+    return n
+
+end
+
+LUT_ALPHANUMAC = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+LUT_ALPHANUMLC = "0123456789abcdefghijklmnopqrstuvwxyz"

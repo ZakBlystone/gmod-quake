@@ -51,6 +51,10 @@ function GMA_Write( name, package_files, mount_directly )
         if type(k) ~= "string" then
             error("Package file-keys must be strings")
         end
+
+        if type(v) == "string" then
+            v = GMA_StringFile(v)
+        end
     
         if type(v) ~= "table" then 
             error("Invalid file entry, expected table") 

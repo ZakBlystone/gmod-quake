@@ -9,6 +9,10 @@ if SERVER then
             print(tostring(ply) .. " has finished converting map: " .. map)
             return
         end
+
+        local key = file.Read("gamemodes/quake2/mk_" .. map .. ".txt", "GAME")
+        if key then map = map .. "_" .. key end
+
         RunConsoleCommand("changelevel", map)
     end)
 
@@ -46,8 +50,13 @@ else
             print("Compiled: " .. bit.rshift(#compiled, 10) .. "kb" )
 
             if mount then
+                local ain = "\x25\0\0\0\x7B\x0A\x22\x77\0\0\0\0\0\0\0\0"
+                local crc = tonumber( util.CRC(compiled) )
+                local key = util.BaseEncode( crc, util.LUT_ALPHANUMLC )
                 gmod.GMA_Write(qmap, {
-                    ["maps/" .. qmap .. ".bsp"] = GMA_StringFile(compiled)
+                    ["maps/graphs/" .. qmap .. "_" .. key .. ".ain"] = ain,
+                    ["maps/" .. qmap .. "_" .. key .. ".bsp"] = compiled,
+                    ["gamemodes/quake2/mk_" .. qmap .. ".txt"] = key
                 }, true)
 
                 --player.GetAll()[1]:ConCommand("changelevel " .. qmap)
