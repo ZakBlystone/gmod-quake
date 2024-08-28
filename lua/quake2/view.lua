@@ -375,8 +375,14 @@ function P_WorldEffects( ent )
             if ent.client.next_drown_time < level.time and ent.health > 0 then
                 ent.client.next_drown_time = level.time + 1
                 ent.dmg = math.min(ent.dmg + 2, 15)
+                ent.pain_debounce_time = level.time
+                local world = game.GetWorld()
+                T_Damage(ent, world, world, vec3_origin, 
+                ent.origin, vec3_origin, 
+                ent.dmg, 0, DAMAGE_NO_ARMOR, MOD_WATER)
+
                 if cvar_player_sounds:GetBool() then
-                    if ent.health <= ent.dmg then
+                    if ent:Health() <= 0 then
                         ent:EmitSound("quake2/player/drown1.wav", 75, 100, 1, CHAN_AUTO)
                     elseif math.random(1,2) == 1 then
                         ent:EmitSound("quake2/player/male/gurp1.wav", 75, 100, 1, CHAN_AUTO)
@@ -384,11 +390,7 @@ function P_WorldEffects( ent )
                         ent:EmitSound("quake2/player/male/gurp2.wav", 75, 100, 1, CHAN_AUTO)
                     end
                 end
-                ent.pain_debounce_time = level.time
-                local world = game.GetWorld()
-                T_Damage(ent, world, world, vec3_origin, 
-                ent.origin, vec3_origin, 
-                ent.dmg, 0, DAMAGE_NO_ARMOR, MOD_WATER)
+
             end
         end
     else
