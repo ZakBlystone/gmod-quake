@@ -570,6 +570,41 @@ local function Pickup_Armor( ent, other )
 
 end
 
+local function Use_PowerArmor( ent, item )
+
+	if bit.band(ent.flags, FL_POWER_ARMOR) ~= 0 then
+		ent.flags = bit.band(ent.flags, bit.bnot(FL_POWER_ARMOR))
+		ent:EmitSound("quake2/misc/power2.wav", 75, 100, 1, CHAN_AUTO)
+	else
+		local cells_index = item_find("Cells").index
+		if ent.client.pers.inventory[cells_index] == 0 then
+			gi.cprintf(ent, PRINT_HIGH, "No cells for power armor.\n")
+			return
+		end
+
+		ent.flags = bit.bor(ent.flags, FL_POWER_ARMOR)
+		ent:EmitSound("quake2/misc/power1.wav", 75, 100, 1, CHAN_AUTO)
+	end
+
+end
+
+local function Pickup_PowerArmor( ent, other )
+
+	local quantity = other.client.pers.inventory[ ent.item.index ]
+	other.client.pers.inventory[ ent.item.index ] = quantity + 1
+
+	if session_get().deathmatch ~= 0 then
+		SetRespawn(ent, ent.item.quantity)
+
+		if quantity == 0 then
+			ent.item.use(other, ent.item)
+		end
+	end
+
+	return true
+
+end
+
 item_table = {
     /* QUAKED item_armor_body (.3 .3 1) (-16 -16 -16) (16 16 16) */
 	{

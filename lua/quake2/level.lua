@@ -676,6 +676,7 @@ if SERVER then
         cl.breather_framenum = 0
         cl.enviro_framenum = 0
         cl.silencer_shots = 0
+        ply.flags = bit.band(ply.flags or 0, bit.bnot(FL_POWER_ARMOR))
 
     end 
 
@@ -941,7 +942,7 @@ if SERVER then
 
             v.deadflag = DEAD_NO
             v.mass = 200
-            v.flags = 0
+            v.flags = v.flags or 0
             v.air_finished = v.air_finished or 0
             v.waterlevel = v:WaterLevel()
             v.pain_debounce_time = v.pain_debounce_time or 0

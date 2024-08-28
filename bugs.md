@@ -50,16 +50,13 @@
 ## playable up to
 - boss1.bsp
 
-## Not Implemented Yet
-### Powerups:
-- power screen
-
 ## Bugs in vanilla q2
 - parasite not playing sight sound sometimes (first one on base3)
 - conveyor belts hitch when moving
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- power armor implemented [FIXED]
 - most of the logic here is a bit messed up on biggun.bsp [FIXED]
 - explode door box sequence timing is way off [FIXED]
 - explosions do damage through walls [FIXED]

@@ -427,6 +427,12 @@ MULTICAST_ALL_R = 3
 MULTICAST_PHS_R = 4
 MULTICAST_PVS_R = 5
 
+-- game print flags
+PRINT_LOW = 0
+PRINT_MEDIUM = 1
+PRINT_HIGH = 2
+PRINT_CHAT = 3
+
 svc_bad = 0
 svc_muzzleflash = 1
 svc_muzzleflash2 = 2

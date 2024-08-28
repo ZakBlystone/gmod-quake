@@ -312,12 +312,20 @@ local function PF_centerprintf(ent, fmt, ...)
 
 end
 
+local function PF_cprintf(ent, level, fmt, ...)
+
+    -- TODO: implement cprintf
+    PF_centerprintf(ent, fmt, ...)
+
+end
+
 if SERVER then
 
     gi = {
         multicast = SV_Multicast,
         unicast = PF_Unicast,
         centerprintf = PF_centerprintf,
+        cprintf = PF_cprintf,
 
         imageindex = SV_ImageIndex,
 

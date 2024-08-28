@@ -74,13 +74,14 @@ if SERVER then
         end
 
         local power_armor_type = PowerArmorType( ent )
+        local cells = 0
 
         if power_armor_type ~= 0 then
 
-            local cells = client.pers.inventory[ item_find("cells").index ]
+            cells = client.pers.inventory[ item_find("cells").index ]
             if cells == 0 then
 
-                ent:ClearFlag(FL_POWER_ARMOR)
+                ent.flags = bit.band(ent.flags or 0, bit.bnot(FL_POWER_ARMOR))
                 ent:EmitSound("quake2/misc/power2.wav", 75, 100, 1, CHAN_ITEM)
                 power_armor_type = 0
 
