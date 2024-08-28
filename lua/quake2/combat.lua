@@ -39,7 +39,8 @@ function CanDamage(target, inflictor)
         local trace = gi.trace(v_dest_offset, nil, nil, 
         target:GetPos(), inflictor, MASK_SOLID)
 
-        if trace.fraction == 1 then return true end
+        if trace.fraction == 1 
+        or (trace.ent == target and not trace.startsolid) then return true end
 
     end
 

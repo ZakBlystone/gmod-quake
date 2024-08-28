@@ -11,7 +11,6 @@
 - monsters are doing too much damage (mostly melee)
 - 'kills' counter on computer does not update
 - when switching levels last active weapon doesn't deploy
-- picking up grenade gives 1 grenade on first go
 - elevator inside pyramid stopped working after saveload
 - p_trace tries to access player bounds before player is ready on map start
 - holdframe issue on machinegun soldier when shooting while running at player
@@ -56,6 +55,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- picking up grenade gives 1 grenade on first go [FIXED]
 - power armor implemented [FIXED]
 - most of the logic here is a bit messed up on biggun.bsp [FIXED]
 - explode door box sequence timing is way off [FIXED]

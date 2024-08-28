@@ -18,6 +18,7 @@ SWEP.ItemIndex = item_find("Grenades").index
 SWEP.AmmoIndex = item_find("Grenades").index
 SWEP.ViewOffset = Vector(8,1,1)
 SWEP.HoldType = "grenade"
+SWEP.OverrideGiveQty = 5
 
 -- activate, fire, idle, deactivate
 SWEP.HideVMTris = {
@@ -174,7 +175,7 @@ function SWEP:FireGrenade(held)
         GRENADE_MINSPEED, 
         GRENADE_MAXSPEED)
 
-    weapon_fire_grenade2(owner, start, fwd, damage, speed, time, damage_radius, held)
+    weapon_fire_grenade2(owner, start, fwd, damage, speed, time, radius, held)
 
     self:ConsumeAmmo(1)
 
