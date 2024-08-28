@@ -423,11 +423,11 @@ function P_WorldEffects( ent )
                 end
                 ent.pain_debounce_time = level.time + 1
 
-                local m = envirosuit and 1 or 3
-                T_Damage(ent, world, world, vec3_origin, ent.origin, 
-                vec3_origin, m * waterlevel, 0, 0, MOD_LAVA)
-
             end
+
+            local m = envirosuit and 1 or 3
+            T_Damage(ent, world, world, vec3_origin, ent.origin, 
+            vec3_origin, m * waterlevel, 0, 0, MOD_LAVA)
         end
     end
 
