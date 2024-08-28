@@ -38,7 +38,8 @@ function ENT:Initialize()
 
     if self.use ~= self.ExplosiveUse then
 
-        self:SetHealth(self.health or 100)
+        if self.health == 0 then self.health = 100 end
+        self:SetHealth(self.health)
 
         self.die = self.ExplosiveDie
         self.takedamage = DAMAGE_YES

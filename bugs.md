@@ -8,7 +8,6 @@
 - enemies can sight player through walls
 - 4x soldier trap on bunk1 doesn't work sometimes?
 - monsters are doing too much damage (mostly melee)
-- 'kills' counter on computer does not update
 - when switching levels last active weapon doesn't deploy
 - elevator inside pyramid stopped working after saveload
 - p_trace tries to access player bounds before player is ready on map start
@@ -53,6 +52,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- 'kills' counter on computer does not update [FIXED]
 - objective computer counters don't reset when loading a game [FIXED]
 - gibbing monster being heal target causes lua error [FIXED]
 - picking up grenade gives 1 grenade on first go [FIXED]
