@@ -32,9 +32,12 @@ function ENT:SVInitializeItem()
 
     --print("INITIALIZE ITEM: " .. tostring(item.classname))
 
-    if item.classname == "key_power_cube" then
+    if item.classname ~= "key_power_cube" then
     
         self.spawnflags = 0
+
+    else
+
         if session_get().coop ~= 0 then
             self.spawnflags = bit.lshift(1, 8 + level.power_cubes)
             level.power_cubes = level.power_cubes + 1
@@ -109,11 +112,27 @@ function ENT:DropItemToFloor()
     self.movetype = MOVETYPE_TOSS
     self.touch = self.TouchItem
 
+    if self.team and self.team ~= "" then
+
+        self.flags = bit.band(self.flags, bit.bnot(FL_TEAMSLAVE))
+        self.chain = self.teamchain
+        self.teamchain = nil
+
+        self:SetFlagSV( SVF_NOCLIENT )
+        self:SetSolid( SOLID_NONE )
+
+        if self == self.teammaster then
+            self.nextthink = level.time + level.frametime
+            self.think = item_do_respawn
+        end
+
+    end
+
     if bit.band(self.spawnflags, ITEM_NO_TOUCH) ~= 0 then
 
         self.touch = nil
         self:ClearFlagFX( EF_ROTATE )
-        --TODO: renderfx here
+        self:ClearFlagRFX( RF_GLOW )
 
     end
 

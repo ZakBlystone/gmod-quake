@@ -31,9 +31,28 @@ local bodyarmor_info = {
     armor = ARMOR_BODY,
 }
 
-local function DoRespawn( ent )
+function item_do_respawn( ent )
 
-	-- TODO: ent->team
+    if ent.team and ent.team ~= "" then
+
+        local master = ent.teammaster
+        local count = 0
+        local ent = master
+        while ent do
+            count = count + 1
+            ent = ent.chain
+        end
+
+        local choice = math.random(1, count)
+        ent = master
+        count = 0
+        while ent do
+            count = count + 1
+            if count == choice then break end
+            ent = ent.chain
+        end
+
+    end
 
 	ent:ClearFlagSV( SVF_NOCLIENT )
 	ent:SetSolid( SOLID_BBOX )
@@ -49,7 +68,7 @@ local function SetRespawn( ent, delay )
 	ent:SetSolid( SOLID_NONE )
 	ent:SetSolidFlags( FSOLID_NOT_SOLID )
 	ent.nextthink = level.time + delay
-	ent.think = DoRespawn
+	ent.think = item_do_respawn
 
 end
 

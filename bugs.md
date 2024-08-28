@@ -30,7 +30,6 @@
 ##### bunk1.bsp
 - floater should come down to attack player but doesn't
 ##### ware2.bsp
-- powercubes are spawned in sockets when they shouldn't be
 - spiral-stair does not do step interpolation when player walks on it
 - flickering on explode door
 ##### cool1.bsp
@@ -52,6 +51,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- powercubes are spawned in sockets when they shouldn't be [FIXED]
 - 'kills' counter on computer does not update [FIXED]
 - objective computer counters don't reset when loading a game [FIXED]
 - gibbing monster being heal target causes lua error [FIXED]
