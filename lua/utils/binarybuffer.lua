@@ -10,10 +10,11 @@ local str_find = string.find
 local str_char = string.char
 local frexp, floor, abs = math.frexp, math.floor, math.abs
 local lshift, rshift, band, bor, bnot = bit.lshift, bit.rshift, bit.band, bit.bor, bit.bnot
-local m_ptr, m_blobs
+local m_ptr, m_blobs, m_idx
 
 function begin()
 
+    m_idx = 1
     m_ptr = 0
     m_blobs = {}
 
@@ -27,37 +28,65 @@ end
 
 function raw(x)
 
-    m_blobs[#m_blobs+1] = x
+    m_blobs[m_idx] = x
     m_ptr = m_ptr + #x
+    m_idx = m_idx + 1
 
 end
 
 function uint8(x)
 
     m_ptr = m_ptr + 1
-    m_blobs[#m_blobs+1] = str_char( band(x, 0xFF) )
+    m_blobs[m_idx] = str_char( band(x, 0xFF) )
+    m_idx = m_idx + 1
 
 end
 
 function uint16(x)
 
     m_ptr = m_ptr + 2
-    m_blobs[#m_blobs+1] = str_char(
+    m_blobs[m_idx] = str_char(
         band(x, 0xFF), 
         band(rshift(x, 8), 0xFF)
     )
+    m_idx = m_idx + 1
 
 end
 
 function uint32(x)
 
     m_ptr = m_ptr + 4
-    m_blobs[#m_blobs+1] = str_char(
+    m_blobs[m_idx] = str_char(
         band(x, 0xFF), 
         band(rshift(x, 8), 0xFF),
         band(rshift(x, 16), 0xFF),
         band(rshift(x, 24), 0xFF)
     )
+    m_idx = m_idx + 1
+
+end
+
+function uint16be(x)
+
+    m_ptr = m_ptr + 2
+    m_blobs[m_idx] = str_char(
+        band(rshift(x, 8), 0xFF),
+        band(x, 0xFF)
+    )
+    m_idx = m_idx + 1
+
+end
+
+function uint32be(x)
+
+    m_ptr = m_ptr + 4
+    m_blobs[m_idx] = str_char(
+        band(rshift(x, 24), 0xFF),
+        band(rshift(x, 16), 0xFF),
+        band(rshift(x, 8), 0xFF),
+        band(x, 0xFF)
+    )
+    m_idx = m_idx + 1
 
 end
 
@@ -80,7 +109,8 @@ end
 function float32(x)
 
     m_ptr = m_ptr + 4
-    m_blobs[#m_blobs+1] = float32tostr(x)
+    m_blobs[m_idx] = float32tostr(x)
+    m_idx = m_idx + 1
 
 end
 
@@ -88,11 +118,12 @@ function charstr(str, n)
 
     if not n then
         m_ptr = m_ptr + #str
-        m_blobs[#m_blobs+1] = str
+        m_blobs[m_idx] = str
     else
         m_ptr = m_ptr + n
-        m_blobs[#m_blobs+1] = string.sub(str, 1, n)
+        m_blobs[m_idx] = string.sub(str, 1, n)
     end
+    m_idx = m_idx + 1
 
 end
 
@@ -100,11 +131,12 @@ function vcharstr(str, n)
 
     if not n then
         m_ptr = m_ptr + (#str + 1)
-        m_blobs[#m_blobs+1] = str .. "\0"
+        m_blobs[m_idx] = str .. "\0"
     else
         m_ptr = m_ptr + (n + 1)
-        m_blobs[#m_blobs+1] = string.sub(str, 1, n) .. "\0"
+        m_blobs[m_idx] = string.sub(str, 1, n) .. "\0"
     end
+    m_idx = m_idx + 1
 
 end
 
@@ -115,7 +147,8 @@ end
 function point3f(v)
 
     m_ptr = m_ptr + 12
-	m_blobs[#m_blobs+1] = float32tostr(v.x) .. float32tostr(v.y) .. float32tostr(v.z)
+	m_blobs[m_idx] = float32tostr(v.x) .. float32tostr(v.y) .. float32tostr(v.z)
+    m_idx = m_idx + 1
 
 end
 
@@ -124,7 +157,8 @@ vector3f = point3f
 function angle3f(v)
 
     m_ptr = m_ptr + 12
-	m_blobs[#m_blobs+1] = float32tostr(v.pitch) .. float32tostr(v.yaw) .. float32tostr(v.roll)
+	m_blobs[m_idx] = float32tostr(v.pitch) .. float32tostr(v.yaw) .. float32tostr(v.roll)
+    m_idx = m_idx + 1
 
 end
 
