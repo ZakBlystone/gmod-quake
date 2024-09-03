@@ -761,21 +761,19 @@ if SERVER then
 
         for _, swep in ipairs(weapons.GetList()) do
             if swep.Base == "q2_base_weapon" then
-                print("check q2 weapon: " .. swep.ClassName .. " : " .. tostring(swep.ItemIndex))
+                --print("check q2 weapon: " .. swep.ClassName .. " : " .. tostring(swep.ItemIndex))
                 if (ply.client.pers.inventory[swep.ItemIndex] or 0) >= 1 then
-                    print("player has it, give it")
+                    --print("player has it, give it")
                     ply:Give(swep.ClassName)
                 else
-                    print("player does not have it")
+                    --print("player does not have it")
                 end
                 if ply.client.pers.weapon then
-                    print("active weapon is : " .. ply.client.pers.weapon.index)
+                    --print("active weapon is : " .. ply.client.pers.weapon.index)
                     if ply.client.pers.weapon.index == swep.ItemIndex then
                         ply:SelectWeapon(swep.ClassName)
                     end
                 end
-            else
-                print("non-q2 weapon: " .. swep.ClassName)
             end
         end
 
