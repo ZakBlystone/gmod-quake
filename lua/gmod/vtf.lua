@@ -270,12 +270,23 @@ function VTF_Write( inputs, width, height, params )
         frame_mips[1] = mips
     end
 
+    local band = bit.band
+    local rshift = bit.rshift
+
     if image_format == IMAGE_FORMAT_RGBA8888 then
 
         for i=#mips, 1, -1 do
             for j=1, #frame_mips do
-                for k=1, #frame_mips[j][i] do 
-                    output[#output+1] = StrULong( frame_mips[j][i][k] )
+                local mip = frame_mips[j][i]
+                local n = #output
+                for k=1, #mip do
+                    local x = mip[k]
+                    output[n+k] = strchar(
+                        band(x, 0xFF), 
+                        band(rshift(x, 8), 0xFF),
+                        band(rshift(x, 16), 0xFF),
+                        rshift(x, 24)
+                    )
                 end
             end
         end
@@ -284,9 +295,16 @@ function VTF_Write( inputs, width, height, params )
 
         for i=#mips, 1, -1 do
             for j=1, #frame_mips do
-                for k=1, #frame_mips[j][i] do 
-                    local r,g,b,a = util.UnpackPix(frame_mips[j][i][k])
-                    output[#output+1] = strchar(b,g,r)
+                local mip = frame_mips[j][i]
+                local n = #output
+                for k=1, #mip do 
+                    local x = mip[k]
+                    n = n + 1
+                    output[n] = strchar(
+                        band(rshift(x, 16), 0xFF),
+                        band(rshift(x, 8), 0xFF),
+                        band(x, 0xFF)
+                    )
                 end
             end
         end
