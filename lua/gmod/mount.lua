@@ -248,8 +248,6 @@ function GenerateAndMountContent_Quake2()
             GenerateHitboxModel(v.id, v.min, v.max, models)
         end
 
-        PrintTable(models)
-
         GMA_Write("quake2_models", models, true)
 
     end
