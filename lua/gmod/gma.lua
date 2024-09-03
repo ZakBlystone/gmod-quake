@@ -128,10 +128,12 @@ function GMA_Write( name, package_files, mount_directly )
         local sha = util.SHA1(gma_data)
         local filepath = cache_dir .. sha
         local gma = file.Open(filepath .. gma_ext, "wb", "DATA")
-        gma:Write( gma_data )
-        gma:Close()
-        GMA_Mount(filepath)
-        return true
+        if gma then
+            gma:Write( gma_data )
+            gma:Close()
+            GMA_Mount(filepath)
+            return true
+        end
     end
 
     -- append CRC
