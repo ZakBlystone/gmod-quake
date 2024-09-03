@@ -5,7 +5,7 @@ if SERVER then return end
 local render_mtx = Matrix()
 local icon_capture_rt = GetRenderTarget("icon_capture_rt", 128, 128)
 
-local function CaptureIcon(modelname)
+local function CaptureIcon(modelname, skin_num)
 
     local model = quake2.MD2_Load(modelname)
     if model == nil then return end
@@ -43,7 +43,7 @@ local function CaptureIcon(modelname)
     cam.Start3D(pos, Angle(0,0,0), fov, pad, pad, width-pad*2, height-pad*2, 0.01, 1000)
     render.ClearDepth()
     render.SuppressEngineLighting(true)
-    model:Draw(center*-1, angles, 0, 0, 0, 0)
+    model:Draw(center*-1, angles, skin_num, 0, 0, 0)
     render.SuppressEngineLighting(false)
     cam.End3D()
 
@@ -84,6 +84,19 @@ function RenderAndMountAllIcons(callback, in_hook)
             if data ~= nil then mount[filename] = GMA_StringFile(data) end
         end
     end
+
+    local all_ents = scripted_ents.GetList()
+    local spawnable = scripted_ents.GetSpawnable()
+    for _,ent in ipairs(spawnable) do
+        local mdl = ent.Model
+        local mdl_skin = ent.Skin_Num or 0
+        if mdl == nil then mdl = (all_ents[ent.Base] or {t={}}).t.Model end
+        if mdl == nil then continue end
+        local data = CaptureIcon(mdl, mdl_skin)
+        local filename = "materials/entities/" .. ent.ClassName .. ".png"
+        if data ~= nil then mount[filename] = GMA_StringFile(data) end
+    end
+
     mount["gamemodes/quake2/q2_mounted_entity_icons.txt"] = GMA_StringFile("OK")
     GMA_Write("quake2_entity_icons", mount, true)
     print("Icon capture took: " .. (SysTime() - s) * 1000)
