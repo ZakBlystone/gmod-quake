@@ -3,7 +3,8 @@ module("quake2", package.seeall)
 model_cache = model_cache or {}
 model_meta = model_meta or {}
 
---model_cache = {}
+cvar_debug_md2loading = CreateConVar("q2_debug_md2load", "0", FCVAR_ARCHIVE)
+cvar_precache_md2 = CreateConVar("q2_md2precache", "0", FCVAR_ARCHIVE)
 
 ----------------
 -- MD2 LOADER --
@@ -77,6 +78,7 @@ if CLIENT then
     local vmul = vmeta.Mul
     local vadd = vmeta.Add
     local vsub = vmeta.Sub
+    local vsetunpacked = vmeta.SetUnpacked
     local mesh_pos = mesh.Position
     local mesh_normal = mesh.Normal
     local mesh_texcoord = mesh.TexCoord
@@ -198,8 +200,8 @@ if CLIENT then
         local num = self.num_frames
         local f0 = math.Clamp(math.floor(old_frame+1), 0, num)
         local f1 = math.Clamp(math.floor(frame+1), 0, num)
-        local ff0 = self.frames[f0]
-        local ff1 = self.frames[f1]
+        local ff0 = MD2_LoadFrame( self, f0 )
+        local ff1 = MD2_LoadFrame( self, f1 )
         local tris, st = self.tris, self.st
 
         if ff0 == nil or ff1 == nil then print("Frame index out of bounds") return end
@@ -215,9 +217,24 @@ if CLIENT then
         local lnormals = LERP_NORMALS
         local vl0, vl1 = ff0.verts, ff1.verts
         local nl0, nl1 = ff0.normals, ff1.normals
+        local vn = VERTEX_NORMALS
+        local ifrac = 1-frac
         for i=1, self.num_verts do
-            Lerp( vl0[i], vl1[i], frac, lverts[i] )
-            Lerp( nl0[i], nl1[i], frac, lnormals[i] )
+
+            local x0,y0,z0 = unpack(vl0[i])
+            local x1,y1,z1 = unpack(vl1[i])
+            vsetunpacked(lverts[i],
+            x0 * ifrac + x1 * frac,
+            y0 * ifrac + y1 * frac,
+            z0 * ifrac + z1 * frac)
+
+            local nx0,ny0,nz0 = unpack(vn[nl0[i]])
+            local nx1,ny1,nz1 = unpack(vn[nl1[i]])
+            vsetunpacked(lnormals[i],
+            nx0 * ifrac + nx1 * frac,
+            ny0 * ifrac + ny1 * frac,
+            nz0 * ifrac + nz1 * frac)
+
             if shell then
                 vset(shell_vec, lnormals[i])
                 vmul(shell_vec, shell)
@@ -276,9 +293,96 @@ if CLIENT then
 
 end
 
-function MD2_Load( path, model_scale, skip_tris )
+local v_unpack = Vector().Unpack
+local v_setunpacked = Vector().SetUnpacked
+
+function MD2_LoadFrame( model, idx )
+
+    local frame = model.frames[idx]
+    if frame.loaded then return frame end
+    frame.loaded = true
+
+    local dbg = cvar_debug_md2loading:GetBool()
+    local s = dbg and SysTime() or 0
+    local min, max = math.min, math.max
+    local uint8 = binread.uint8
+    local stream = model.stream
+    stream:Seek( model.addr_frames + model.frame_size * (idx-1) )
+    local bytes = stream:Read( model.frame_size )
+    if not bytes then
+        -- file stream may have closed, re-open it
+        stream = FS_Open( model.path )
+        assert(stream, "Failed to re-open stream: " .. model.path)
+        stream:Seek( model.addr_frames + model.frame_size * (idx-1) )
+        bytes = stream:Read( model.frame_size )
+
+        print("Re-open model stream: " .. model.path)
+        model.stream = stream
+    end
+    assert(bytes, "Failed to load frame " .. idx .. " on " .. model.path)
+
+    binread.begin_str( bytes )
+    local scale_x = binread.float32()
+    local scale_y = binread.float32()
+    local scale_z = binread.float32()
+    local pos_x = binread.float32()
+    local pos_y = binread.float32()
+    local pos_z = binread.float32()
+    local name = dbg and binread.vcharstr(16) or binread.skip_data(16)
+    frame.name = name
+
+    local minx, miny, minz = v_unpack(model.mins)
+    local maxx, maxy, maxz = v_unpack(model.maxs)
+    local fminx, fminy, fminz = 9999,9999,9999
+    local fmaxx, fmaxy, fmaxz = -9999,-9999,-9999
+
+    local scale = model.model_scale or QUAKE2_SCALE
+    for i=1, model.num_verts do
+
+        local x = (uint8() * scale_x + pos_x) * scale
+        local y = (uint8() * scale_y + pos_y) * scale
+        local z = (uint8() * scale_z + pos_z) * scale
+
+        fminx, fminy, fminz = min(x, fminx), min(y, fminy), min(z, fminz)
+        fmaxx, fmaxy, fmaxz = max(x, fmaxx), max(y, fmaxy), max(z, fmaxz)
+
+        frame.normals[i] = uint8() + 1
+        local v = frame.verts[i]
+        v[1], v[2], v[3] = x, y, z
+
+    end
+
+    binread.finish()
+
+    minx, miny, minz = min(minx, fminx), min(miny, fminy), min(minz, fminz)
+    maxx, maxy, maxz = max(maxx, fmaxx), max(maxy, fmaxy), max(maxz, fmaxz)
+
+    v_setunpacked(frame.mins, fminx, fminy, fminz)
+    v_setunpacked(frame.maxs, fmaxx, fmaxy, fmaxz)
+    v_setunpacked(model.mins, minx, miny, minz)
+    v_setunpacked(model.maxs, maxx, maxy, maxz)
+
+    model.frames_loaded = model.frames_loaded + 1
+    if model.frames_loaded == model.num_frames then
+        model.stream:Close()
+    end
+
+    if dbg then
+        print("Load frame: " .. 
+            tostring(model.path) .. " -> " .. 
+            idx .. " -> " .. 
+            tostring(frame.name) .. " " .. 
+            (SysTime() - s) * 1000 .. "ms")
+    end
+
+    return frame
+
+end
+
+function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
 
     if model_cache[path] then return model_cache[path] end
+    if cvar_precache_md2:GetBool() then precache_all_frames = true end
 
     local s = SysTime()
 
@@ -314,11 +418,20 @@ function MD2_Load( path, model_scale, skip_tris )
     model.num_frames = head.num_frames
     model.num_skins = head.num_skins
     model.path = path
+    model.stream = stream
+    model.addr_frames = base + head.ofs_frames
+    model.frame_size = 12+12+16 + model.num_verts * 4
+    model.frames_loaded = 0
+    model.model_scale = model_scale
+
     --PrintTable(head)
 
     local minx, miny, minz = 9999,9999,9999
     local maxx, maxy, maxz = -9999,-9999,-9999
     local texcoords = {}
+
+    model.mins = Vector(minx, miny, minz)
+    model.maxs = Vector(maxx, maxy, maxz)
 
     stream:Seek( base + head.ofs_st )
     for i=1, head.num_st do
@@ -359,48 +472,6 @@ function MD2_Load( path, model_scale, skip_tris )
         }
     end
 
-    local tobyte = string.byte
-    local min, max = math.min, math.max
-    stream:Seek( base + head.ofs_frames )
-    for i=1, head.num_frames do
-        local frame = MD2.AliasFrame.read( stream )
-        model.frames[i] = frame
-        frame.verts = {}
-        frame.normals = {}
-
-        local fminx, fminy, fminz = 9999,9999,9999
-        local fmaxx, fmaxy, fmaxz = -9999,-9999,-9999
-
-        local data = stream:Read(head.num_xyz * 4)
-        local idx = 1
-        for j=1, head.num_xyz*4, 4 do
-            local x,y,z = 
-                tobyte(data[j]) * frame.scale[1] + frame.translate[1], 
-                tobyte(data[j+1]) * frame.scale[2] + frame.translate[2], 
-                tobyte(data[j+2]) * frame.scale[3] + frame.translate[3]
-
-            x = x * (model_scale or QUAKE2_SCALE)
-            y = y * (model_scale or QUAKE2_SCALE)
-            z = z * (model_scale or QUAKE2_SCALE)
-
-            fminx, fminy, fminz = min(x, fminx), min(y, fminy), min(z, fminz)
-            fmaxx, fmaxy, fmaxz = max(x, fmaxx), max(y, fmaxy), max(z, fmaxz)
-            local v = Vector(x,y,z)
-            local n = VERTEX_NORMALS[ tobyte(data[j+3]) + 1 ]
-            frame.verts[idx] = v
-            frame.normals[idx] = n
-            idx = idx + 1
-        end
-
-        minx, miny, minz = min(minx, fminx), min(miny, fminy), min(minz, fminz)
-        maxx, maxy, maxz = max(maxx, fmaxx), max(maxy, fmaxy), max(maxz, fmaxz)
-
-        frame.mins = Vector(fminx, fminy, fminz)
-        frame.maxs = Vector(fmaxx, fmaxy, fmaxz)
-    end
-
-    model.mins = Vector(minx, miny, minz)
-    model.maxs = Vector(maxx, maxy, maxz)
     model.skins = {}
 
     stream:Seek( base + head.ofs_skins )
@@ -409,9 +480,32 @@ function MD2_Load( path, model_scale, skip_tris )
         util.TruncateNull(stream:Read(MAX_SKINNAME)):gsub("%.pcx","")
     end
 
-    model = setmetatable(model, meta)
+    for i=1, head.num_frames do
+        local verts = {}
+        local normals = {}
+        for j=1, head.num_xyz do 
+            verts[j] = {0,0,0}
+            normals[j] = 0
+        end
+        model.frames[i] = { 
+            loaded = false, 
+            verts = verts,
+            normals = normals,
+            mins = Vector(),
+            maxs = Vector(),
+        }
+    end
 
-    stream:Close()
+    if precache_all_frames then
+        for i=1, head.num_frames do
+            MD2_LoadFrame(model, i)
+        end
+        stream:Close()
+    else
+        MD2_LoadFrame(model, 1)
+    end
+
+    model = setmetatable(model, meta)
 	model_cache[path] = model
     
     print("Loaded " .. path .. " in " .. (SysTime() - s) * 1000 .. "ms")
@@ -421,166 +515,166 @@ function MD2_Load( path, model_scale, skip_tris )
 end
 
 VERTEX_NORMALS = {
-    Vector(-0.525731, 0.000000, 0.850651), 
-    Vector(-0.442863, 0.238856, 0.864188), 
-    Vector(-0.295242, 0.000000, 0.955423), 
-    Vector(-0.309017, 0.500000, 0.809017), 
-    Vector(-0.162460, 0.262866, 0.951056), 
-    Vector(0.000000, 0.000000, 1.000000), 
-    Vector(0.000000, 0.850651, 0.525731), 
-    Vector(-0.147621, 0.716567, 0.681718), 
-    Vector(0.147621, 0.716567, 0.681718), 
-    Vector(0.000000, 0.525731, 0.850651), 
-    Vector(0.309017, 0.500000, 0.809017), 
-    Vector(0.525731, 0.000000, 0.850651), 
-    Vector(0.295242, 0.000000, 0.955423), 
-    Vector(0.442863, 0.238856, 0.864188), 
-    Vector(0.162460, 0.262866, 0.951056), 
-    Vector(-0.681718, 0.147621, 0.716567), 
-    Vector(-0.809017, 0.309017, 0.500000), 
-    Vector(-0.587785, 0.425325, 0.688191), 
-    Vector(-0.850651, 0.525731, 0.000000), 
-    Vector(-0.864188, 0.442863, 0.238856), 
-    Vector(-0.716567, 0.681718, 0.147621), 
-    Vector(-0.688191, 0.587785, 0.425325), 
-    Vector(-0.500000, 0.809017, 0.309017), 
-    Vector(-0.238856, 0.864188, 0.442863), 
-    Vector(-0.425325, 0.688191, 0.587785), 
-    Vector(-0.716567, 0.681718, -0.147621), 
-    Vector(-0.500000, 0.809017, -0.309017), 
-    Vector(-0.525731, 0.850651, 0.000000), 
-    Vector(0.000000, 0.850651, -0.525731), 
-    Vector(-0.238856, 0.864188, -0.442863), 
-    Vector(0.000000, 0.955423, -0.295242), 
-    Vector(-0.262866, 0.951056, -0.162460), 
-    Vector(0.000000, 1.000000, 0.000000), 
-    Vector(0.000000, 0.955423, 0.295242), 
-    Vector(-0.262866, 0.951056, 0.162460), 
-    Vector(0.238856, 0.864188, 0.442863), 
-    Vector(0.262866, 0.951056, 0.162460), 
-    Vector(0.500000, 0.809017, 0.309017), 
-    Vector(0.238856, 0.864188, -0.442863), 
-    Vector(0.262866, 0.951056, -0.162460), 
-    Vector(0.500000, 0.809017, -0.309017), 
-    Vector(0.850651, 0.525731, 0.000000), 
-    Vector(0.716567, 0.681718, 0.147621), 
-    Vector(0.716567, 0.681718, -0.147621), 
-    Vector(0.525731, 0.850651, 0.000000), 
-    Vector(0.425325, 0.688191, 0.587785), 
-    Vector(0.864188, 0.442863, 0.238856), 
-    Vector(0.688191, 0.587785, 0.425325), 
-    Vector(0.809017, 0.309017, 0.500000), 
-    Vector(0.681718, 0.147621, 0.716567), 
-    Vector(0.587785, 0.425325, 0.688191), 
-    Vector(0.955423, 0.295242, 0.000000), 
-    Vector(1.000000, 0.000000, 0.000000), 
-    Vector(0.951056, 0.162460, 0.262866), 
-    Vector(0.850651, -0.525731, 0.000000), 
-    Vector(0.955423, -0.295242, 0.000000), 
-    Vector(0.864188, -0.442863, 0.238856), 
-    Vector(0.951056, -0.162460, 0.262866), 
-    Vector(0.809017, -0.309017, 0.500000), 
-    Vector(0.681718, -0.147621, 0.716567), 
-    Vector(0.850651, 0.000000, 0.525731), 
-    Vector(0.864188, 0.442863, -0.238856), 
-    Vector(0.809017, 0.309017, -0.500000), 
-    Vector(0.951056, 0.162460, -0.262866), 
-    Vector(0.525731, 0.000000, -0.850651), 
-    Vector(0.681718, 0.147621, -0.716567), 
-    Vector(0.681718, -0.147621, -0.716567), 
-    Vector(0.850651, 0.000000, -0.525731), 
-    Vector(0.809017, -0.309017, -0.500000), 
-    Vector(0.864188, -0.442863, -0.238856), 
-    Vector(0.951056, -0.162460, -0.262866), 
-    Vector(0.147621, 0.716567, -0.681718), 
-    Vector(0.309017, 0.500000, -0.809017), 
-    Vector(0.425325, 0.688191, -0.587785), 
-    Vector(0.442863, 0.238856, -0.864188), 
-    Vector(0.587785, 0.425325, -0.688191), 
-    Vector(0.688191, 0.587785, -0.425325), 
-    Vector(-0.147621, 0.716567, -0.681718), 
-    Vector(-0.309017, 0.500000, -0.809017), 
-    Vector(0.000000, 0.525731, -0.850651), 
-    Vector(-0.525731, 0.000000, -0.850651), 
-    Vector(-0.442863, 0.238856, -0.864188), 
-    Vector(-0.295242, 0.000000, -0.955423), 
-    Vector(-0.162460, 0.262866, -0.951056), 
-    Vector(0.000000, 0.000000, -1.000000), 
-    Vector(0.295242, 0.000000, -0.955423), 
-    Vector(0.162460, 0.262866, -0.951056), 
-    Vector(-0.442863, -0.238856, -0.864188), 
-    Vector(-0.309017, -0.500000, -0.809017), 
-    Vector(-0.162460, -0.262866, -0.951056), 
-    Vector(0.000000, -0.850651, -0.525731), 
-    Vector(-0.147621, -0.716567, -0.681718), 
-    Vector(0.147621, -0.716567, -0.681718), 
-    Vector(0.000000, -0.525731, -0.850651), 
-    Vector(0.309017, -0.500000, -0.809017), 
-    Vector(0.442863, -0.238856, -0.864188), 
-    Vector(0.162460, -0.262866, -0.951056), 
-    Vector(0.238856, -0.864188, -0.442863), 
-    Vector(0.500000, -0.809017, -0.309017), 
-    Vector(0.425325, -0.688191, -0.587785), 
-    Vector(0.716567, -0.681718, -0.147621), 
-    Vector(0.688191, -0.587785, -0.425325), 
-    Vector(0.587785, -0.425325, -0.688191), 
-    Vector(0.000000, -0.955423, -0.295242), 
-    Vector(0.000000, -1.000000, 0.000000), 
-    Vector(0.262866, -0.951056, -0.162460), 
-    Vector(0.000000, -0.850651, 0.525731), 
-    Vector(0.000000, -0.955423, 0.295242), 
-    Vector(0.238856, -0.864188, 0.442863), 
-    Vector(0.262866, -0.951056, 0.162460), 
-    Vector(0.500000, -0.809017, 0.309017), 
-    Vector(0.716567, -0.681718, 0.147621), 
-    Vector(0.525731, -0.850651, 0.000000), 
-    Vector(-0.238856, -0.864188, -0.442863), 
-    Vector(-0.500000, -0.809017, -0.309017), 
-    Vector(-0.262866, -0.951056, -0.162460), 
-    Vector(-0.850651, -0.525731, 0.000000), 
-    Vector(-0.716567, -0.681718, -0.147621), 
-    Vector(-0.716567, -0.681718, 0.147621), 
-    Vector(-0.525731, -0.850651, 0.000000), 
-    Vector(-0.500000, -0.809017, 0.309017), 
-    Vector(-0.238856, -0.864188, 0.442863), 
-    Vector(-0.262866, -0.951056, 0.162460), 
-    Vector(-0.864188, -0.442863, 0.238856), 
-    Vector(-0.809017, -0.309017, 0.500000), 
-    Vector(-0.688191, -0.587785, 0.425325), 
-    Vector(-0.681718, -0.147621, 0.716567), 
-    Vector(-0.442863, -0.238856, 0.864188), 
-    Vector(-0.587785, -0.425325, 0.688191), 
-    Vector(-0.309017, -0.500000, 0.809017), 
-    Vector(-0.147621, -0.716567, 0.681718), 
-    Vector(-0.425325, -0.688191, 0.587785), 
-    Vector(-0.162460, -0.262866, 0.951056), 
-    Vector(0.442863, -0.238856, 0.864188), 
-    Vector(0.162460, -0.262866, 0.951056), 
-    Vector(0.309017, -0.500000, 0.809017), 
-    Vector(0.147621, -0.716567, 0.681718), 
-    Vector(0.000000, -0.525731, 0.850651), 
-    Vector(0.425325, -0.688191, 0.587785), 
-    Vector(0.587785, -0.425325, 0.688191), 
-    Vector(0.688191, -0.587785, 0.425325), 
-    Vector(-0.955423, 0.295242, 0.000000), 
-    Vector(-0.951056, 0.162460, 0.262866), 
-    Vector(-1.000000, 0.000000, 0.000000), 
-    Vector(-0.850651, 0.000000, 0.525731), 
-    Vector(-0.955423, -0.295242, 0.000000), 
-    Vector(-0.951056, -0.162460, 0.262866), 
-    Vector(-0.864188, 0.442863, -0.238856), 
-    Vector(-0.951056, 0.162460, -0.262866), 
-    Vector(-0.809017, 0.309017, -0.500000), 
-    Vector(-0.864188, -0.442863, -0.238856), 
-    Vector(-0.951056, -0.162460, -0.262866), 
-    Vector(-0.809017, -0.309017, -0.500000), 
-    Vector(-0.681718, 0.147621, -0.716567), 
-    Vector(-0.681718, -0.147621, -0.716567), 
-    Vector(-0.850651, 0.000000, -0.525731), 
-    Vector(-0.688191, 0.587785, -0.425325), 
-    Vector(-0.587785, 0.425325, -0.688191), 
-    Vector(-0.425325, 0.688191, -0.587785), 
-    Vector(-0.425325, -0.688191, -0.587785), 
-    Vector(-0.587785, -0.425325, -0.688191), 
-    Vector(-0.688191, -0.587785, -0.425325), 
+    {-0.525731, 0.000000, 0.850651}, 
+    {-0.442863, 0.238856, 0.864188}, 
+    {-0.295242, 0.000000, 0.955423}, 
+    {-0.309017, 0.500000, 0.809017}, 
+    {-0.162460, 0.262866, 0.951056}, 
+    {0.000000, 0.000000, 1.000000}, 
+    {0.000000, 0.850651, 0.525731}, 
+    {-0.147621, 0.716567, 0.681718}, 
+    {0.147621, 0.716567, 0.681718}, 
+    {0.000000, 0.525731, 0.850651}, 
+    {0.309017, 0.500000, 0.809017}, 
+    {0.525731, 0.000000, 0.850651}, 
+    {0.295242, 0.000000, 0.955423}, 
+    {0.442863, 0.238856, 0.864188}, 
+    {0.162460, 0.262866, 0.951056}, 
+    {-0.681718, 0.147621, 0.716567}, 
+    {-0.809017, 0.309017, 0.500000}, 
+    {-0.587785, 0.425325, 0.688191}, 
+    {-0.850651, 0.525731, 0.000000}, 
+    {-0.864188, 0.442863, 0.238856}, 
+    {-0.716567, 0.681718, 0.147621}, 
+    {-0.688191, 0.587785, 0.425325}, 
+    {-0.500000, 0.809017, 0.309017}, 
+    {-0.238856, 0.864188, 0.442863}, 
+    {-0.425325, 0.688191, 0.587785}, 
+    {-0.716567, 0.681718, -0.147621}, 
+    {-0.500000, 0.809017, -0.309017}, 
+    {-0.525731, 0.850651, 0.000000}, 
+    {0.000000, 0.850651, -0.525731}, 
+    {-0.238856, 0.864188, -0.442863}, 
+    {0.000000, 0.955423, -0.295242}, 
+    {-0.262866, 0.951056, -0.162460}, 
+    {0.000000, 1.000000, 0.000000}, 
+    {0.000000, 0.955423, 0.295242}, 
+    {-0.262866, 0.951056, 0.162460}, 
+    {0.238856, 0.864188, 0.442863}, 
+    {0.262866, 0.951056, 0.162460}, 
+    {0.500000, 0.809017, 0.309017}, 
+    {0.238856, 0.864188, -0.442863}, 
+    {0.262866, 0.951056, -0.162460}, 
+    {0.500000, 0.809017, -0.309017}, 
+    {0.850651, 0.525731, 0.000000}, 
+    {0.716567, 0.681718, 0.147621}, 
+    {0.716567, 0.681718, -0.147621}, 
+    {0.525731, 0.850651, 0.000000}, 
+    {0.425325, 0.688191, 0.587785}, 
+    {0.864188, 0.442863, 0.238856}, 
+    {0.688191, 0.587785, 0.425325}, 
+    {0.809017, 0.309017, 0.500000}, 
+    {0.681718, 0.147621, 0.716567}, 
+    {0.587785, 0.425325, 0.688191}, 
+    {0.955423, 0.295242, 0.000000}, 
+    {1.000000, 0.000000, 0.000000}, 
+    {0.951056, 0.162460, 0.262866}, 
+    {0.850651, -0.525731, 0.000000}, 
+    {0.955423, -0.295242, 0.000000}, 
+    {0.864188, -0.442863, 0.238856}, 
+    {0.951056, -0.162460, 0.262866}, 
+    {0.809017, -0.309017, 0.500000}, 
+    {0.681718, -0.147621, 0.716567}, 
+    {0.850651, 0.000000, 0.525731}, 
+    {0.864188, 0.442863, -0.238856}, 
+    {0.809017, 0.309017, -0.500000}, 
+    {0.951056, 0.162460, -0.262866}, 
+    {0.525731, 0.000000, -0.850651}, 
+    {0.681718, 0.147621, -0.716567}, 
+    {0.681718, -0.147621, -0.716567}, 
+    {0.850651, 0.000000, -0.525731}, 
+    {0.809017, -0.309017, -0.500000}, 
+    {0.864188, -0.442863, -0.238856}, 
+    {0.951056, -0.162460, -0.262866}, 
+    {0.147621, 0.716567, -0.681718}, 
+    {0.309017, 0.500000, -0.809017}, 
+    {0.425325, 0.688191, -0.587785}, 
+    {0.442863, 0.238856, -0.864188}, 
+    {0.587785, 0.425325, -0.688191}, 
+    {0.688191, 0.587785, -0.425325}, 
+    {-0.147621, 0.716567, -0.681718}, 
+    {-0.309017, 0.500000, -0.809017}, 
+    {0.000000, 0.525731, -0.850651}, 
+    {-0.525731, 0.000000, -0.850651}, 
+    {-0.442863, 0.238856, -0.864188}, 
+    {-0.295242, 0.000000, -0.955423}, 
+    {-0.162460, 0.262866, -0.951056}, 
+    {0.000000, 0.000000, -1.000000}, 
+    {0.295242, 0.000000, -0.955423}, 
+    {0.162460, 0.262866, -0.951056}, 
+    {-0.442863, -0.238856, -0.864188}, 
+    {-0.309017, -0.500000, -0.809017}, 
+    {-0.162460, -0.262866, -0.951056}, 
+    {0.000000, -0.850651, -0.525731}, 
+    {-0.147621, -0.716567, -0.681718}, 
+    {0.147621, -0.716567, -0.681718}, 
+    {0.000000, -0.525731, -0.850651}, 
+    {0.309017, -0.500000, -0.809017}, 
+    {0.442863, -0.238856, -0.864188}, 
+    {0.162460, -0.262866, -0.951056}, 
+    {0.238856, -0.864188, -0.442863}, 
+    {0.500000, -0.809017, -0.309017}, 
+    {0.425325, -0.688191, -0.587785}, 
+    {0.716567, -0.681718, -0.147621}, 
+    {0.688191, -0.587785, -0.425325}, 
+    {0.587785, -0.425325, -0.688191}, 
+    {0.000000, -0.955423, -0.295242}, 
+    {0.000000, -1.000000, 0.000000}, 
+    {0.262866, -0.951056, -0.162460}, 
+    {0.000000, -0.850651, 0.525731}, 
+    {0.000000, -0.955423, 0.295242}, 
+    {0.238856, -0.864188, 0.442863}, 
+    {0.262866, -0.951056, 0.162460}, 
+    {0.500000, -0.809017, 0.309017}, 
+    {0.716567, -0.681718, 0.147621}, 
+    {0.525731, -0.850651, 0.000000}, 
+    {-0.238856, -0.864188, -0.442863}, 
+    {-0.500000, -0.809017, -0.309017}, 
+    {-0.262866, -0.951056, -0.162460}, 
+    {-0.850651, -0.525731, 0.000000}, 
+    {-0.716567, -0.681718, -0.147621}, 
+    {-0.716567, -0.681718, 0.147621}, 
+    {-0.525731, -0.850651, 0.000000}, 
+    {-0.500000, -0.809017, 0.309017}, 
+    {-0.238856, -0.864188, 0.442863}, 
+    {-0.262866, -0.951056, 0.162460}, 
+    {-0.864188, -0.442863, 0.238856}, 
+    {-0.809017, -0.309017, 0.500000}, 
+    {-0.688191, -0.587785, 0.425325}, 
+    {-0.681718, -0.147621, 0.716567}, 
+    {-0.442863, -0.238856, 0.864188}, 
+    {-0.587785, -0.425325, 0.688191}, 
+    {-0.309017, -0.500000, 0.809017}, 
+    {-0.147621, -0.716567, 0.681718}, 
+    {-0.425325, -0.688191, 0.587785}, 
+    {-0.162460, -0.262866, 0.951056}, 
+    {0.442863, -0.238856, 0.864188}, 
+    {0.162460, -0.262866, 0.951056}, 
+    {0.309017, -0.500000, 0.809017}, 
+    {0.147621, -0.716567, 0.681718}, 
+    {0.000000, -0.525731, 0.850651}, 
+    {0.425325, -0.688191, 0.587785}, 
+    {0.587785, -0.425325, 0.688191}, 
+    {0.688191, -0.587785, 0.425325}, 
+    {-0.955423, 0.295242, 0.000000}, 
+    {-0.951056, 0.162460, 0.262866}, 
+    {-1.000000, 0.000000, 0.000000}, 
+    {-0.850651, 0.000000, 0.525731}, 
+    {-0.955423, -0.295242, 0.000000}, 
+    {-0.951056, -0.162460, 0.262866}, 
+    {-0.864188, 0.442863, -0.238856}, 
+    {-0.951056, 0.162460, -0.262866}, 
+    {-0.809017, 0.309017, -0.500000}, 
+    {-0.864188, -0.442863, -0.238856}, 
+    {-0.951056, -0.162460, -0.262866}, 
+    {-0.809017, -0.309017, -0.500000}, 
+    {-0.681718, 0.147621, -0.716567}, 
+    {-0.681718, -0.147621, -0.716567}, 
+    {-0.850651, 0.000000, -0.525731}, 
+    {-0.688191, 0.587785, -0.425325}, 
+    {-0.587785, 0.425325, -0.688191}, 
+    {-0.425325, 0.688191, -0.587785}, 
+    {-0.425325, -0.688191, -0.587785}, 
+    {-0.587785, -0.425325, -0.688191}, 
+    {-0.688191, -0.587785, -0.425325}, 
 }
