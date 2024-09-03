@@ -19,6 +19,7 @@ function meta:Init()
     local bsp = self.bsp
     local rplanes = {}
     local rbrushsides = {}
+    local rplanefaces = {}
     for _,v in ipairs(bsp.planes) do
         local n = v.normal
         local d = v.dist
@@ -45,8 +46,17 @@ function meta:Init()
             end
         end
     end
+
+    for _,face in ipairs(bsp.faces) do
+        local pid = bit.band(face.plane, 0xFFFFFFFE)
+        rplanefaces[pid] = rplanefaces[pid] or {}
+        local t = rplanefaces[pid]
+        t[#t+1] = face
+    end
+
     self.rplanes = rplanes
     self.rbrushsides = rbrushsides
+    self.rplanefaces = rplanefaces
 
     return self
 
@@ -84,6 +94,14 @@ function meta:FindBrushSide(leaf, px, py, pz)
     end
 
     if inside then return bside, current_brush end
+
+end
+
+local empty = {}
+function meta:FindSideFace(side, px, py, pz, planenum)
+
+    local faces = self.rplanefaces[bit.band(planenum, 0xFFFFFFFE)] or empty
+    return faces[1]
 
 end
 
@@ -164,6 +182,7 @@ function meta:Trace(tdata)
                 if tdata.side then
                     tdata.texinfo = bsp.texinfo[ tdata.side.texinfo + 1 ]
                     tdata.plane = planes[ tdata.side.plane + 1 ]
+                    --tdata.face = self:FindSideFace(tdata.side, tdata.x, tdata.y, tdata.z, tdata.side.plane)
                 end
                 return
 
@@ -247,10 +266,11 @@ function meta:SetupCamera()
 
     self.camera_entity = camera_entity
     if camera_entity then print("FOUND CAMERA!") end
+    return self
 
 end
 
-function meta:RenderMapIcon(ox,oy,w,h)
+function meta:RenderMapIcon(ox,oy,w,h,pixels)
 
     local _setdrawcolor = surface.SetDrawColor
     local _drawrect = surface.DrawRect
@@ -290,39 +310,71 @@ function meta:RenderMapIcon(ox,oy,w,h)
     local rx,ry,rz = right:Unpack()
     local fov = 45
     local tan_fov = math.tan(math.rad(fov/2))
-
-    render.SetColorMaterialIgnoreZ()
-    mesh.Begin(MATERIAL_POINTS, w*h)
-
     local hw, hh = w/2, h/2
 
-    for y = 1, w do
+    if not pixels then
 
-        for x = 1, h do
+        render.SetColorMaterialIgnoreZ()
+        mesh.Begin(MATERIAL_POINTS, w*h)
 
-            local u,v = (x - hw) / hw, -(y - hh) / hh
-            u = u * tan_fov
-            v = v * tan_fov
+        local b,e = pcall( function()
 
-            vsetunpacked( tr.dir,
-                dx + ux * v + rx * u,
-                dy + uy * v + ry * u,
-                dz + uz * v + rz * u
-            )
-            vnormalize(tr.dir)
-            rc:Trace(tr)
+        for y = 1, w do
 
-            local r,g,b,a = resolve_color(tr)
-            vsetunpacked(vec,x+ox,y+oy,0)
-            mesh_pos( vec )
-            mesh_color(r,g,b,255)
-            mesh_advance()
+            for x = 1, h do
+
+                local u,v = (x - hw) / hw, -(y - hh) / hh
+                u = u * tan_fov
+                v = v * tan_fov
+
+                vsetunpacked( tr.dir,
+                    dx + ux * v + rx * u,
+                    dy + uy * v + ry * u,
+                    dz + uz * v + rz * u
+                )
+                vnormalize(tr.dir)
+                rc:Trace(tr)
+
+                local r,g,b,a = resolve_color(tr)
+                vsetunpacked(vec,x+ox,y+oy,0)
+                mesh_pos( vec )
+                mesh_color(r,g,b,255)
+                mesh_advance()
+
+            end
+
+        end
+
+        end)
+
+        mesh.End()
+
+    else
+
+        for y = 1, w do
+
+            for x = 1, h do
+
+                local u,v = (x - hw) / hw, -(y - hh) / hh
+                u = u * tan_fov
+                v = v * tan_fov
+
+                vsetunpacked( tr.dir,
+                    dx + ux * v + rx * u,
+                    dy + uy * v + ry * u,
+                    dz + uz * v + rz * u
+                )
+                vnormalize(tr.dir)
+                rc:Trace(tr)
+
+                local r,g,b,a = resolve_color(tr)
+                pixels[#pixels+1] = util.PackPix(r,g,b,a)
+
+            end
 
         end
 
     end
-
-    mesh.End()
 
 end
 
@@ -333,12 +385,12 @@ function MapRaycaster(bsp_data)
 end
 
 --[[RAYCASTER_TEST_MAP = nil
-RAYCASTER_TEST_MAP = RAYCASTER_TEST_MAP or quake2.BSP_Load("maps/city1.bsp")
-local rc = MapRaycaster(RAYCASTER_TEST_MAP)]]
+RAYCASTER_TEST_MAP = RAYCASTER_TEST_MAP or quake2.BSP_Load("maps/base1.bsp")
+local rc = MapRaycaster(RAYCASTER_TEST_MAP)
+rc:SetupCamera()
 
---rc:SetupCamera()
+hook.Add("HUDPaint", "raycaster_test", function()
 
---[[hook.Add("HUDPaint", "raycaster_test", function()
+    rc:RenderMapIcon(250,250,128,128)
 
 end)]]
-

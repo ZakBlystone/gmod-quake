@@ -62,39 +62,29 @@ else
             local compiled = gmod.Transcode_Quake2( src_map )
             print("Compiled: " .. bit.rshift(#compiled, 10) .. "kb" )
 
-            hook.Add("PreRender", "q2_map_mount_and_capture", function()
+            local pixels = {}
+            local thumb = nil
+            local rc = MapRaycaster(src_map):SetupCamera()
+            rc:RenderMapIcon(0,0,128,128,pixels)
+            local thumb = PNG_Write( pixels, 128, 128 )
+            file.Write("thumb_test.png", thumb)
 
-                local png_data = nil
-                hook.Remove("PreRender", "q2_map_mount_and_capture")
-                cam.Start2D()
-                local rc = MapRaycaster(src_map)
-                rc:SetupCamera()
-                rc:RenderMapIcon(0,0,128,128)
-                png_data = render.Capture({
-                    format = "png",
-                    x = 0, y = 0, w = 128, h = 128,
-                })
-                cam.End2D()
+            if mount then
+                local ain = "\x25\0\0\0\x7B\x0A\x22\x77\0\0\0\0\0\0\0\0"
+                local crc = tonumber( util.CRC(compiled) )
+                local key = util.BaseEncode( crc, util.LUT_ALPHANUMLC )
+                gmod.GMA_Write(qmap, {
+                    ["maps/graphs/" .. qmap .. "_" .. key .. ".ain"] = ain,
+                    ["maps/" .. qmap .. "_" .. key .. ".bsp"] = compiled,
+                    ["gamemodes/quake2/mk_" .. qmap .. ".txt"] = key,
+                    ["maps/thumb/" .. qmap .. "_" .. key .. ".png"] = thumb,
+                }, true)
 
-                if mount then
-                    local ain = "\x25\0\0\0\x7B\x0A\x22\x77\0\0\0\0\0\0\0\0"
-                    local crc = tonumber( util.CRC(compiled) )
-                    local key = util.BaseEncode( crc, util.LUT_ALPHANUMLC )
-                    local thumb = png_data
-                    gmod.GMA_Write(qmap, {
-                        ["maps/graphs/" .. qmap .. "_" .. key .. ".ain"] = ain,
-                        ["maps/" .. qmap .. "_" .. key .. ".bsp"] = compiled,
-                        ["gamemodes/quake2/mk_" .. qmap .. ".txt"] = key,
-                        ["maps/thumb/" .. qmap .. "_" .. key .. ".png"] = thumb,
-                    }, true)
-    
-                    --player.GetAll()[1]:ConCommand("changelevel " .. qmap)
-                    net.Start("__mapswitch")
-                    net.WriteString(qmap)
-                    net.SendToServer()
-                end
-
-            end)
+                --player.GetAll()[1]:ConCommand("changelevel " .. qmap)
+                net.Start("__mapswitch")
+                net.WriteString(qmap)
+                net.SendToServer()
+            end
 
         end)
         
