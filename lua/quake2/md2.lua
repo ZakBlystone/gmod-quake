@@ -6,6 +6,12 @@ model_meta = model_meta or {}
 cvar_debug_md2loading = CreateConVar("q2_debug_md2load", "0", FCVAR_ARCHIVE)
 cvar_precache_md2 = CreateConVar("q2_md2precache", "0", FCVAR_ARCHIVE)
 
+if CLIENT then
+    concommand.Add("q2_cl_clearmd2cache", function()
+        model_cache = {}
+    end)
+end
+
 ----------------
 -- MD2 LOADER --
 ----------------
@@ -26,45 +32,6 @@ TRIVERT_LNI = 3
 TRIVERT_SIZE = 4
 
 VERTEX_NORMALS = nil
-
-MD2.Triangle = Struct({
-    INT16.index_xyz[3],
-    INT16.index_st[3],
-})
-
-MD2.TriVertex = Struct({
-    UINT8.v[3],
-    UINT8.lightnormalindex,
-})
-
-MD2.AliasFrame = Struct({
-    FLOAT.scale[3],
-    FLOAT.translate[3],
-    CHAR.name[16],
-})
-
-MD2.Model = Struct({
-    CHAR.ident[4],
-    INT32.version,
-
-    INT32.skinwidth,
-    INT32.skinheight,
-    INT32.framesize,
-
-    INT32.num_skins,
-    INT32.num_xyz,
-    INT32.num_st,
-    INT32.num_tris,
-    INT32.num_glcmds,
-    INT32.num_frames,
-
-    INT32.ofs_skins,
-    INT32.ofs_st,
-    INT32.ofs_tris,
-    INT32.ofs_frames,
-    INT32.ofs_glcmds,
-    INT32.ofs_end,
-})
 
 local meta = model_meta 
 meta.__index = meta
@@ -384,47 +351,67 @@ function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
     if model_cache[path] then return model_cache[path] end
     if cvar_precache_md2:GetBool() then precache_all_frames = true end
 
+    local int16 = binread.int16
+    local int32 = binread.int32
     local s = SysTime()
 
     local stream, base, size = FS_Open( path )
     local model = {}
 
-    local head = MD2.Model.read(stream)
-    if head.ident ~= "IDP2" then 
+    binread.begin_str( stream:Read(68) )
+    local ident = binread.vcharstr(4)
+    local version = int32()
+    local skinwidth = int32()
+    local skinheight = int32()
+    local framesize = int32()
+    local num_skins = int32()
+    local num_xyz = int32()
+    local num_st = int32()
+    local num_tris = int32()
+    local num_glcmds = int32()
+    local num_frames = int32()
+
+    local ofs_skins = int32()
+    local ofs_st = int32()
+    local ofs_tris = int32()
+    local ofs_frames = int32()
+    local ofs_glcmds = int32()
+    local ofs_end = int32()
+    binread.finish()
+    
+    if ident ~= "IDP2" then 
         error(path .. ": Not a valid MD2 file.") end
-    if head.version ~= 8 then 
+    if version ~= 8 then 
         error(path .. ": MD2 file not correct version.") end
-    if head.skinheight > MAX_LBM_HEIGHT then 
+    if skinheight > MAX_LBM_HEIGHT then 
         error(path .. ": MD2 has a skin taller than " .. MAX_LBM_HEIGHT) end
-    if head.num_xyz <= 0 then
+    if num_xyz <= 0 then
         error(path .. ": MD2 has no vertices.") end
-    if head.num_xyz > MAX_VERTS then
+    if num_xyz > MAX_VERTS then
         error(path .. ": MD2 has too many vertices.") end
-    if head.num_st <= 0 then
+    if num_st <= 0 then
         error(path .. ": MD2 has no st vertices.") end
-    if head.num_tris <= 0 then
+    if num_tris <= 0 then
         error(path .. ": MD2 has no st triangles.") end
-    if head.num_frames <= 0 then
+    if num_frames <= 0 then
         error(path .. ": MD2 has no frames.") end
 
     model.skip_faces = {}
     model.st = {}
     model.tris = {}
     model.frames = {}
-    model.skinwidth = head.skinwidth
-    model.skinheight = head.skinheight
-    model.num_verts = head.num_xyz
-    model.num_tris = head.num_tris
-    model.num_frames = head.num_frames
-    model.num_skins = head.num_skins
+    model.skinwidth = skinwidth
+    model.skinheight = skinheight
+    model.num_verts = num_xyz
+    model.num_tris = num_tris
+    model.num_frames = num_frames
+    model.num_skins = num_skins
     model.path = path
     model.stream = stream
-    model.addr_frames = base + head.ofs_frames
+    model.addr_frames = base + ofs_frames
     model.frame_size = 12+12+16 + model.num_verts * 4
     model.frames_loaded = 0
     model.model_scale = model_scale
-
-    --PrintTable(head)
 
     local minx, miny, minz = 9999,9999,9999
     local maxx, maxy, maxz = -9999,-9999,-9999
@@ -433,16 +420,19 @@ function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
     model.mins = Vector(minx, miny, minz)
     model.maxs = Vector(maxx, maxy, maxz)
 
-    stream:Seek( base + head.ofs_st )
-    for i=1, head.num_st do
-        local s,t = stream:ReadShort(), stream:ReadShort()
+    stream:Seek( base + ofs_st )
+    binread.begin_str( stream:Read(num_st * 4) )
+    for i=1, num_st do
+        local s,t = int16(), int16()
         s = (s / model.skinwidth)
         t = (t / model.skinheight)
         texcoords[i] = {s,t}
     end
+    binread.finish()
 
-    stream:Seek( base + head.ofs_tris )
-    for i=1, head.num_tris do
+    stream:Seek( base + ofs_tris )
+    binread.begin_str( stream:Read(num_tris * 12) )
+    for i=1, num_tris do
         local should_skip = false
         if skip_tris then
             for _,v in ipairs(skip_tris) do
@@ -452,8 +442,8 @@ function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
             end
         end
 
-        local v = {stream:ReadShort(), stream:ReadShort(), stream:ReadShort()}
-        local st = {stream:ReadShort(), stream:ReadShort(), stream:ReadShort()}
+        local v = {int16(), int16(), int16()}
+        local st = {int16(), int16(), int16()}
         model.tris[i] = { 
             v={
                 v[1]+1,
@@ -471,19 +461,20 @@ function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
             skip = should_skip,
         }
     end
+    binread.finish()
 
     model.skins = {}
 
-    stream:Seek( base + head.ofs_skins )
-    for i=1, head.num_skins do
+    stream:Seek( base + ofs_skins )
+    for i=1, num_skins do
         model.skins[#model.skins+1] = 
         util.TruncateNull(stream:Read(MAX_SKINNAME)):gsub("%.pcx","")
     end
 
-    for i=1, head.num_frames do
+    for i=1, num_frames do
         local verts = {}
         local normals = {}
-        for j=1, head.num_xyz do 
+        for j=1, num_xyz do 
             verts[j] = {0,0,0}
             normals[j] = 0
         end
@@ -497,7 +488,7 @@ function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
     end
 
     if precache_all_frames then
-        for i=1, head.num_frames do
+        for i=1, num_frames do
             MD2_LoadFrame(model, i)
         end
         stream:Close()
