@@ -421,37 +421,39 @@ local function Pickup_Weapon( ent, other )
 
 	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 then
 
-		local ammo = item_find(ent.item.ammo)
+		local ammo = item_find(ent.item.ammo or "")
 
-		if bit.band(session.dmflags, DF_INFINITE_AMMO) ~= 0 then
-			Add_Ammo(other, ammo, 1000)
-		else
-			Add_Ammo(other, ammo, ammo.quantity)
-		end
+		if ammo ~= nil then
+			if bit.band(session.dmflags, DF_INFINITE_AMMO) ~= 0 then
+				Add_Ammo(other, ammo, 1000)
+			else
+				Add_Ammo(other, ammo, ammo.quantity)
+			end
 
-		if bit.band(ent.spawnflags, DROPPED_PLAYER_ITEM) == 0 then
+			if bit.band(ent.spawnflags, DROPPED_PLAYER_ITEM) == 0 then
 
-			if session.deathmatch ~= 0 then
+				if session.deathmatch ~= 0 then
 
-				if bit.band(session.dmflags, DF_WEAPONS_STAY) ~= 0 then
+					if bit.band(session.dmflags, DF_WEAPONS_STAY) ~= 0 then
+
+						ent:SetFlag(FL_RESPAWN)
+
+					else
+
+						SetRespawn(ent, 30)
+
+					end
+
+				end
+
+				if session.coop ~= 0 then
 
 					ent:SetFlag(FL_RESPAWN)
-
-				else
-
-					SetRespawn(ent, 30)
+					ent:SetFlag(FL_COOP_TAKEN)
 
 				end
 
 			end
-
-			if session.coop ~= 0 then
-
-				ent:SetFlag(FL_RESPAWN)
-				ent:SetFlag(FL_COOP_TAKEN)
-
-			end
-
 		end
 
 	end
@@ -761,12 +763,12 @@ item_table = {
 	   always owned, never in the world */
 	{
 		"weapon_blaster",
-		nil,
+		Pickup_Weapon,
 		Use_Weapon,
 		nil,
 		Weapon_Blaster,
 		"misc/w_pkup.wav",
-		nil, 0,
+		"models/weapons/g_blast/tris.md2", EF_ROTATE,
 		"models/weapons/v_blast/tris.md2",
 		"w_blaster",
 		"Blaster",
@@ -1768,7 +1770,7 @@ end
 
 for _, item in ipairs(item_table) do
 
-	if item.classname == "weapon_blaster" then continue end
+	--if item.classname == "weapon_blaster" then continue end
 	scripted_ents.Register({
 		Type = "point",
 		Category = "Quake 2 Items",
