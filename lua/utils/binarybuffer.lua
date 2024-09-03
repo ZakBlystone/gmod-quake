@@ -97,7 +97,7 @@ int32 = uint32
 local function float32tostr(x)
 
     local fr,exp = frexp(abs(x)) exp,fr = exp + 126, floor(ldexp(fr, 24))
-    if x == 0.0 then fr,exp = 0,0 end
+    if x == 0.0 or exp <= 0 then fr,exp = 0,0 end
     return str_char(
         fr%256, 
         rshift(fr,8)%256, 
