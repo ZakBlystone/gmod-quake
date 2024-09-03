@@ -215,7 +215,8 @@ function GenerateAndMountContent_Quake2()
             {"models/*.pcx"}, {
             resample = false, 
             mips = false, 
-            alpha = true,
+            alpha = false,
+            format = IMAGE_FORMAT_BGR888,
         })
 
         local models = {
