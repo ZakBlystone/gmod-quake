@@ -273,7 +273,11 @@ else
                     quake2.M_OpenMenu()
                     hook.Remove("Quake2CinematicComplete", "q2_cin2menu")
                 end)
-                quake2.SCR_PlayCinematic("idlog")
+
+                hook.Add("HUDPaint", "q2_wait_for_paint", function()
+                    hook.Remove("HUDPaint", "q2_wait_for_paint")
+                    quake2.SCR_PlayCinematic("idlog")
+                end)
             end
 
         end
