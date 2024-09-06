@@ -55,6 +55,7 @@ Load("gmod/vphys.lua")
 Load("gmod/vtf.lua")
 Load("gmod/map_transcoder.lua")
 Load("gmod/map_tester.lua")
+Load("gmod/software_render.lua")
 
 Load("quake2/globals.lua")
 Load("quake2/pak.lua")

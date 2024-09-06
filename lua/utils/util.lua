@@ -203,6 +203,55 @@ function BlitTex(src, src_width, src_height, dst, dst_width, dst_height, tx, ty)
 
 end
 
+if CLIENT then
+
+    local surf_color = surface.SetDrawColor
+    local surf_rect = surface.DrawRect
+    local mesh_pos = mesh.Position
+    local mesh_color = mesh.Color
+    local mesh_advance = mesh.AdvanceVertex
+    local max_pix = 32768
+    local vmeta = FindMetaTable("Vector")
+    local vsetunpacked = vmeta.SetUnpacked
+    local vec = Vector()
+    function DrawPixels(pixels, x, y, width, height, pix_scale)
+
+        pix_scale = pix_scale or 1
+        render.SetColorMaterialIgnoreZ()
+
+        local to_draw = width * height
+        local batch = 0
+
+        local pix = util.UnpackPix
+        for py = 0, height-1 do
+
+            for px = 0, width-1 do
+
+                if to_draw > 0 and batch == 0 then
+                    batch = math.min(max_pix, to_draw)
+                    to_draw = to_draw - batch
+                    mesh.Begin(MATERIAL_POINTS, batch)
+                end
+
+                local r,g,b,a = pix(pixels[py * width + px] or 0)
+                vsetunpacked(vec,0.5+x+px,0.5+y+py,0)
+                mesh_pos( vec )
+                mesh_color(r,g,b,a)
+                mesh_advance()
+
+                batch = batch - 1
+                if batch == 0 then mesh.End() end
+
+            end
+
+        end
+
+        if batch ~= 0 then mesh.End() end
+
+    end
+
+end
+
 function AtlasPacker(w, h)
 
     local free = { x=0, y=0, w=w, h=h }
