@@ -1,6 +1,6 @@
 module("gmod", package.seeall)
 
-if true then return end
+--if true then return end
 
 local abs = math.abs
 local min, max = math.min, math.max
@@ -20,7 +20,7 @@ local function build_perspective( near, far, fov, width, height, mtx )
     mtx:SetUnpacked(
         wscale, 0, 0, 0,
         0, hscale, 0, 0,
-        0, 0, far / (near - far), near * far / (near - far),
+        0, 0, -far / (far - near), -near * far / (far - near),
         0, 0, -1, 0
     )
 
@@ -243,6 +243,8 @@ function meta:Blit( x,y )
 
 end
 
+local dbg = {}
+
 function meta:DrawModel( geo )
 
     self:ComputeMatrices()
@@ -295,6 +297,8 @@ function meta:DrawModel( geo )
         vtx[i][2] = ((ty * iw) * height + height) / 2
         vtx[i][3] = tz * iw
         vtx[i][4] = iw
+
+        --dbg[i] = ("%0.2f, %0.2f, %0.6f"):format(-tx * iw, ty * iw, tz * iw)
 
     end
 
@@ -350,6 +354,7 @@ function meta:DrawModel( geo )
 
                 local r = 1 / (r0 * wa + r1 * wb + r2 * wc)
                 local d = (d0 * wa + d1 * wb + d2 * wc)
+                if d >= 2 or d < 1 then continue end
 
                 mtl_data.depth = d
                 mtl_data.s0 = r * (s00 * wa + s01 * wb + s02 * wc)
@@ -375,14 +380,6 @@ function NewSoftwareRenderer( width, height )
 
 end
 
-if SERVER then return end
-
-local path = "models/items/healing/large/"
---path = "models/weapons/g_shotg2/"
-path = "models/monsters/gunner/"
-local md2 = quake2.MD2_Load( path .. "tris.md2", 1 )
-local pcx = quake2.PCX_Load( md2.skins[1] .. ".pcx" )
-
 function SMTL_BlendMult( a, b )
 
     local bdiv = 1/255
@@ -391,6 +388,21 @@ function SMTL_BlendMult( a, b )
         local r0,g0,b0,a0 = a(data)
         local r1,g1,b1,a1 = b(data)
         return r0*r1*bdiv, g0*g1*bdiv, b0*b1*bdiv, a0*a1*bdiv
+
+    end
+
+end
+
+function SMTL_Normal()
+
+    amb = amb or 0
+    power = power or 1
+    return function(data)
+
+        local r = 127 + 127 * data.nx
+        local g = 127 + 127 * data.ny
+        local b = 127 + 127 * data.nz
+        return r, g, b, 255
 
     end
 
@@ -426,6 +438,16 @@ function SMTL_PCX( pcx )
 
 end
 
+if SERVER then return end
+
+if true then return end
+
+local path = "models/items/healing/large/"
+--path = "models/weapons/g_shotg2/"
+path = "models/monsters/gunner/"
+local md2 = quake2.MD2_Load( path .. "tris.md2", 1 )
+local pcx = quake2.PCX_Load( md2.skins[1] .. ".pcx" )
+
 local width, height = 128, 256
 width, height = ScrW()/4, ScrH()/4
 local rt_softrender_buffer = irt.New("q2_softrender", width, height)
@@ -437,15 +459,16 @@ local soft = NewSoftwareRenderer( width, height )
 local geo = NewGeoBuffer():StoreMD2( md2 )
 
 soft:SetupModel( Vector(0,0,0), Angle(0,0,0) )
-soft:SetupPerspective(1, 1000, 90)
+soft:SetupPerspective(10, 100, 90)
 soft:ClearDepth()
 soft:SetMaterial(1,
     SMTL_BlendMult(
         SMTL_PCX(pcx),
-        SMTL_ShadeTopDown(0.75, 0.6)
+        SMTL_ShadeTopDown(0.75, 0.2)
     )
 )
 soft:SetMaterial(1, SMTL_PCX(pcx))
+--soft:SetMaterial(1, SMTL_Normal())
 
 hook.Add("PostDrawOpaqueRenderables", "softrender_mark", function()
 
@@ -465,10 +488,10 @@ hook.Add("HUDPaint", "softrender_test", function()
     soft:ClearColor(45,60,50,0)
     soft:ClearDepth()
     soft:DrawModel( geo )
-    soft:SetupModel( Vector(0,100,-md2.mins.z) )
-    soft:DrawModel( geo )
-    soft:SetupModel( Vector(0,-100,-md2.mins.z) )
-    soft:DrawModel( geo )
+    --soft:SetupModel( Vector(0,100,-md2.mins.z) )
+    --soft:DrawModel( geo )
+    --soft:SetupModel( Vector(0,-100,-md2.mins.z) )
+    --soft:DrawModel( geo )
 
     render.PushRenderTarget(rt_softrender_buffer:GetTarget())
     cam.Start2D()
@@ -482,5 +505,12 @@ hook.Add("HUDPaint", "softrender_test", function()
     surface.SetMaterial( rt_softrender_buffer:GetUnlitMaterial() )
     --surface.DrawTexturedRect(320,50,width*3,height*3)
     surface.DrawTexturedRect(0,0,ScrW(),ScrH())
+
+    --[[local col = Color(0,255,180)
+    for k,v in ipairs(dbg) do
+
+        draw.SimpleText(tostring(v), "DermaDefault", 300, 200 + k * 10, col, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+
+    end]]
 
 end)
