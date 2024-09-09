@@ -59,6 +59,7 @@ ai_drname("enemy", Color(255,180,0))
 ai_drname("sight", Color(0,128,255))
 ai_drname("state", Color(255,120,255))
 ai_drname("move", Color(10,255,200))
+ai_drname("frame", Color(10,255,200))
 ai_drname("has_shot", Color(255,80,80))
 ai_drname("hp", Color(255,0,0))
 
@@ -110,6 +111,7 @@ function ai_debug_update(self)
         return
     end
 
+    ai_dvalue(self, "frame", tostring( self:GetFrame() ))
     ai_dvalue(self, "enemy", tostring(self.enemy))
     for k,v in pairs(self:GetTable()) do
         if self.info.currentmove == v then ai_dvalue(self, "move", k) break end

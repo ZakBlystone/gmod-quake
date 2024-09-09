@@ -7,11 +7,9 @@
 - enemies aren't always alerted to player when they should be
 - enemies can sight player through walls
 - 4x soldier trap on bunk1 doesn't work sometimes?
-- monsters are doing too much damage (mostly melee)
 - when switching levels last active weapon doesn't deploy
 - elevator inside pyramid stopped working after saveload
 - p_trace tries to access player bounds before player is ready on map start
-- holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
 - mutant charge attack does way too much damage
 - item drops are spawning at origin sometimes (noticable on base2.bsp)
@@ -70,6 +68,8 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- holdframe issue on machinegun soldier when shooting while running at player [FIXED]
+- monsters are doing too much damage (mostly melee) [FIXED]
 - exit still prints forcefield warning even through CPU is destroyed (double-check) [FIXED]
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity [FIXED]

@@ -291,6 +291,13 @@ function ENT:CalcSpread(start, target)
 
 end
 
+function ENT:DoOptShoot() return false end
+function ENT:OptShoot( framenum )
+
+	if self:DoOptShoot() then self:Shoot(0) end
+
+end
+
 function ENT:Shoot( flash_number )
 
 	if not IsValid(self.enemy) then return end
@@ -1392,7 +1399,7 @@ ENT.Soldier_Frames_Start_Run = mframes{
 
 ENT.Soldier_Move_Start_Run = movedata{
 	ENT.Frames.run01,
-   	ENT.Frames.run01,
+   	ENT.Frames.run02,
    	ENT.Soldier_Frames_Start_Run,
    	ENT.Run,
 };
@@ -1503,12 +1510,12 @@ ENT.Soldier_Frames_Attack6 = mframes{
 	{ai_charge, 4, nil},
 	{ai_charge, 12, nil},
 	{ai_charge, 11, ENT.Shoot, 7},
-	{ai_charge, 13, nil},
-	{ai_charge, 18, nil},
-	{ai_charge, 15, nil},
-	{ai_charge, 14, nil},
-	{ai_charge, 11, nil},
-	{ai_charge, 8, nil},
+	{ai_charge, 13, ENT.OptShoot, 1},
+	{ai_charge, 18, ENT.OptShoot, 2},
+	{ai_charge, 15, ENT.OptShoot, 3},
+	{ai_charge, 14, ENT.OptShoot, 4},
+	{ai_charge, 11, ENT.OptShoot, 5},
+	{ai_charge, 8, ENT.OptShoot, 6},
 	{ai_charge, 11, nil},
 	{ai_charge, 12, nil},
 	{ai_charge, 12, nil},

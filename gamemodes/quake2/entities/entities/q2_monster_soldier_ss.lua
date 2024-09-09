@@ -31,7 +31,13 @@ ENT.Flashes = {
 function ENT:FireWeapon( start, aim, flashindex )
 
     if bit.band(self.info.ai_flags, AI_HOLD_FRAME) == 0 then
-        self.info.pause_time = CurTime() + (3 + math.random(8)) * level.frametime
+        -- This fixes a weird hold-frame on machinegun soldier
+        -- where they're stuck on the first frame of a run animation
+        if self.info.currentmove ~= self.Soldier_Move_Attack6 then
+            self.info.pause_time = CurTime() + (3 + math.random(8)) * level.frametime
+        else
+            self.info.pause_time = 0
+        end
     end
 
     monster_fire_bullet(self, start, aim, 2, 4, 300, 500, flashindex)
@@ -43,3 +49,5 @@ function ENT:FireWeapon( start, aim, flashindex )
     end
 
 end
+
+function ENT:DoOptShoot() return true end
