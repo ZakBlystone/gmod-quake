@@ -9,7 +9,7 @@ ENT.PrintName = "Quake 2 Explosive"
 ENT.Author = "Zak"
 ENT.NeverTransmitEventInDebug = true
 
-ENT.DebugColor = Color(80,255,255)
+ENT.DebugColor = Color(255,0,212)
 
 function ENT:Initialize()
 
@@ -61,9 +61,9 @@ function ENT:ExplosiveSpawn( other )
 
 end
 
-function ENT:ExplosiveUse( other )
+function ENT:ExplosiveUse( other, activator )
 
-    self:Explode(self, other, self.health, vec3_origin)
+    self:Explode(self, activator, self.health, vec3_origin)
 
 end
 

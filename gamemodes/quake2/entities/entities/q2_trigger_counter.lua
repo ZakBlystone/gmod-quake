@@ -6,6 +6,7 @@ DEFINE_BASECLASS( "q2_base_point" )
 
 ENT.Base = "q2_base_point"
 ENT.PrintName = "Trigger Counter"
+ENT.DebugColor = Color(220,245,0)
 
 function ENT:Initialize()
 

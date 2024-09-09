@@ -2,6 +2,7 @@ module("quake2", package.seeall)
 
 AddCSLuaFile()
 
+cvar_ent_show_class = CreateConVar("q2_debug_show_class", "", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_ent_show_names = CreateConVar("q2_debug_entity_names", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_ent_show_boxes = CreateConVar("q2_debug_entity_boxes", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_ent_names_scale = CreateConVar("q2_debug_entity_name_scale", "1", FCVAR_REPLICATED)
@@ -882,10 +883,12 @@ hook.Add("HUDPaint", "q2_draw_entitynames", function()
     if names then
 
         local isolate = cvar_ent_isolate:GetInt()
+        local only_class = cvar_ent_show_class:GetString()
 
         cam.Start3D()
 
         for _,v in ipairs(ents.GetAll()) do
+            if only_class ~= "" and v:GetClass() ~= only_class then continue end
             if isolate ~= 0 and v:EntIndex() ~= isolate then continue end
             if v.IsBrush and v.transmit_state then
                 local str = tostring(v:GetClass()) .. "[" .. v:EntIndex() .. "] :\n" .. tostring(v.namedebugdata)
