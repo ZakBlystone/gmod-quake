@@ -13,6 +13,10 @@
 - p_trace tries to access player bounds before player is ready on map start
 - holdframe issue on machinegun soldier when shooting while running at player
 - soldiers sometimes go to "stand" state between shots
+- mutant charge attack does way too much damage
+- item drops are spawning at origin sometimes (noticable on base2.bsp)
+- some intermission points are outside the map
+- computer messages keep reverting when backtracking levels, don't save them for levelstates
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -32,11 +36,26 @@
 ##### ware2.bsp
 - spiral-stair does not do step interpolation when player walks on it
 - flickering on explode door
+##### jail5.bsp
+- secret ramp pushes item down into floor
+##### mine1.bsp
+- check the rocket launcher spawn on mine1, it might be off
+##### mine2.bsp
+- mine elevator makes no sound
+##### mine3.bsp
+- gunner starts alerted on map start
+- rocket launcher spawn off center?
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
+##### fact1.bsp
+- can get stuck on door_rotating in lava room if trying to ride it
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
+##### fact3.bsp
+- something's messed up with the lava
+##### biggun.bsp
+- double-check countdown (I think it went too fast)
 ##### command.bsp
 - a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
   - might be due to missing blackhole entity

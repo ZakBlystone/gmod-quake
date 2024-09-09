@@ -1,5 +1,7 @@
 module("gmod", package.seeall)
 
+cvar_transcode_dump_output = CreateConVar("q2_debug_transcode_dump", "0")
+
 local KNOWN = {}
 local structs = {
 	[LUMP_ENTITIES] = KNOWN,
@@ -83,7 +85,6 @@ local dev_textures = false
 local lightmap_exponent = 1
 
 local converters = {
-    ["info_player_start"] = true,
     ["monster_soldier_light"] = "q2_monster_soldier_light",
     ["monster_soldier_ss"] = "q2_monster_soldier_ss",
     ["monster_soldier"] = "q2_monster_soldier",
@@ -111,9 +112,10 @@ local converters = {
     ["light"] = "q2_light",
     ["light_mine1"] = "q2_light_mine1",
     ["light_mine2"] = "q2_light_mine2",
-    ["info_null"] = false,
-    ["func_group"] = false,
+    ["info_null"] = false, -- info_null, don't spawn
+    ["func_group"] = false, -- also info_null, don't spawn
     ["misc_banner"] = "q2_misc_banner",
+    ["misc_blackhole"] = "q2_misc_blackhole",
     ["misc_deadsoldier"] = "q2_misc_deadsoldier",
     ["misc_easterchick"] = "q2_misc_easterchick",
     ["misc_easterchick2"] = "q2_misc_easterchick2",
@@ -123,6 +125,8 @@ local converters = {
     ["misc_insane"] = "q2_misc_insane",
     ["misc_satellite_dish"] = "q2_misc_satellite_dish",
     ["misc_strogg_ship"] = "q2_misc_strogg_ship",
+    ["misc_teleporter_dest"] = "q2_teleporter_dest",
+    ["misc_teleporter"] = "q2_teleporter",
     ["misc_viper_bomb"] = "q2_misc_viper_bomb",
     ["misc_viper"] = "q2_misc_viper",
     ["func_areaportal"] = "q2_func_areaportal",
@@ -131,8 +135,10 @@ local converters = {
     ["func_water"] = "q2_func_water",
     --["func_water"] = "func_water_analog",
     ["func_door_rotating"] = "q2_func_door_rotating",
+    ["func_door_secret"] = "q2_func_door_secret",
     ["func_explosive"] = "q2_func_explosive",
     ["func_killbox"] = "q2_func_killbox",
+    ["func_object"] = "q2_func_object",
     ["func_plat"] = "q2_func_plat",
     ["func_rotating"] = "q2_func_rotating",
     ["func_timer"] = "q2_func_timer",
@@ -145,6 +151,7 @@ local converters = {
     ["info_player_deathmatch"] = "q2_info_player_deathmatch",
     ["path_corner"] = "q2_path_corner",
     ["point_combat"] = "q2_point_combat",
+    ["target_actor"] = false, -- there is no target_actor
     ["target_blaster"] = "q2_target_blaster",
     ["target_changelevel"] = "q2_target_changelevel",
     ["target_character"] = "q2_target_character",
@@ -161,11 +168,13 @@ local converters = {
     ["target_speaker"] = "q2_target_speaker",
     ["target_splash"] = "q2_target_splash",
     ["target_string"] = "q2_target_string",
+    ["target_temp_entity"] = "q2_target_temp_entity",
     ["trigger_always"] = "q2_trigger_always",
     ["trigger_counter"] = "q2_trigger_counter",
     ["trigger_elevator"] = "q2_trigger_elevator",
     ["trigger_hurt"] = "q2_trigger_hurt",
     ["trigger_key"] = "q2_trigger_key",
+    ["trigger_monsterjump"] = "q2_trigger_monsterjump",
     ["trigger_multiple"] = "q2_trigger_multiple",
     ["trigger_once"] = "q2_trigger_once",
     ["trigger_push"] = "q2_trigger_push",
@@ -305,7 +314,7 @@ local function OpenLump( lump, write )
 	local name = BSP.LumpNames[lump+1]
 	if not name then error("Not a valid lump: " .. lump) end
 
-	local filename = "compile_temp/lump_" .. name:lower() .. ".dat"
+	local filename = "quake2/transcode_dump/lump_" .. name:lower() .. ".dat"
 	if write then file.Delete(filename) end
 	local f = file.Open(filename, write and "wb" or "rb", "DATA")
 	if not f and write then 
@@ -1690,10 +1699,12 @@ solid {
             MsgC(Color(80,255,80), BSP.LumpNames[i+1] .. " ")
             binwrite.raw( _input )
 
-            --file.CreateDir("compile_temp")
-            --local dbg = OpenLump( i, true )
-            --dbg:Write( _input )
-            --dbg:Close()
+            if cvar_transcode_dump_output:GetBool() then
+                file.CreateDir("quake2/transcode_dump")
+                local dbg = OpenLump( i, true )
+                dbg:Write( _input )
+                dbg:Close()
+            end
 
         else
             MsgC(Color(255,80,80), (BSP.LumpNames[i+1] or "<none>") .. " ")
