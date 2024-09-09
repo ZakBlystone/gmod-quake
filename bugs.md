@@ -47,6 +47,10 @@
 - rocket launcher spawn off center?
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
+##### waste3.bsp
+- floater comes flying out of envirosuit pipe trap for some reason
+##### lab.bsp
+- timing on chick trap (t256) causes chick to gib
 ##### fact1.bsp
 - can get stuck on door_rotating in lava room if trying to ride it
 ##### fact2.bsp
@@ -56,10 +60,6 @@
 - something's messed up with the lava
 ##### biggun.bsp
 - double-check countdown (I think it went too fast)
-##### command.bsp
-- a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
-  - might be due to missing blackhole entity
-- exit still prints forcefield warning even through CPU is destroyed (double-check)
 
 ## playable up to
 - boss1.bsp
@@ -70,6 +70,10 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- exit still prints forcefield warning even through CPU is destroyed (double-check) [FIXED]
+- a trigger_counter tries to send PF_Unicast to a non-player when you destroy the CPU
+  - might be due to missing blackhole entity [FIXED]
+- envirosuit (and possibly other usables) are stacking every tick if you have one already [FIXED]
 - powercubes are spawned in sockets when they shouldn't be [FIXED]
 - 'kills' counter on computer does not update [FIXED]
 - objective computer counters don't reset when loading a game [FIXED]

@@ -78,8 +78,6 @@ local function Pickup_Powerup( ent, other )
 	local session = session_get()
 	local quantity = client.pers.inventory[ent.item.index]
 
-	client.pers.inventory[ent.item.index] = client.pers.inventory[ent.item.index] + 1
-
 	if (session.skill == SKILL_MEDIUM and quantity >= 2) or (session.skill >= SKILL_HARD and quantity >= 1) then
 		return false
 	end
@@ -87,6 +85,8 @@ local function Pickup_Powerup( ent, other )
 	if session.coop ~= 0 and bit.band(ent.item.flags, IT_STAY_COOP) ~= 0 and quantity > 0 then
 		return false
 	end
+
+	client.pers.inventory[ent.item.index] = client.pers.inventory[ent.item.index] + 1
 
 	if bit.band(ent.spawnflags, DROPPED_ITEM) == 0 and session.deathmatch ~= 0 then
 		SetRespawn(ent, ent.item.quantity)
