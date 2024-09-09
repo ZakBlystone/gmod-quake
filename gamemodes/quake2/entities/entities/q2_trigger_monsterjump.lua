@@ -17,22 +17,24 @@ function ENT:Initialize()
         if self.LoadingSave then return end
 
         self:SetTrigger(true)
+        self:SetSolidFlags(bit.bor(FSOLID_NOT_SOLID, FSOLID_TRIGGER))
         G_SetMoveDir(self.q2_angles, self.movedir)
 
         if self.speed == 0 then self.speed = 200 end
         if spawn_temp.height == 0 then spawn_temp.height = 200 end
         if self.angles.y == 0 then self.angles.y = 360 end
 
-        self.movedir.z = spawn_temp.height
+        self.speed = self.speed * QUAKE2_SCALE
+        self.movedir.z = spawn_temp.height * QUAKE2_SCALE
         self.touch = self.MonsterJumpTouch
 
     end
 
 end
 
-function ENT:MonsterJumpTouch(other, activator)
+function ENT:MonsterJumpTouch(other)
 
-    if not IsValid(other) or not IsValid(activator) then return end
+    if not IsValid(other) then return end
     if HasFlag(other, FL_FLY) or HasFlag(other, FL_SWIM) then return end
     if HasFlagSV(other, SVF_DEADMONSTER) then return end
     if not HasFlagSV(other, SVF_MONSTER) then return end
