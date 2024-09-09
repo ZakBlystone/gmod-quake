@@ -14,8 +14,6 @@ function ENT:Initialize()
     BaseClass.Initialize(self)
 
     if SERVER then 
-        self.sound_to_play = self.TriggerSounds[ self.sounds ]
-
         if self.LoadingSave then return end
 
         self:SetTrigger(true)
