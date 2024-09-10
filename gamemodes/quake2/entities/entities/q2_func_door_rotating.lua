@@ -12,6 +12,7 @@ ENT.Interpolated = false
 ENT.PhysVirtual = true
 ENT.UseSourceAnalog = true
 ENT.ShouldCreateClientPhysics = true
+ENT.IsRotating = true
 
 ENT.DoorStartSound = Sound("quake2/doors/dr1_strt.wav")
 ENT.DoorEndSound = Sound("quake2/doors/dr1_end.wav")

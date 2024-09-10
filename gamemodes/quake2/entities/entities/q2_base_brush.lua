@@ -13,6 +13,7 @@ ENT.DebugAsTranslucent = false
 ENT.UseSourceAnalog = false
 ENT.SourceAnalogClass = "func_door"
 ENT.ShouldCreateClientPhysics = false
+ENT.IsRotating = false
 
 function ENT:UpdateTransmitState()
     if cvar_ent_show_names and cvar_ent_show_names:GetInt() ~= 0 and not self.NeverTransmitEventInDebug then
@@ -319,7 +320,7 @@ if SERVER then
             local ax,ay,az = self.angles:Unpack()
             temp_angle:SetUnpacked(ax,ay,az)
             if self.UseSourceAnalog then
-                target:SetPos( ed.prev_origin )
+                if not self.IsRotating then target:SetPos( ed.prev_origin ) end
                 --self.origin = self.analog:GetPos()
                 --[[if self:GetClass() == "q2_func_water" then
                     print("WATER: [" .. self:EntIndex() ..  "] pos: " .. tostring(self.origin) .. " vel: " .. tostring(self.velocity))
