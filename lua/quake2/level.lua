@@ -13,7 +13,8 @@ local SYNC_ORIGIN = 0x1
 local SYNC_ANGLES = 0x2
 local SYNC_FRAME = 0x4
 local SYNC_EVENT = 0x8
-local SYNC_NUMBITS = 4
+local SYNC_FULL = 0x10
+local SYNC_NUMBITS = 5
 
 local function compute_tick_rate(n)
 
@@ -388,7 +389,7 @@ if SERVER then
         net.WriteVector(ed.prev_origin)
         net.WriteAngle(Angle(ed.prev_angles:Unpack()))
         net.WriteUInt(ent.frame or 0, 16)
-        net.Broadcast()
+        net.SendPVS(ed.prev_origin)
 
         --PrintTable(level.entity_index)
 
@@ -514,6 +515,7 @@ if SERVER then
                 ent:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
             end
 
+            ed.player_pvs_prev = ed.player_pvs
             ed.player_pvs = 0
             for i, ply in ipairs(level.players) do
 
@@ -880,12 +882,13 @@ if SERVER then
 
     end
 
-    local function level_sync_send_entity(t, ed, pl_bit)
+    local function level_sync_send_entity(t, ed, pl_bit, full)
 
         local sync_bits = 0
-        if t.origin ~= ed.prev_origin then sync_bits = bit.bor(sync_bits, SYNC_ORIGIN) end
-        if t.angles ~= ed.prev_angles then sync_bits = bit.bor(sync_bits, SYNC_ANGLES) end
-        if t.frame ~= ed.prev_frame then sync_bits = bit.bor(sync_bits, SYNC_FRAME) end
+        if full then sync_bits = bit.bor(sync_bits, SYNC_FULL) end
+        if t.origin ~= ed.prev_origin or full then sync_bits = bit.bor(sync_bits, SYNC_ORIGIN) end
+        if t.angles ~= ed.prev_angles or full then sync_bits = bit.bor(sync_bits, SYNC_ANGLES) end
+        if t.frame ~= ed.prev_frame or full then sync_bits = bit.bor(sync_bits, SYNC_FRAME) end
         if t.event ~= EV_NONE then sync_bits = bit.bor(sync_bits, SYNC_EVENT) end
 
         local is_new = bit.band(ed.player_sent or 0, pl_bit) == 0
@@ -898,14 +901,17 @@ if SERVER then
 
             if bit.band(sync_bits, SYNC_ORIGIN) ~= 0 then
                 net.WriteVector(t.origin)
+                if full then net.WriteVector(ed.prev_origin) end
             end
 
             if bit.band(sync_bits, SYNC_ANGLES) ~= 0 then
                 net.WriteAngle(Angle(t.angles:Unpack()))
+                if full then net.WriteAngle(Angle(ed.prev_angles:Unpack())) end
             end
 
             if bit.band(sync_bits, SYNC_FRAME) ~= 0 then
                 net.WriteUInt(t.frame, 16)
+                if full then net.WriteUInt(ed.prev_frame, 16)end
             end
 
             if bit.band(sync_bits, SYNC_EVENT) ~= 0 then
@@ -1132,7 +1138,10 @@ if SERVER then
                 if t.UseSourceAnalog then continue end -- Source handles these
                 if band(ed.player_pvs, pl_bit) ~= 0 or ed.transmit_state == TRANSMIT_ALWAYS then
 
-                    level_sync_send_entity(t, ed, pl_bit)
+                    -- full sync if entity wasn't previously in PVS
+                    local full = band(ed.player_pvs, pl_bit) ~= 0 
+                    and bit.band(ed.player_pvs_prev, pl_bit) == 0
+                    level_sync_send_entity(t, ed, pl_bit, full)
 
                 end
             end
@@ -1481,17 +1490,21 @@ else
         local sync_bits = net.ReadUInt(SYNC_NUMBITS)
         local idx = net.ReadUInt(12)
         local ed = level_get_edict_data(idx)
+        local full = bit.band(sync_bits, SYNC_FULL) ~= 0
 
         if bit.band(sync_bits, SYNC_ORIGIN) ~= 0 then
             ed.new_origin:Set(net.ReadVector())
+            if full then ed.old_origin:Set(net.ReadVector()) end
         end
 
         if bit.band(sync_bits, SYNC_ANGLES) ~= 0 then
             ed.new_angles:Set(net.ReadAngle())
+            if full then ed.old_angles:Set(net.ReadAngle()) end
         end
 
         if bit.band(sync_bits, SYNC_FRAME) ~= 0 then
-            ed.frame = net.ReadUInt(16)
+            ed.new_frame = net.ReadUInt(16)
+            if full then ed.old_frame = net.ReadUInt(16) end
         end
 
         if bit.band(sync_bits, SYNC_EVENT) ~= 0 then
@@ -1585,12 +1598,14 @@ else
         level.edict_data[idx] = level.edict_data[idx] or {
             old_origin = Vector(),
             old_angles = Angle(),
+            old_frame = 0,
             new_origin = Vector(),
             new_angles = Angle(),
-            frame = 0,
+            new_frame = 0,
             event = 0,
         }
-        level.edict_data[idx].frame = level.edict_data[idx].frame or 0
+        level.edict_data[idx].old_frame = level.edict_data[idx].old_frame or 0
+        level.edict_data[idx].new_frame = level.edict_data[idx].new_frame or 0
         level.edict_data[idx].event = level.edict_data[idx].event or 0
 
         return level.edict_data[idx]
@@ -1632,6 +1647,7 @@ else
             local ed = level_get_edict_data(v:EntIndex())
             ed.old_angles:Set(ed.new_angles)
             ed.old_origin:Set(ed.new_origin)
+            ed.old_frame = ed.new_frame
         end
 
         for i=1, 4096 do

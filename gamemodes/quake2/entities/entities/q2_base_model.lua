@@ -74,8 +74,8 @@ function ENT:Draw()
     local old_frame, new_frame = self.old_frame, self.new_frame
     if not self.Animated then
         local ed = level_get_edict_data(self:EntIndex())
-        old_frame = ed.frame
-        new_frame = old_frame
+        old_frame = ed.new_frame
+        new_frame = ed.new_frame
     end
 
     local ang = self:GetAngles()

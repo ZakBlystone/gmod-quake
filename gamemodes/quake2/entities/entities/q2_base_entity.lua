@@ -375,8 +375,8 @@ function ENT:BeginFrame()
 
     if self.Interpolated then
         local ed = level_get_edict_data(self:EntIndex())
-        self.old_frame = self.new_frame
-        self.new_frame = ed.frame or 0
+        self.old_frame = ed.old_frame
+        self.new_frame = ed.new_frame
     end
 
 end
