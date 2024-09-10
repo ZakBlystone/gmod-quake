@@ -86,7 +86,7 @@ end
 function ENT:Walk()
 
     if bit.band(self.spawnflags, 16) ~= 0 then
-        if self:GetFrame() == self.Frames.cr_pain10 then
+        if self.frame == self.Frames.cr_pain10 then
             self.info.currentmove = self.Insane_Move_Down
             return
         end
@@ -107,7 +107,7 @@ end
 function ENT:Run()
 
     if bit.band(self.spawnflags, 16) ~= 0 then
-        if self:GetFrame() == self.Frames.cr_pain10 then
+        if self.frame == self.Frames.cr_pain10 then
             self.info.currentmove = self.Insane_Move_Down
             return
         end
@@ -216,7 +216,7 @@ function ENT:InsaneDie(other, dmg)
     if bit.band(self.spawnflags, 8) ~= 0 then
         self:Dead()
     else
-        local frame = self:GetFrame()
+        local frame = self.frame
         if (frame >= self.Frames.crawl1 and frame <= self.Frames.crawl9) or
            (frame >= self.Frames.stand99 and frame <= self.Frames.stand160) then
     
@@ -258,7 +258,7 @@ function ENT:InsanePain(other, dmg)
         return
     end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     if (frame >= self.Frames.crawl1 and frame <= self.Frames.crawl9) or
        (frame >= self.Frames.stand99 and frame <= self.Frames.stand160) then
 

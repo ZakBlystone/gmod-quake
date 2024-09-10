@@ -35,21 +35,21 @@ function ENT:BodyUse()
 
     self.think = self.BodyThink
     self.nextthink = level.time + level.frametime
-    self:SetFrame(0)
+    self.frame = 0
     self:DoSound( self.Sound_Pain, CHAN_AUTO )
 
 end
 
 function ENT:BodyThink()
 
-    self:SetFrame(self:GetFrame()+1)
-    if self:GetFrame() < 24 then
+    self.frame = self.frame + 1
+    if self.frame < 24 then
         self.nextthink = level.time + level.frametime
     else
         self.nextthink = 0
     end
 
-    if self:GetFrame() == 22 then
+    if self.frame == 22 then
         self:DoSound( self.Sound_Thud, CHAN_AUTO )
     end
 

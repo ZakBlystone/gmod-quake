@@ -110,7 +110,7 @@ function ENT:HoverFireBlaster()
     if not IsValid(self.enemy) then return end
 
     local effect = 0
-    local frame = self:GetFrame()
+    local frame = self.frame
 
     if frame == self.Frames.attack104 then
 

@@ -48,7 +48,7 @@ function ENT:BFGExplode()
     local origin = self:GetPos()
     local owner = self:GetOwner()
 
-    if self:GetFrame() == 0 then
+    if self.frame == 0 then
 
         for _,v in ipairs(ents.FindInSphere(origin, self.dmg_radius or 0)) do
             if v == self then continue end
@@ -74,9 +74,9 @@ function ENT:BFGExplode()
     end
 
     self.nextthink = level.time + level.frametime
-    self:SetFrame(self:GetFrame() + 1)
+    self.frame = self.frame + 1
 
-    if self:GetFrame() >= 5 then
+    if self.frame >= 5 then
         self.think = self.Remove
     end
 
@@ -185,7 +185,7 @@ function ENT:BFGTouch(other, tr)
     gi.multicast( self:GetPos(), MULTICAST_PHS )
 
     self:ClearFlagFX(EF_ANIM_ALLFAST)
-    self:SetFrame(0)
+    self.frame = 0
 
     self.nextthink = level.time + level.frametime
     self.think = self.BFGExplode

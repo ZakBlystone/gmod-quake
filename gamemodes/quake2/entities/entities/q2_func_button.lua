@@ -117,7 +117,7 @@ function ENT:ButtonReturn()
 
     phys_move_calc(self, self.moveinfo.start_origin, self.ButtonDone)
 
-    self:SetFrame(0)
+    self.frame = 0
 
     if self.health ~= 0 then
 
@@ -134,7 +134,7 @@ function ENT:ButtonWait()
     self:ClearFlagFX(EF_ANIM01)
     self:SetFlagFX(EF_ANIM23)
 
-    self:SetFrame(1)
+    self.frame = 1
 
     G_UseTargets( self, self.activator )
 

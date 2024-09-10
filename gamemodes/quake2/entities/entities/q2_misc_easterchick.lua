@@ -22,7 +22,7 @@ function ENT:Initialize()
         self.think = self.AnimThink
         self.nextthink = level.time + 2 * level.frametime
         self:SetSolid(SOLID_BBOX)
-        self:SetFrame(208)
+        self.frame = 208
 
     end
 
@@ -30,10 +30,10 @@ end
 
 function ENT:AnimThink()
 
-    local frame = self:GetFrame() + 1
+    local frame = self.frame + 1
     if frame >= 247 then frame = 208 end
 
-    self:SetFrame(frame)
+    self.frame = frame
     self.nextthink = level.time + level.frametime
 
 end

@@ -9,6 +9,12 @@ cvar_level_pause = CreateConVar("q2_level_pause", "0", FCVAR_ARCHIVE + FCVAR_REP
 local FRAMETIME = 1/10
 local DEBUG_TOOL_HULL_PROBE = 0
 
+local SYNC_ORIGIN = 0x1
+local SYNC_ANGLES = 0x2
+local SYNC_FRAME = 0x4
+local SYNC_EVENT = 0x8
+local SYNC_NUMBITS = 4
+
 local function compute_tick_rate(n)
 
     if math.abs(n - math.Round(n)) > 0.1 then
@@ -124,6 +130,7 @@ if SERVER then
     util.AddNetworkString("q2_level_reset")
     util.AddNetworkString("q2_level_lightstyle")
     util.AddNetworkString("q2_level_debug")
+    util.AddNetworkString("q2_level_new_entity")
 
     local psh_table = {}
     for i=1, 2048 do psh_table[i] = {} end
@@ -365,11 +372,23 @@ if SERVER then
         ed.prev_angles = ed.prev_angles or Vector()
         ed.prev_velocity = ed.prev_velocity or Vector()
         ed.prev_avelocity = ed.prev_avelocity or Vector()
+        ed.prev_frame = ed.prev_frame or 0
+        ed.player_pvs = 0
+        ed.player_sent = 0
+        ed.transmit_state = -1
 
+        ed.prev_frame = ent.frame
         ed.prev_origin:Set(ent.origin or ent:QGetPos())
         ed.prev_angles:Set(ent.angles or Vector(ent:QGetAngles():Unpack()))
         ed.prev_velocity:Set(ent.velocity or ent:GetVelocity())
         ed.prev_avelocity:Set(ent.avelocity or Vector(ent:GetLocalAngularVelocity():Unpack()))
+
+        net.Start("q2_level_new_entity")
+        net.WriteUInt(idx, 12)
+        net.WriteVector(ed.prev_origin)
+        net.WriteAngle(Angle(ed.prev_angles:Unpack()))
+        net.WriteUInt(ent.frame or 0, 16)
+        net.Broadcast()
 
         --PrintTable(level.entity_index)
 
@@ -455,6 +474,7 @@ if SERVER then
             ed.prev_angles:Set( t.angles or vec3_origin )
             ed.prev_velocity:Set( t.velocity or vec3_origin )
             ed.prev_avelocity:Set( t.avelocity or vec3_origin )
+            ed.prev_frame = t.frame
 
             if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
                 t.origin:Set(ent:QGetPos())
@@ -466,19 +486,43 @@ if SERVER then
 
     end
 
+    local t_angle = Angle()
     local function post_run_entities()
 
         for k, ent in ipairs(level.entities) do
 
             local t = ent:GetTable()
             if not t.IsQuake2 or t.Dormant then continue end
+            if t.IsWeaponEntity then continue end
 
             local ed = level.edict_data[t.index]
-            if t.movetype ~= MOVETYPE_NONE and not t.PhysVirtual then
-                if t.origin ~= ed.prev_origin then ent:QSetPos(ent.origin) end
+            if t.movetype ~= MOVETYPE_NONE then
+                if not t.PhysVirtual then
+                    if t.origin ~= ed.prev_origin then ent:QSetPos(t.origin) end
+                    if t.angles ~= ed.prev_angles then
+                        --t_angle:SetUnpacked(t.angles:Unpack())
+                        --ent:QSetAngles(t_angle) 
+                    end
+                end
             end
 
             if t.QPostFrame then t.QPostFrame(ent) end
+
+            local new_transmit = ent:UpdateTransmitState(ent)
+            if new_transmit ~= ed.transmit_state then
+                ed.transmit_state = new_transmit
+                ent:AddEFlags( EFL_FORCE_CHECK_TRANSMIT )
+            end
+
+            ed.player_pvs = 0
+            for i, ply in ipairs(level.players) do
+
+                if ent:TestPVS( ply.origin ) then
+                    local pl_bit = bit.lshift(1, i-1)
+                    ed.player_pvs = bit.bor(ed.player_pvs, pl_bit)
+                end
+
+            end
 
         end
 
@@ -500,9 +544,8 @@ if SERVER then
 
         if t.prethink then t.prethink(ent) end
 
-        if t.posted_event ~= nil and t.posted_event ~= EV_NONE then
-            ent:SetEvent(EV_NONE) -- clear active event
-            t.posted_event = nil
+        if t.event ~= EV_NONE then
+            t.event = EV_NONE
         end
 
         if t.movetype == MOVETYPE_PUSH or t.movetype == MOVETYPE_STOP then
@@ -837,6 +880,41 @@ if SERVER then
 
     end
 
+    local function level_sync_send_entity(t, ed, pl_bit)
+
+        local sync_bits = 0
+        if t.origin ~= ed.prev_origin then sync_bits = bit.bor(sync_bits, SYNC_ORIGIN) end
+        if t.angles ~= ed.prev_angles then sync_bits = bit.bor(sync_bits, SYNC_ANGLES) end
+        if t.frame ~= ed.prev_frame then sync_bits = bit.bor(sync_bits, SYNC_FRAME) end
+        if t.event ~= EV_NONE then sync_bits = bit.bor(sync_bits, SYNC_EVENT) end
+
+        local is_new = bit.band(ed.player_sent or 0, pl_bit) == 0
+        if is_new then sync_bits = 0xFFFF end
+        if sync_bits ~= 0 then
+            ed.player_sent = bit.bor(ed.player_sent or 0, pl_bit)
+            net.WriteBit(true)
+            net.WriteUInt(sync_bits, SYNC_NUMBITS)
+            net.WriteUInt(t.index, 12)
+
+            if bit.band(sync_bits, SYNC_ORIGIN) ~= 0 then
+                net.WriteVector(t.origin)
+            end
+
+            if bit.band(sync_bits, SYNC_ANGLES) ~= 0 then
+                net.WriteAngle(Angle(t.angles:Unpack()))
+            end
+
+            if bit.band(sync_bits, SYNC_FRAME) ~= 0 then
+                net.WriteUInt(t.frame, 16)
+            end
+
+            if bit.band(sync_bits, SYNC_EVENT) ~= 0 then
+                net.WriteUInt(t.event, 8)
+            end
+        end
+
+    end
+
     function level_run_frame()
 
         level.trace_gc_cost = 0
@@ -1028,13 +1106,7 @@ if SERVER then
             ClientEndServerFrame(v)
         end
 
-        net.Start("q2_level_sync")
-        net.WriteUInt( collectgarbage("count") * 1024, 32 )
-        net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
-        net.WriteUInt( level.trace_gc_cost * 1024, 32 )
-        net.WriteUInt( level.framenum, 32 )
-        net.Broadcast()
-
+        local band = bit.band
         local k = #level.players
         for i=1, k do
             net.Start("q2_message")
@@ -1042,6 +1114,30 @@ if SERVER then
             local ply = level.players[i]
             playerstate_write(ply.client.old_ps, ply.client.ps)
             playerstate_copyinto(ply.client.ps, ply.client.old_ps)
+            net.Send(ply)
+
+
+            net.Start("q2_level_sync")
+            net.WriteUInt( collectgarbage("count") * 1024, 32 )
+            net.WriteInt( (collectgarbage("count") - level.frame_gc) * 1024, 32 )
+            net.WriteUInt( level.trace_gc_cost * 1024, 32 )
+            net.WriteUInt( level.framenum, 32 )
+
+            local pl_bit = bit.lshift(1, i-1)
+            for _,v in ipairs(level.entities) do
+                local t = v:GetTable()
+                if not t.IsQuake2 or t.Dormant then continue end
+                local ed = level.edict_data[t.index]
+                if ed.transmit_state == TRANSMIT_NEVER then continue end
+                if t.UseSourceAnalog then continue end -- Source handles these
+                if band(ed.player_pvs, pl_bit) ~= 0 or ed.transmit_state == TRANSMIT_ALWAYS then
+
+                    level_sync_send_entity(t, ed, pl_bit)
+
+                end
+            end
+            net.WriteBit(false)
+
             net.Send(ply)
         end
 
@@ -1377,7 +1473,32 @@ else
         layout = nil,
         targetlayout = {},
         targetlayouthash = {},
+        edict_data = {},
     }
+
+    local function level_sync_recv_entity()
+
+        local sync_bits = net.ReadUInt(SYNC_NUMBITS)
+        local idx = net.ReadUInt(12)
+        local ed = level_get_edict_data(idx)
+
+        if bit.band(sync_bits, SYNC_ORIGIN) ~= 0 then
+            ed.new_origin:Set(net.ReadVector())
+        end
+
+        if bit.band(sync_bits, SYNC_ANGLES) ~= 0 then
+            ed.new_angles:Set(net.ReadAngle())
+        end
+
+        if bit.band(sync_bits, SYNC_FRAME) ~= 0 then
+            ed.frame = net.ReadUInt(16)
+        end
+
+        if bit.band(sync_bits, SYNC_EVENT) ~= 0 then
+            ed.event = net.ReadUInt(8)
+        end
+
+    end
 
     level_init_time()
 
@@ -1459,6 +1580,36 @@ else
 
     end)
 
+    function level_get_edict_data(idx)
+
+        level.edict_data[idx] = level.edict_data[idx] or {
+            old_origin = Vector(),
+            old_angles = Angle(),
+            new_origin = Vector(),
+            new_angles = Angle(),
+            frame = 0,
+            event = 0,
+        }
+        level.edict_data[idx].frame = level.edict_data[idx].frame or 0
+        level.edict_data[idx].event = level.edict_data[idx].event or 0
+
+        return level.edict_data[idx]
+
+    end
+
+    net.Receive("q2_level_new_entity", function(len)
+    
+        local idx = net.ReadUInt(12)
+        local ed = level_get_edict_data(idx)
+
+        ed.old_origin = net.ReadVector()
+        ed.old_angles = net.ReadAngle()
+        ed.new_origin:Set(ed.old_origin)
+        ed.new_angles:Set(ed.old_angles)
+        ed.frame = net.ReadUInt(16)
+
+    end)
+
     net.Receive("q2_level_sync", function(len)
         level.sync_time = CurTime()
         level.gckb_p = level.gckb
@@ -1468,6 +1619,25 @@ else
         level.frame = level.frame + 1
         level.serverframe = net.ReadUInt(32)
         level.servertime = level.serverframe * level.client_frametime_ms
+        level.pending_entity_syncs = {}
+
+        --print("SYNC: " .. len)
+
+        local all_entities = ents.GetAll()
+        for _,v in ipairs(all_entities) do
+            if not v.IsQuake2 then continue end
+            if v.IsWeaponEntity then continue end
+            local t = v:GetTable()
+
+            local ed = level_get_edict_data(v:EntIndex())
+            ed.old_angles:Set(ed.new_angles)
+            ed.old_origin:Set(ed.new_origin)
+        end
+
+        for i=1, 4096 do
+            if net.ReadBit() == 0 then break end
+            level_sync_recv_entity()
+        end
 
         if level.time > level.servertime then
             level.time = level.servertime
@@ -1475,7 +1645,7 @@ else
             level.time = level.servertime - level.client_frametime_ms
         end
 
-        for _,v in ipairs(ents.GetAll()) do
+        for _,v in ipairs(all_entities) do
             if not v.IsQuake2 then continue end
             v:BeginFrame()
             if v._targetname and v._targetname ~= "nil" then

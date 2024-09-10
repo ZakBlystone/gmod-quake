@@ -262,7 +262,7 @@ end
 
 function ENT:Cock()
 
-	if self:GetFrame() == self.Frames.stand322 then
+	if self.frame == self.Frames.stand322 then
 		self:DoSound( self.Sound_Cock, CHAN_WEAPON ) -- softer cock
 	else
 		self:DoSound( self.Sound_Cock, CHAN_WEAPON ) -- harder cock

@@ -31,15 +31,15 @@ function ENT:DishUse()
 
     self.think = self.DishThink
     self.nextthink = level.time + level.frametime
-    self:SetFrame(0)
+    self.frame = 0
 
 end
 
 function ENT:DishThink()
 
-    self:SetFrame(self:GetFrame()+1)
+    self.frame = self.frame + 1
 
-    if self:GetFrame() < 38 then
+    if self.frame < 38 then
         self.nextthink = level.time + level.frametime
     end
 

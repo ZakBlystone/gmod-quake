@@ -147,7 +147,7 @@ function ENT:Shoot( barrel, r )
 
     local flash_number = MZ2_FLYER_BLASTER_1 + (barrel - 1)
     local effect = 0
-    local frame = self:GetFrame()
+    local frame = self.frame
 
     if frame == self.Frames.attak204 or 
     frame == self.Frames.attak207 or

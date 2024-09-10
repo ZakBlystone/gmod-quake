@@ -433,7 +433,7 @@ function monster_start(self)
         --TODO: double-check this
         local first = self.info.currentmove.first_frame
         local last = self.info.currentmove.last_frame
-        self:SetFrame( math.random(first, last) )
+        self.frame = math.random(first, last)
     end
 
     self:AddFlags(FL_OBJECT)
@@ -559,8 +559,8 @@ function M_MoveFrame(ent)
     info.next_frame >= move.first_frame and
     info.next_frame <= move.last_frame then
 
-        if ent:GetFrame() ~= info.next_frame then
-            ent:SetFrame( info.next_frame )
+        if ent.frame ~= info.next_frame then
+            ent.frame = info.next_frame
             info.ai_flags = bit.band(info.ai_flags, bit.bnot( AI_HOLD_FRAME ))
         end
 
@@ -570,7 +570,7 @@ function M_MoveFrame(ent)
 
         info.next_frame = 0
 
-        if ent:GetFrame() == move.last_frame then
+        if ent.frame == move.last_frame then
             if move.end_func then
                 move.end_func(ent)
                 move = info.currentmove
@@ -578,23 +578,22 @@ function M_MoveFrame(ent)
             end
         end
 
-        if ent:GetFrame() < move.first_frame or
-        ent:GetFrame() > move.last_frame then
+        if ent.frame < move.first_frame or ent.frame > move.last_frame then
             info.ai_flags = bit.band(info.ai_flags, bit.bnot( AI_HOLD_FRAME ))
-            ent:SetFrame( move.first_frame )
+            ent.frame = move.first_frame
         else
             if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
-                ent:SetFrame( ent:GetFrame() + 1 )
+                ent.frame = ent.frame + 1
 
-                if ent:GetFrame() > move.last_frame then
-                    ent:SetFrame( move.first_frame )
+                if ent.frame > move.last_frame then
+                    ent.frame = move.first_frame
                 end
             end
         end
 
     end
 
-    local index = 1 + (ent:GetFrame() - move.first_frame)
+    local index = 1 + (ent.frame - move.first_frame)
     if move.frame[index].ai ~= nil then
         if bit.band(info.ai_flags, AI_HOLD_FRAME) == 0 then
             move.frame[index].ai(ent, move.frame[index].dist * info.scale * QUAKE2_SCALE)

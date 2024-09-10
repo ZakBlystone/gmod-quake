@@ -247,4 +247,4 @@ function ENT:UseItem(other, activator)
 
 end
 
-function ENT:CurrentFrame() return self:GetFrame() end
+function ENT:CurrentFrame() return self.frame end

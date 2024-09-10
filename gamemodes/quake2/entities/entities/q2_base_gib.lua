@@ -145,7 +145,7 @@ function ENT:GibTouch(other, tr)
     if tr then
 
         if self:GetGibIndex() == 0 then
-            self:SetFrame(self:GetFrame() + 1)
+            self.frame = self.frame + 1
             self.think = self.GibThink
             self.nextthink = level.time + level.frametime
 
@@ -159,10 +159,10 @@ end
 
 function ENT:GibThink()
 
-    self:SetFrame(self:GetFrame() + 1)
+    self.frame = self.frame + 1
     self.nextthink = level.time + level.frametime
 
-    if self:GetFrame() == 10 then
+    if self.frame == 10 then
         self.think = self.Remove
         self.nextthink = level.time + 8 + math.random() * 10
     end

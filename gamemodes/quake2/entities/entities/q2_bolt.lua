@@ -42,12 +42,19 @@ function ENT:Initialize()
         self:SetCollisionBounds(Vector(0,0,0), Vector(0,0,0))
         self:DoSound( self.SoundFly )
 
-        self:QSetPos( self.origin )
-
-        self:SetOldPosition( self:GetPos() - self.velocity * level.frametime )
-        self:SetPosition( self:GetPos() )
-
     end
+
+end
+
+function ENT:PostInitFields()
+
+    if CLIENT then return end
+
+    local aimdir = self.aimdir or Vector(0,0,1)
+    local speed = self.speed == 0 and 100 or self.speed
+
+    self:QSetAngles( aimdir:Angle() )
+    self.angles = Vector(aimdir:Angle():Unpack())
 
 end
 

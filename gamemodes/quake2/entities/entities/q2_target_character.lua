@@ -19,7 +19,7 @@ function ENT:Initialize()
         if self.LoadingSave then return end
         
         self.movetype = MOVETYPE_PUSH
-        self:SetFrame(12)
+        self.frame = 12
         self:SetSolid(SOLID_VPHYSICS)
 
     end

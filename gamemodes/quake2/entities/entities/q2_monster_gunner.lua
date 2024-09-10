@@ -155,7 +155,7 @@ end
 
 function ENT:Shoot()
 
-    local flash_number = MZ2_GUNNER_MACHINEGUN_1 + (self:GetFrame() - self.Frames.attak216)
+    local flash_number = MZ2_GUNNER_MACHINEGUN_1 + (self.frame - self.Frames.attak216)
     local start = M_MuzzlePos(self, flash_number)
     forward = self:GetAngles():Forward()
 
@@ -175,7 +175,7 @@ end
 
 function ENT:ShootGrenade()
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     local flash_number = 0
     if frame == self.Frames.attak105 then
         flash_number = MZ2_GUNNER_GRENADE_1

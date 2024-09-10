@@ -160,7 +160,7 @@ function ENT:TankPain(other, dmg)
 
     if damage <= 30 and math.random() > 0.2 then return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     local skill = session_get().skill
     if skill >= SKILL_HARD then
 
@@ -207,7 +207,7 @@ function ENT:TankBlaster()
 
     if not IsValid(self.enemy) then return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     local flash_number = 0
 
     if frame == self.Frames.attack110 then
@@ -234,7 +234,7 @@ function ENT:TankMachineGun()
 
     if not IsValid(self.enemy) then return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     local flash_number = MZ2_TANK_MACHINEGUN_1 + (frame - self.Frames.attak406)
 
     local start, forward = M_MuzzlePos(self, flash_number )
@@ -274,7 +274,7 @@ function ENT:TankRocket()
 
     if not IsValid(self.enemy) then return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     local flash_number = 0
 
     if frame == self.Frames.attack324 then

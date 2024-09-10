@@ -138,8 +138,6 @@ function func_train_next( self )
 
         first = false
         self:SetPos( ent:GetPos() - mins )
-        self:SetPosition( self:GetPos() )
-        self:SetOldPosition( self:GetPos() )
         self:PostEvent( EV_OTHER_TELEPORT )
         -- TODO: self.s.old_origin = self.origin
         --       self.s.event = EV_OTHER_TELEPORT

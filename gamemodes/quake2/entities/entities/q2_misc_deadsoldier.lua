@@ -42,12 +42,12 @@ function ENT:Initialize()
 
         --print("MY FLAGS: " .. flags)
 
-        self:SetFrame(frame)
+        self.frame = frame
     end
 
 end
 
-function ENT:CurrentFrame() return self:GetFrame() end
+function ENT:CurrentFrame() return self.frame end
 
 function ENT:TestCollision( start, delta, isbox, extents, mask )
 

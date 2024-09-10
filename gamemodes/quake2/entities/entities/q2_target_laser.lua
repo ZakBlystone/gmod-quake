@@ -31,9 +31,9 @@ function ENT:LaserStart()
     self:SetFlagRFX(RF_TRANSLUCENT)
 
     if bit.band(self.spawnflags, 64) ~= 0 then
-        self:SetFrame(16)
+        self.frame = 16
     else
-        self:SetFrame(4)
+        self.frame = 4
     end
 
     if bit.band(self.spawnflags, 2) ~= 0 then

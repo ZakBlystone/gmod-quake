@@ -110,7 +110,7 @@ function ENT:FloaterFireBlaster()
     if not IsValid(self.enemy) then return end
 
     local effect = 0
-    local frame = self:GetFrame()
+    local frame = self.frame
 
     if frame == self.Frames.attak104 or frame == self.Frames.attak107 then
 

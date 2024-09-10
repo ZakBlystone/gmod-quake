@@ -207,7 +207,7 @@ function ENT:DrainAttack()
     if tr.ent ~= self.enemy then return end
 
     local damage = 5
-    local frame = self:GetFrame() 
+    local frame = self.frame
     if frame == self.Frames.drain03 then
         self:DoSound( self.Sound_Impact, CHAN_WEAPON )
     else

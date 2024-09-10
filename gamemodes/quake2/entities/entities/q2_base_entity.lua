@@ -77,24 +77,20 @@ if not G_ENTITY_META_DETOUR_Q2 then
 
 end
 
-if SERVER then
+function ENT:QSetPos(v)
+    self:SetPos(v, true)
+end
 
-    function ENT:QSetPos(v)
-        self:SetPos(v, true)
-    end
+function ENT:QGetPos()
+    return self:GetPos(true)
+end
 
-    function ENT:QGetPos()
-        return self:GetPos(true)
-    end
+function ENT:QSetAngles(v)
+    self:SetAngles(v, true)
+end
 
-    function ENT:QSetAngles(v)
-        self:SetAngles(v, true)
-    end
-
-    function ENT:QGetAngles()
-        return self:GetAngles(true)
-    end
-
+function ENT:QGetAngles()
+    return self:GetAngles(true)
 end
 
 function ENT:UpdateTransmitState()
@@ -180,13 +176,9 @@ end
 
 function ENT:SetupDataTables()
 
-	self:NetworkVar( "Int", 0, "Frame" )
-    self:NetworkVar( "Int", 1, "Event" )
     self:NetworkVar( "Int", 2, "FX" )
     self:NetworkVar( "Int", 3, "RFX" )
     self:NetworkVar( "Int", 4, "SkinNum" )
-    self:NetworkVar( "Vector", 0, "Position" )
-    self:NetworkVar( "Vector", 1, "OldPosition" )
 
     if cvar_ent_show_names:GetInt() ~= 0 then
         self:NetworkVar( "String", 2, "NameDebug")
@@ -196,8 +188,7 @@ function ENT:SetupDataTables()
 end
 
 function ENT:PostEvent( ev )
-    self.posted_event = ev
-    self:SetEvent(ev)
+    self.event = ev
     AddOriginToPVS(self:GetPos()) -- HACK: event must transmit for trains
 end
 
@@ -310,18 +301,22 @@ local interp_vector2 = Vector()
 function ENT:Think()
 
     if CLIENT and self.Interpolated then
-        if self.old_pos:Length() == 0 then
+
+        local ed = level.edict_data[ self:EntIndex() ]
+        if not ed then return end
+
+        if ed.old_origin:Length() == 0 then
             return
         end
 
         local dt = self:FrameInterp()
-        interp_vector:Set( self.old_pos )
+        interp_vector:Set( ed.old_origin )
         interp_vector:Mul( 1-dt )
-        interp_vector2:Set( self.new_pos )
+        interp_vector2:Set( ed.new_origin )
         interp_vector2:Mul( dt )
         interp_vector:Add( interp_vector2 )
-        self:SetPos( interp_vector )
-        self:SetAngles( LerpAngle(dt, self.old_angles, self.new_angles) )
+        self:QSetPos( interp_vector )
+        self:QSetAngles( LerpAngle(dt, ed.old_angles, ed.new_angles) )
     end
 
 end
@@ -352,8 +347,6 @@ function ENT:QThink()
         self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
     end
 
-    self:QSetAngles(self:GetAngles())
-
 end
 
 function ENT:QPostThink()
@@ -361,14 +354,6 @@ function ENT:QPostThink()
 end
 
 function ENT:QPostFrame()
-
-    local ed = level.edict_data[self.index]
-
-    if SERVER and self.Interpolated and self.movetype ~= MOVETYPE_NONE then
-        self:SetOldPosition( ed.prev_origin or self.origin )
-        self:SetPosition( self.origin )
-        --self:SetAbsVelocity( self.velocity / level.frametime )
-    end
 
 end
 
@@ -386,24 +371,12 @@ function ENT:BeginFrame()
 
     --print(self:GetClass() .. " SYNC: " .. (self:GetPos() - LocalPlayer():GetPos()):Length()  )
     --PrintTable( self:GetNetworkVars() )
+    --print(self:QGetAngles() )
 
     if self.Interpolated then
+        local ed = level_get_edict_data(self:EntIndex())
         self.old_frame = self.new_frame
-        self.new_frame = self:GetFrame()
-
-        self.old_angles:Set( self.new_angles )
-        self.new_angles:Set( self:GetAngles() )
-    end
-
-    self.old_pos = self:GetOldPosition() --self.new_pos
-    self.new_pos = self:GetPosition()
-
-    local ev = self:GetEvent()
-
-    -- teleported
-    if ev == EV_OTHER_TELEPORT then
-        self.old_pos:Set( self.new_pos )
-        self.old_angles:Set( self:GetAngles() )
+        self.new_frame = ed.frame or 0
     end
 
 end
@@ -433,8 +406,6 @@ function ENT:InitFields()
     self.classname = self:GetClass()
     self.frame_interp_time = 0
     self.pos_interp_time = 0
-    self.old_pos = self:GetOldPosition()
-    self.new_pos = self:GetPosition()
     self.old_frame = 0
     self.new_frame = 0
     self.yaw_speed = self.yaw_speed or 0
@@ -548,15 +519,13 @@ function ENT:InitFields()
         power_armor_power = 0,
     }
 
-    self.old_angles = self:GetAngles()
-    self.new_angles = self:GetAngles()
     self.mins = Vector()
     self.maxs = Vector()
     self.absmin = Vector()
     self.absmax = Vector()
     self.size = Vector()
-
-    self:SetEvent(EV_NONE)
+    self.frame = 0
+    self.event = EV_NONE
 
     return true
 
@@ -577,6 +546,7 @@ function ENT:Initialize()
     self:InitFields()
 
     if SERVER then
+
         local session = session_get()
         if session.deathmatch ~= 0 then
             if _band(self.spawnflags, SPAWNFLAG_NOT_DEATHMATCH) ~= 0 then
@@ -601,6 +571,12 @@ function ENT:Initialize()
             SPAWNFLAG_NOT_COOP)
 
         self.spawnflags = bit.band(self.spawnflags, bit.bnot(clear))
+
+    end
+
+    if self.PostInitFields then self:PostInitFields() end
+
+    if SERVER then
 
         level_entity_added(self)
 

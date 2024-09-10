@@ -218,7 +218,7 @@ function ENT:InfantryMachineGun()
 
     local start, forward, flash_number
     local ang = self:GetAngles()
-    if self:GetFrame() == self.Frames.attak111 then
+    if self.frame == self.Frames.attak111 then
         flash_number = MZ2_INFANTRY_MACHINEGUN_1
         start = M_MuzzlePos(self, flash_number)
         if IsValid(self.enemy) then
@@ -229,7 +229,7 @@ function ENT:InfantryMachineGun()
             forward = ang:Forward()
         end
     else
-        flash_number = MZ2_INFANTRY_MACHINEGUN_2 + (self:GetFrame() - self.Frames.death211)
+        flash_number = MZ2_INFANTRY_MACHINEGUN_2 + (self.frame - self.Frames.death211)
         start = M_MuzzlePos(self, flash_number)
         ang = ang - mg_aim_angles[(flash_number - MZ2_INFANTRY_MACHINEGUN_2) + 1]
         forward = ang:Forward()

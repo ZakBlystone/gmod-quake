@@ -25,7 +25,7 @@ function ENT:Initialize()
 
         self.think = self.ThinkBoss3
         self.use = self.UseBoss3
-        self:SetFrame(414)
+        self.frame = 414
 
         self.nextthink = level.time + level.frametime
 
@@ -35,10 +35,10 @@ end
 
 function ENT:ThinkBoss3()
 
-    if self:GetFrame() == 473 then
-        self:SetFrame(414)
+    if self.frame == 473 then
+        self.frame = 414
     else
-        self:SetFrame(self:GetFrame() + 1)
+        self.frame = self.frame + 1
     end
 
     self.nextthink = level.time + level.frametime

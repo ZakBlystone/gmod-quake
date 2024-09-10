@@ -198,7 +198,7 @@ end
 
 function ENT:MakronHyperblaster()
 
-	local frame = self:GetFrame()
+	local frame = self.frame
 	local flash_number = MZ2_MAKRON_BLASTER_1 + (frame - self.Frames.attak405)
 
 	local start, forward = M_MuzzlePos(self, flash_number )

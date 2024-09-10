@@ -225,7 +225,7 @@ function ENT:MedicFireBlaster()
     if not IsValid(self.enemy) then return end
 
     local effect = 0
-    local frame = self:GetFrame()
+    local frame = self.frame
 
     if frame == self.Frames.attack9 or frame == self.Frames.attack12 then
 
@@ -291,7 +291,7 @@ function ENT:HookAttack()
     local forward = self:GetForward()
     local right = self:GetRight()
     local start = Vector()
-    local offset = MedicCableOffsets[ 1 + self:GetFrame() - self.Frames.attack42 ]
+    local offset = MedicCableOffsets[ 1 + self.frame - self.Frames.attack42 ]
     util.v_project_source( 
         self:GetPos(), 
         offset,
@@ -314,7 +314,7 @@ function ENT:HookAttack()
     local tr = gi.trace(start, nil, nil, self.enemy:GetPos(), dir)
     if tr.fraction ~= 1.0 and tr.ent ~= self.enemy then print("Didn't hit enemy") return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     if frame == self.Frames.attack43 then
         self:DoSound(self.Sound_Hook_Hit)
         SetFlagAI(self.enemy, AI_RESURRECTING)

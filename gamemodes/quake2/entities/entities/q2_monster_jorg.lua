@@ -266,7 +266,7 @@ function ENT:JorgPain(other, dmg)
 
     if dmg:GetDamage() <= 25 and math.random() < 0.2 then return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     if frame >= self.Frames.attak101 and frame <= self.Frames.attak108 then
         if math.random() <= 0.005 then return end
     end

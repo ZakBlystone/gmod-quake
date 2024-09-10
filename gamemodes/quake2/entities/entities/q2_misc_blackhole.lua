@@ -37,9 +37,9 @@ end
 
 function ENT:BlackHoleThink()
 
-    self:SetFrame(self:GetFrame()+1)
+    self.frame = self.frame + 1
 
-    if self:GetFrame() >= 19 then self:SetFrame(0) end
+    if self.frame >= 19 then self.frame = 0 end
     self.nextthink = level.time + level.frametime
 
 end

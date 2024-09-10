@@ -138,14 +138,15 @@ end
 function ENT:Draw()
 
     local autoanim = math.floor(2 * (level.time / 1000))
+    local ed = level_get_edict_data(self:EntIndex())
     if self:HasFlagFX(EF_ANIM01) then
-        self:SetFrame(bit.band(autoanim, 1))
+        ed.frame = bit.band(autoanim, 1)
     elseif self:HasFlagFX(EF_ANIM23) then
-        self:SetFrame(2 + bit.band(autoanim, 1))
+        ed.frame = 2 + bit.band(autoanim, 1)
     elseif self:HasFlagFX(EF_ANIM_ALL) then
-        self:SetFrame(autoanim)
+        ed.frame = autoanim
     elseif self:HasFlagFX(EF_ANIM_ALLFAST) then
-        self:SetFrame(math.floor(level.time / 100))
+        ed.frame = math.floor(level.time / 100)
     end
 
     if not self.UseSourceAnalog then self:DrawModel() end
@@ -237,9 +238,10 @@ if CLIENT then
             self.ResultTo = values.resultvar
         end,
         bind = function( self, mat, ent )
-            if ent.GetFrame then
+            local ed = level_get_edict_data( ent:EntIndex() )
+            if ed.frame then
                 local num_frames = mat:GetInt("$numframes")
-                mat:SetInt(self.ResultTo, ent:GetFrame() % num_frames )
+                mat:SetInt(self.ResultTo, ed.frame % num_frames )
             end
         end,
     })

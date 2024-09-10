@@ -101,7 +101,7 @@ function ENT:SupertankRocket()
 
     if not IsValid(self.enemy) then return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     local flash_number = 0
 
     if frame == self.Frames.attak2_8 then
@@ -127,7 +127,7 @@ function ENT:SupertankMachineGun()
 
     if not IsValid(self.enemy) then return end
 
-    local frame = self:GetFrame()
+    local frame = self.frame
     local flash_number = MZ2_SUPERTANK_MACHINEGUN_1 + (frame - self.Frames.attak1_1)
 
     local start, forward = M_MuzzlePos(self, flash_number )
@@ -209,7 +209,7 @@ function ENT:SupertankPain(other, dmg)
 
     local damage = dmg:GetDamage()
     local skill = session_get().skill
-    local frame = self:GetFrame()
+    local frame = self.frame
 
     if damage <= 25 then
         if math.random() < 0.2 then return end

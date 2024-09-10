@@ -111,7 +111,7 @@ function ai_debug_update(self)
         return
     end
 
-    ai_dvalue(self, "frame", tostring( self:GetFrame() ))
+    ai_dvalue(self, "frame", tostring(self.frame))
     ai_dvalue(self, "enemy", tostring(self.enemy))
     for k,v in pairs(self:GetTable()) do
         if self.info.currentmove == v then ai_dvalue(self, "move", k) break end

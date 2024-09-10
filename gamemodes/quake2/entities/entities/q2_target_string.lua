@@ -32,20 +32,20 @@ function ENT:StringUse(other, activator)
         if ent.count == 0 then ent = ent.teamchain continue end
         local n = ent.count
         if n > l then
-            ent:SetFrame(12)
+            ent.frame = 12
             ent = ent.teamchain
             continue
         end
 
         local c = self.message[n]
         if c >= '0' and c <= '9' then
-            ent:SetFrame(c - '0')
+            ent.frame = c - '0'
         elseif c == '-' then
-            ent:SetFrame(10)
+            ent.frame = 10
         elseif c == ':' then
-            ent:SetFrame(11)
+            ent.frame = 11
         else
-            ent:SetFrame(12)
+            ent.frame = 12
         end
 
         ent = ent.teamchain

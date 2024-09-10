@@ -19,7 +19,7 @@ function ENT:Initialize()
     self:SetCollisionGroup(COLLISION_GROUP_WEAPON)
 
     if SERVER then
-        self:SetFrame( math.random(15) )
+        self.frame = math.random(15)
         self.think = self.BannerThink
         self.nextthink = level.time + level.frametime
     end
@@ -28,7 +28,7 @@ end
 
 function ENT:BannerThink()
 
-    self:SetFrame((self:GetFrame()+1) % 16)
+    self.frame = (self.frame + 1) % 16
     self.nextthink = level.time + level.frametime
 
 end
