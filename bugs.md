@@ -15,6 +15,8 @@
 - item drops are spawning at origin sometimes (noticable on base2.bsp)
 - some intermission points are outside the map
 - computer messages keep reverting when backtracking levels, don't save them for levelstates
+- kill counter might be off
+- player can use items while dead (and I think they persist across checkpoints?)
 
 ### Multiplayer
 - entities do not interpolate angles correctly
@@ -27,6 +29,7 @@
 - gibs will not settle sometimes and continue spinning in-place
 - sometimes being underwater will cause above-water world to not render
 - sometimes translucents do not sort properly against entities / world
+- unlit ceilings on waste3.bsp (also contents_water???)
 
 ## Level Specific Bugs
 ##### bunk1.bsp
@@ -45,6 +48,10 @@
 - rocket launcher spawn off center?
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
+##### waste1.bsp
+- some of the slime is not actually slime (secret area with body armor)
+##### waste2.bsp
+- flyers are stuck in upper-left hideout after secret area pipe
 ##### waste3.bsp
 - floater comes flying out of envirosuit pipe trap for some reason
 ##### lab.bsp
@@ -58,6 +65,9 @@
 - something's messed up with the lava
 ##### biggun.bsp
 - double-check countdown (I think it went too fast)
+##### strike.bsp
+- monster_flipper keep suffocating because they go above water :/
+- the damn flippers are stuck on eachother doubling-up maybe?
 
 ## playable up to
 - boss1.bsp
