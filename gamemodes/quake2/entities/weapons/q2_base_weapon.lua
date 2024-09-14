@@ -208,6 +208,7 @@ end
 
 function SWEP:PrimaryAttack()
 
+    self.wants_fire_next_frame = true
     if true then return end
 
 end
@@ -429,6 +430,9 @@ function SWEP:QThink()
 	if not IsValid(owner) then return end
 	if owner:GetActiveWeapon() ~= self then return end
 
+	local is_attack_down = self.wants_fire_next_frame or owner:KeyDown(IN_ATTACK)
+	self.wants_fire_next_frame = false
+
 	if self.weaponstate == WEAPON_DROPPING then
 		if self:GetCFrame() == self.DeactivateLast then
 			self:ChangeWeapon()
@@ -462,7 +466,7 @@ function SWEP:QThink()
 
 	if self.weaponstate == WEAPON_READY then
 
-		if owner:KeyDown(IN_ATTACK) then
+		if is_attack_down then
 
 			if self:CanFire() then
 
