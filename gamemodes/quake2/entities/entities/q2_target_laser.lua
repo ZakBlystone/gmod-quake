@@ -10,6 +10,16 @@ ENT.Interpolated = false
 
 cvar_debug_lasers = CreateConVar("q2_debug_lasers", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
+function ENT:UpdateTransmitState()
+
+    local base = BaseClass.UpdateTransmitState(self)
+    if base == TRANSMIT_ALWAYS then return base end
+
+     -- TODO: Figure out why this won't do PVS
+    return self:HasFlagSV( SVF_NOCLIENT ) and TRANSMIT_NEVER or TRANSMIT_ALWAYS
+
+end
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)
@@ -170,8 +180,8 @@ function ENT:LaserThink()
         --if true then break end
     end
 
-    self:SetPosition(self:GetPos())
-    self:SetOldPosition(tr.endpos)
+    local ed = level.edict_data[self.index]
+    ed.prev_origin:Set( tr.endpos )
 
 end
 
@@ -203,7 +213,8 @@ function ENT:Think()
 
     BaseClass.Think(self)
     if CLIENT then
-        self:SetRenderBoundsWS(self:GetPosition(),self:GetOldPosition(), 8)
+        local ed = level_get_edict_data(self:EntIndex())
+        self:SetRenderBoundsWS(ed.new_origin,ed.old_origin, 8)
         self:SetRenderMode(RENDERMODE_TRANSCOLOR)
     end
 
@@ -214,6 +225,7 @@ function ENT:Draw() end
 local beam_col = Color(0,0,0)
 function ENT:DrawTranslucent()
 
+    local ed = level_get_edict_data(self:EntIndex())
     local color = self:GetSkinNum()
     local pal = quake2.PCX_GetPalette()
     local col = pal[1 + bit.band(color, 0xFF)]
@@ -223,10 +235,10 @@ function ENT:DrawTranslucent()
     render.SetColorMaterial()
 
     if cvar_debug_lasers:GetBool() then
-        render.DrawBox(self:GetPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(0,255,255))
-        render.DrawBox(self:GetOldPosition(), self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(255,0,255))
+        render.DrawBox(ed.new_origin, self:GetAngles(), Vector(-8,-8,-8), Vector(8,8,8), Color(0,255,255))
+        render.DrawBox(ed.old_origin, self:GetAngles(), Vector(-8,-8,-7), Vector(8,8,7), Color(255,0,255))
     end
 
-    render.DrawBeam(self:GetPosition(),self:GetOldPosition(), 8, 0, 0, beam_col)
+    render.DrawBeam(ed.new_origin,ed.old_origin, 8, 0, 0, beam_col)
 
 end

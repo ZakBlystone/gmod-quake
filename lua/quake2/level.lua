@@ -10,11 +10,12 @@ local FRAMETIME = 1/10
 local DEBUG_TOOL_HULL_PROBE = 0
 
 local SYNC_ORIGIN = 0x1
-local SYNC_ANGLES = 0x2
-local SYNC_FRAME = 0x4
-local SYNC_EVENT = 0x8
-local SYNC_FULL = 0x10
-local SYNC_NUMBITS = 5
+local SYNC_OLDORIGIN = 0x2
+local SYNC_ANGLES = 0x4
+local SYNC_FRAME = 0x8
+local SYNC_EVENT = 0x10
+local SYNC_FULL = 0x20
+local SYNC_NUMBITS = 6
 
 local function compute_tick_rate(n)
 
@@ -426,9 +427,6 @@ if SERVER then
         [MOVETYPE_NOCLIP] = true,
     }
 
-    local prev_origins = {}
-    local prev_angles = {}
-    local prev_velocities = {}
     local v_no_angle = Vector()
     local function pre_run_entities()
 
@@ -524,7 +522,7 @@ if SERVER then
             ed.player_pvs = 0
             for i, ply in ipairs(level.players) do
 
-                if ent:TestPVS( ply_eye_positions[i] ) then
+                if ply:TestPVS( t.origin ) then
                     local pl_bit = bit.lshift(1, i-1)
                     ed.player_pvs = bit.bor(ed.player_pvs, pl_bit)
                 end
@@ -887,10 +885,12 @@ if SERVER then
 
     end
 
+    local laser_classname = "q2_target_laser"
     local function level_sync_send_entity(t, ed, pl_bit, full)
 
         local sync_bits = 0
         if full then sync_bits = bit.bor(sync_bits, SYNC_FULL) end
+        if t.classname == laser_classname then sync_bits = bit.bor(sync_bits, SYNC_OLDORIGIN) end
         if t.origin ~= ed.prev_origin or full then sync_bits = bit.bor(sync_bits, SYNC_ORIGIN) end
         if t.angles ~= ed.prev_angles or full then sync_bits = bit.bor(sync_bits, SYNC_ANGLES) end
         if t.frame ~= ed.prev_frame or full then sync_bits = bit.bor(sync_bits, SYNC_FRAME) end
@@ -906,7 +906,9 @@ if SERVER then
 
             if bit.band(sync_bits, SYNC_ORIGIN) ~= 0 then
                 net.WriteVector(t.origin)
-                if full then net.WriteVector(ed.prev_origin) end
+                if full or bit.band(sync_bits, SYNC_OLDORIGIN) ~= 0 then 
+                    net.WriteVector(ed.prev_origin) 
+                end
             end
 
             if bit.band(sync_bits, SYNC_ANGLES) ~= 0 then
@@ -923,6 +925,8 @@ if SERVER then
                 net.WriteUInt(t.event, 8)
             end
         end
+
+        return sync_bits
 
     end
 
@@ -1146,7 +1150,9 @@ if SERVER then
                     -- full sync if entity wasn't previously in PVS
                     local full = band(ed.player_pvs, pl_bit) ~= 0 
                     and bit.band(ed.player_pvs_prev, pl_bit) == 0
-                    level_sync_send_entity(t, ed, pl_bit, full)
+                    if level_sync_send_entity(t, ed, pl_bit, full) ~= 0 then
+                        print("SYNC: " .. tostring(v) .. " : " .. tostring(t.index))
+                    end
 
                 end
             end
@@ -1497,9 +1503,13 @@ else
         local ed = level_get_edict_data(idx)
         local full = bit.band(sync_bits, SYNC_FULL) ~= 0
 
+        print("SYNC: " .. tostring(ents.GetByIndex(idx)) .. " : " .. tostring(idx))
+
         if bit.band(sync_bits, SYNC_ORIGIN) ~= 0 then
             ed.new_origin:Set(net.ReadVector())
-            if full then ed.old_origin:Set(net.ReadVector()) end
+            if full or bit.band(sync_bits, SYNC_OLDORIGIN) ~= 0 then 
+                ed.old_origin:Set(net.ReadVector()) 
+            end
         end
 
         if bit.band(sync_bits, SYNC_ANGLES) ~= 0 then
@@ -1645,11 +1655,14 @@ else
             if not v.IsQuake2 then continue end
             if v.IsWeaponEntity then continue end
             local t = v:GetTable()
+            local interpolate = v.Interpolated
 
             local ed = level_get_edict_data(v:EntIndex())
-            ed.old_angles:Set(ed.new_angles)
-            ed.old_origin:Set(ed.new_origin)
-            ed.old_frame = ed.new_frame
+            if interpolate then
+                ed.old_angles:Set(ed.new_angles)
+                ed.old_origin:Set(ed.new_origin)
+                ed.old_frame = ed.new_frame
+            end
         end
 
         for i=1, 4096 do
