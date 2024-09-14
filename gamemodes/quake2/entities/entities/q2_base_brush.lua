@@ -54,6 +54,7 @@ function ENT:Initialize()
             self.analog:SetKeyValue("model", self.model)
             self:PreInitAnalog(self.analog)
             self.analog:SetPos( self.origin )
+            self.analog:SetOwner( self )
             self.analog:Spawn()
 
             self:SetAnalogEntity(self.analog)
@@ -238,6 +239,10 @@ if CLIENT then
             self.ResultTo = values.resultvar
         end,
         bind = function( self, mat, ent )
+            if IsValid(ent) then
+                local owner = ent:GetOwner()
+                if IsValid(owner) then ent = owner end
+            end
             local ed = level_get_edict_data( ent:EntIndex() )
             if ed.new_frame then
                 local num_frames = mat:GetInt("$numframes")

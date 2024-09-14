@@ -1609,9 +1609,6 @@ else
             new_frame = 0,
             event = 0,
         }
-        level.edict_data[idx].old_frame = level.edict_data[idx].old_frame or 0
-        level.edict_data[idx].new_frame = level.edict_data[idx].new_frame or 0
-        level.edict_data[idx].event = level.edict_data[idx].event or 0
 
         return level.edict_data[idx]
 
@@ -1665,6 +1662,9 @@ else
         elseif level.time < level.servertime - level.client_frametime_ms then
             level.time = level.servertime - level.client_frametime_ms
         end
+
+        local worldspawn_ed = level_get_edict_data(0)
+        worldspawn_ed.new_frame = math.floor(2 * (level.time / 1000))
 
         for _,v in ipairs(all_entities) do
             if not v.IsQuake2 then continue end

@@ -1371,12 +1371,6 @@ LightmappedGeneric
 
 	Proxies
 	{
-        AnimatedTexture
-        {
-            animatedtexturevar  $basetexture
-            animatedtextureframenumvar  $frame
-            animatedtextureframerate   2
-        }
         BrushAnimate
         {
             resultVar   $frame
