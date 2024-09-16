@@ -720,6 +720,8 @@ hook.Add("PreRender", "q2_hud_render", function()
                 state.center_time = state.center_time - FrameTime()
             end
 
+            Con_DrawConsole(state)
+
         end)
         if not b then print(e) end
 

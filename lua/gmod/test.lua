@@ -1,15 +1,25 @@
 module("gmod", package.seeall)
 
+local function list_q2_maps()
+
+    quake2.PAK_Load("pak0.pak")
+    local maps = quake2.PAK_List("*.bsp")
+    for _, map in ipairs(maps) do
+        MsgC(Color(80,180,255), tostring(map) .. "\n")
+    end
+
+end
+
 if SERVER then
 
-    function execute_map_switch(map, transcode_if_missing)
+    function sv_execute_map_switch(map, transcode_if_missing)
 
         local key = file.Read("gamemodes/quake2/mk_" .. map .. ".txt", "GAME")
         if key then 
             map = map .. "_" .. key
         else
             if transcode_if_missing then
-                player.GetAll()[1]:ConCommand("transcode " .. map)
+                sv_transcode_q2_map(map, true)
             end
             return
         end
@@ -18,35 +28,114 @@ if SERVER then
 
     end
 
-    util.AddNetworkString("__mapswitch")
-    net.Receive("__mapswitch", function(len, ply)
-        local map = net.ReadString()
-        if not ply:IsAdmin() then
-            print(tostring(ply) .. " has finished converting map: " .. map)
-            return
-        end
+    function sv_transcode_q2_map(qmap, mount, callback)
 
-        execute_map_switch(map)
+        qmap = qmap or "base1"
+        co_request_stop = false
+
+        local co = coroutine.create( function()
+
+            SetGlobal2String("q2_con_header", "Transcode: " .. tostring(qmap) .. ".bsp")
+
+            coroutine.yield("Loading Quake2 BSP: " .. qmap .. ".bsp")
+            quake2.PAK_Load("pak0.pak")
+            quake2.PCX_Load( "pics/colormap.pcx", true )
+            local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
+            if src_map then print("bsp loaded") else print("bsp not found") return end
+
+            local compiled = gmod.Transcode_Quake2( src_map )
+            print("Compiled: " .. bit.rshift(#compiled, 10) .. "kb" )
+
+            local pixels = {}
+            local thumb = nil
+            local rc = MapRaycaster(src_map):SetupCamera()
+            rc:RenderMapIcon(0,0,128,128,pixels)
+            local thumb = PNG_Write( pixels, 128, 128 )
+            file.Write("thumb_test.png", thumb)
+
+            if mount then
+                local ain = "\x25\0\0\0\x7B\x0A\x22\x77\0\0\0\0\0\0\0\0"
+                local crc = tonumber( util.CRC(compiled) )
+                local key = util.BaseEncode( crc, util.LUT_ALPHANUMLC )
+                gmod.GMA_Write(qmap, {
+                    ["maps/graphs/" .. qmap .. "_" .. key .. ".ain"] = ain,
+                    ["maps/" .. qmap .. "_" .. key .. ".bsp"] = compiled,
+                    ["gamemodes/quake2/mk_" .. qmap .. ".txt"] = key,
+                    ["maps/thumb/" .. qmap .. "_" .. key .. ".png"] = thumb,
+                }, true)
+
+                sv_execute_map_switch(qmap)
+            end
+
+        end)
+        
+        local co_state = nil
+        local co_state_str = "Loading"
+        local co_wait = 0
+        local co_success = false
+        hook.Add("Tick", "transcode_coroutine", function()
+
+            if co_wait == 0 then
+                co_success, co_state = coroutine.resume(co)
+            else
+                co_wait = math.max(co_wait - FrameTime(), 0)
+            end
+            if type(co_state) == "string" then
+                co_state_str = co_state
+                print(co_state_str)
+            elseif type(co_state) == "number" then
+                co_wait = co_state
+                co_state = nil
+            end
+
+            SetGlobal2String("q2_con_status", tostring(co_state_str))
+
+            if not co_success and callback then callback(false) end
+            if coroutine.status(co) == "dead" or co_request_stop then
+                hook.Remove("Tick", "transcode_coroutine")
+                SetGlobal2String("q2_con_header", "")
+                SetGlobal2String("q2_con_status", "")
+                if callback then callback(true) end
+                return
+            end
+
+        end)
+
+    end
+
+    concommand.Add("sv_transcode", function(p,c,a)
+        if not a[1] then list_q2_maps() return end
+        sv_transcode_q2_map(a[1], true)
     end)
 
-else
+    concommand.Add("sv_transcode_test", function(p,c,a)
+        if not a[1] then list_q2_maps() return end
+        sv_transcode_q2_map(a[1], false)
+    end)
+
+    if game.SinglePlayer() then
+
+        util.AddNetworkString("__mapswitch")
+        net.Receive("__mapswitch", function(len, ply)
+            local map = net.ReadString()
+            if not ply:IsAdmin() then
+                print(tostring(ply) .. " has finished converting map: " .. map)
+                return
+            end
+
+            sv_execute_map_switch(map)
+        end)
+
+    end
+
+elseif game.SinglePlayer() then
 
     co_request_stop = false
     concommand.Add("transcode_stop", function()
         co_request_stop = true
     end)
 
-    local function ListMaps()
-
-        quake2.PAK_Load("pak0.pak")
-        local maps = quake2.PAK_List("*.bsp")
-        for _, map in ipairs(maps) do
-            MsgC(Color(80,180,255), tostring(map) .. "\n")
-        end
-
-    end
-
-    function TranscoderTest(qmap, mount, callback)
+    function cl_transcode_q2_map(qmap, mount, callback)
 
         qmap = qmap or "base1"
         co_request_stop = false
@@ -122,7 +211,7 @@ else
 
     end
 
-    concommand.Add("transcode_test_all", function(p,c,a)
+    concommand.Add("cl_transcode_test_all", function(p,c,a)
         local maps = quake2.PAK_List("*.bsp")
         for k, map in ipairs(maps) do
             maps[k] = string.match(map, "^maps/([%w%d]+)%.bsp")
@@ -134,21 +223,21 @@ else
                 MsgC(Color(255,100,255), string.rep("*", 25) .. "\n")
                 MsgC(Color(255,100,255), "Transcode map: " .. m .. " " .. #maps .. " remaining\n")
                 MsgC(Color(255,100,255), string.rep("*", 25) .. "\n")
-                TranscoderTest(m, false, Process)
+                cl_transcode_q2_map(m, false, Process)
             end
         end
         Process(true)
     end)
 
-    concommand.Add("transcode_test", function(p,c,a)
-        if not a[1] then ListMaps() return end
-        TranscoderTest(a[1], false)
+    concommand.Add("cl_transcode_test", function(p,c,a)
+        if not a[1] then list_q2_maps() return end
+        cl_transcode_q2_map(a[1], false)
     end)
 
-    concommand.Add("transcode", function(p,c,a)
-        if not a[1] then ListMaps() return end
-        TranscoderTest(a[1], true)
-    end)
+    --[[concommand.Add("transcode", function(p,c,a)
+        if not a[1] then list_q2_maps() return end
+        cl_transcode_q2_map(a[1], true)
+    end)]]
 
 end
 

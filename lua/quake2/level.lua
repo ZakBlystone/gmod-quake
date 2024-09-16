@@ -1359,7 +1359,7 @@ if SERVER then
         print("mapname is : " .. tostring(mapname))
         print("change map to: " .. tostring(map) .. " : " .. tostring(spawn))
 
-        gmod.execute_map_switch(map, true)
+        gmod.sv_execute_map_switch(map, true)
 
     end
 

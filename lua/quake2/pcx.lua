@@ -114,6 +114,41 @@ if CLIENT then
 
 	end
 
+	function PCX_AtlasDrawScaled( x, y, width, height, key, name )
+
+		scale = scale or 1
+
+		local atlas = image_atlas[key]
+		if not atlas then return end
+
+		local entry = atlas.tiles[name]
+		if entry == nil then return end
+
+		local u0,v0,u1,v1
+
+		u0 = u0 or 0
+		v0 = v0 or 0
+		u1 = u1 or 1
+		v1 = v1 or 1
+
+		local lu0 = (entry.u1 * u0) + (entry.u0 * (1-u0))
+		local lv0 = (entry.v1 * v0) + (entry.v0 * (1-v0))
+		local lu1 = (entry.u1 * u1) + (entry.u0 * (1-u1))
+		local lv1 = (entry.v1 * v1) + (entry.v0 * (1-v1))
+
+		surface.SetMaterial( atlas_draw_materials[key] )
+		surface.DrawTexturedRectUV(
+			x, 
+			y, 
+			width, 
+			height, 
+			lu0, 
+			lv0, 
+			lu1, 
+			lv1)
+
+	end
+
 end
 
 ----------------
