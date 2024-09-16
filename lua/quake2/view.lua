@@ -475,6 +475,7 @@ end
 
 hook.Add("OnPlayerJump", "q2_player_jump", function(ply, speed)
 
+    if not SERVER then return end
     if cvar_player_sounds:GetBool() then
         ply:EmitSound("quake2/player/male/jump1.wav", 75, 100, 1, CHAN_AUTO)
     end
