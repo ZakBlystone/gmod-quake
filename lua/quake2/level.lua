@@ -1151,7 +1151,7 @@ if SERVER then
                     local full = band(ed.player_pvs, pl_bit) ~= 0 
                     and bit.band(ed.player_pvs_prev, pl_bit) == 0
                     if level_sync_send_entity(t, ed, pl_bit, full) ~= 0 then
-                        print("SYNC: " .. tostring(v) .. " : " .. tostring(t.index))
+                        --print("SYNC: " .. tostring(v) .. " : " .. tostring(t.index))
                     end
 
                 end
@@ -1503,7 +1503,7 @@ else
         local ed = level_get_edict_data(idx)
         local full = bit.band(sync_bits, SYNC_FULL) ~= 0
 
-        print("SYNC: " .. tostring(ents.GetByIndex(idx)) .. " : " .. tostring(idx))
+        --print("SYNC: " .. tostring(ents.GetByIndex(idx)) .. " : " .. tostring(idx))
 
         if bit.band(sync_bits, SYNC_ORIGIN) ~= 0 then
             ed.new_origin:Set(net.ReadVector())
