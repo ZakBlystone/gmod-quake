@@ -272,16 +272,9 @@ end
 
 function meta:RenderMapIcon(ox,oy,w,h,pixels)
 
-    local _setdrawcolor = surface.SetDrawColor
-    local _drawrect = surface.DrawRect
-
-    local mesh_pos = mesh.Position
-    local mesh_color = mesh.Color
-    local mesh_advance = mesh.AdvanceVertex
-
     local tr = {
-        start = EyePos() / quake2.QUAKE2_SCALE,
-        dir = EyeAngles():Forward(),
+        start = Vector(0,0,0),
+        dir = Vector(1,0,0),
         tmin = 0,
         tmax = 10000,
         mask = bit.bor(CONTENTS_SOLID, CONTENTS_WINDOW, quake2.CONTENTS_LAVA),
@@ -289,8 +282,12 @@ function meta:RenderMapIcon(ox,oy,w,h,pixels)
     }
 
     local rc = self
-    local ang = EyeAngles()
-    tr.start = EyePos() / quake2.QUAKE2_SCALE
+    local ang = Angle(0,0,0)
+
+    if CLIENT then
+        ang = EyeAngles()
+        tr.start = EyePos() / quake2.QUAKE2_SCALE
+    end
 
     if self.camera_entity then
         tr.start = self.camera_entity.origin
@@ -313,6 +310,10 @@ function meta:RenderMapIcon(ox,oy,w,h,pixels)
     local hw, hh = w/2, h/2
 
     if not pixels then
+
+        local mesh_pos = mesh.Position
+        local mesh_color = mesh.Color
+        local mesh_advance = mesh.AdvanceVertex
 
         render.SetColorMaterialIgnoreZ()
         mesh.Begin(MATERIAL_POINTS, w*h)
