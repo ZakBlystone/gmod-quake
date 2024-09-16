@@ -40,6 +40,17 @@ function ENT:Initialize()
 
 end
 
+function ENT:PostInitFields()
+
+    if CLIENT then return end
+
+    local aimdir = self.aimdir or Vector(0,0,1)
+
+    self:QSetAngles( aimdir:Angle() )
+    self.angles = Vector(aimdir:Angle():Unpack())
+
+end
+
 function ENT:CollisionFilter(other)
 
     if other._is_rocket then return false end
