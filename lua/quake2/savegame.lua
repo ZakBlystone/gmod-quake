@@ -596,8 +596,8 @@ function loadgame_from_binary(bin)
             -- read player persistent data
             if bit.band(flags, SAVEF_PLAYERPERSIST) ~= 0 then
                 print("Load player persist: " .. tostring(ply))
-                local pers = table.Copy(ply.client.pers)
-                ply.loaded_health = binread.int32()
+                local pers = IsValid(ply) and table.Copy(ply.client.pers) or {}
+                if IsValid(ply) then ply.loaded_health = binread.int32() end
                 pers.health = binread.int32()
                 pers.max_health = binread.int32()
                 pers.selected_item = binread.int32()
@@ -629,15 +629,23 @@ function loadgame_from_binary(bin)
                     pers.inventory[i] = binread.int32()
                 end
 
-                ply.loaded_pers = pers
+                if IsValid(ply) then ply.loaded_pers = pers end
             end
 
             if IsValid(ply) then
+                ply.loaded_from_save = true
                 ply:Spawn()
                 if pos then ply:SetPos(pos) end
                 if angles then ply:SetAngles(angles) end
                 if eyeangles then ply:SetEyeAngles(eyeangles) end
             end
+        end
+
+        for _,ply in ipairs(level.players) do
+            if not ply.loaded_from_save then
+                ply:Spawn()
+            end
+            ply.loaded_from_save = nil
         end
     end
 
