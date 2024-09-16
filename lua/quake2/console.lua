@@ -2,6 +2,16 @@ module("quake2", package.seeall)
 
 if SERVER then return end
 
+function Con_NeedsRender()
+
+    local header = GetGlobal2String("q2_con_header")
+    local status = GetGlobal2String("q2_con_status")
+    if header == "" then return false end
+
+    return true
+
+end
+
 function Con_DrawConsole(state)
 
     local header = GetGlobal2String("q2_con_header")

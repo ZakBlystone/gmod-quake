@@ -658,6 +658,11 @@ local rt_menu_system = irt.New("q2_player_menus", vwidth, vheight)
 :EnableDepth(false)
 :SetAlphaBits(8)
 
+local rt_console = irt.New("q2_player_console", vwidth, vheight)
+:EnablePointSample(true)
+:EnableDepth(false)
+:SetAlphaBits(8)
+
 local debug_fmt = "SVGCT: %ikb / %imb\nSVGC: %ikb\nSVGCF: %ikb\nTRACEGC: %ikb\nCLGC: %ikb\nX: %0.2f\nY: %0.2f\nZ: %0.2f\nSVTime: %0.2f\nCLTime: %0.2f\nSpeed: %0.2f\nFrame: %i"
 local debug_gckb_p = 0
 
@@ -720,8 +725,6 @@ hook.Add("PreRender", "q2_hud_render", function()
                 state.center_time = state.center_time - FrameTime()
             end
 
-            Con_DrawConsole(state)
-
         end)
         if not b then print(e) end
 
@@ -767,6 +770,26 @@ hook.Add("PreRender", "q2_hud_render", function()
 
     end
 
+    if Con_NeedsRender() then
+
+        render.PushRenderTarget(rt_console:GetTarget())
+
+            cam.Start2D()
+
+            render.OverrideAlphaWriteEnable( true, true )
+            render.Clear(0,0,0,0)
+            surface.SetDrawColor(255,255,255)
+
+            Con_DrawConsole(state)
+
+            render.OverrideAlphaWriteEnable( false )
+
+            cam.End2D()
+
+        render.PopRenderTarget()
+
+    end
+
 end)
 
 local stipple = CreateMaterial("q2_stipple"..CurTime(), "UnLitGeneric", {
@@ -794,6 +817,14 @@ hook.Add("HUDPaint", "q2_draw_hud", function()
 
         surface.SetDrawColor(255,255,255,255)
         surface.SetMaterial( rt_menu_system:GetUnlitMaterial() )
+        surface.DrawTexturedRect(0,0,ScrW(),ScrH())
+
+    end
+
+    if Con_NeedsRender() then
+
+        surface.SetDrawColor(255,255,255,255)
+        surface.SetMaterial( rt_console:GetUnlitMaterial() )
         surface.DrawTexturedRect(0,0,ScrW(),ScrH())
 
     end
