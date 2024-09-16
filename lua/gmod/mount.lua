@@ -158,6 +158,23 @@ function GenerateAndMountContent_Quake2()
     local b,e = pcall(quake2.PAK_Load, "pak1.pak" )
     if not b then print("Skip missing multiplayer content (pak1.pak)") end
 
+    if SERVER and game.IsDedicated() then
+
+        -- Dedicated servers need to mount box models
+        if not file.Exists("gamemodes/quake2/q2_mounted_models.txt", "GAME") then
+    
+            local models = {
+                ["gamemodes/quake2/q2_mounted_models.txt"] = GMA_StringFile("OK"),
+            }
+            for _,v in ipairs(quake2.G_AABBMODEL_TABLE) do
+                GenerateHitboxModel(v.id, v.min, v.max, models)
+            end
+            GMA_Write("quake2_models", models, true)
+    
+        end
+
+    end
+
     if SERVER then return true end
 
     quake2.PCX_Load( "pics/colormap.pcx", true )
