@@ -38,6 +38,7 @@ local function p_trace(origin, endpos, ent, mask)
             if table.HasValue(ent, v) then continue end
         end
         local mins, maxs = v.absmin, v.absmax
+        if not mins or not maxs then print("Player: " .. tostring(v) .. " does not have bounds") continue end
         local x0,y0,z0 = mins:Unpack()
         local x1,y1,z1 = maxs:Unpack()
 
