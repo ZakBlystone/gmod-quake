@@ -1,7 +1,7 @@
 module("gmod", package.seeall)
 
 local cache_dir = "quake2/cache/"
-local gma_ext = ".dat"
+local gma_ext = ".gma"
 
 
 function GMA_DiskFile( filename, path )
