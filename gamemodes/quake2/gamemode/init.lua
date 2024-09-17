@@ -51,26 +51,12 @@ function GM:PlayerDeathThink( ply )
 
 end
 
-function GM:PlayerInitialSpawn( ply, transition )
-
-    level_init_player( ply, transition )
-
-end
-
 function GM:PlayerSelectSpawn( ply, transition )
 
     local q2_spawn = level_select_spawn( ply, transition )
     if q2_spawn then return q2_spawn end
 
     return BaseClass.PlayerSelectSpawn( self, ply, transition )
-
-end
-
-function GM:PlayerDisconnected( ply )
-
-    level_free_player( ply )
-
-    return BaseClass.PlayerDisconnected( self, ply )
 
 end
 

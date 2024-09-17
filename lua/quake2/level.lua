@@ -169,7 +169,9 @@ if SERVER then
         noise_table = {},
         entities = {},
         entity_index = {},
-        players = player.GetAll(),
+        players = {},
+        waiting_players = {},
+        initial_player_group_ready = false,
         npcs = {},
         power_cubes = 0,
         pushable_table = psh_table,
@@ -177,6 +179,58 @@ if SERVER then
     }
 
     level_init_time()
+
+    gameevent.Listen("player_connect")
+    hook.Add("player_connect", "q2_player_connect", function(data)
+        local wp = level.waiting_players
+        wp[#wp+1] = {
+            userid = data.userid,
+            name = data.name,
+        }
+        print("NEW WAITING PLAYER: " .. tostring(data.name) .. " : " .. tostring(data.userid))
+
+        if not level.initial_player_group_ready then
+            MsgC(Color(255,0,0), "Waiting for " .. #wp .. " player(s)\n")
+        end
+    end)
+
+    gameevent.Listen("player_disconnect")
+    hook.Add("player_disconnect", "q2_player_disconnect", function(data)
+        local wp = level.waiting_players
+        for i=#wp, 1, -1 do
+            if wp[i].userid == data.userid then
+                print("DISCONNECT WAITING PLAYER: " .. tostring(data.name) .. " : " .. tostring(data.userid))
+                table.remove(wp, i)
+            end
+        end
+
+        local ply = Player(data.userid)
+        if IsValid(ply) then
+            level_free_player(ply)
+        end
+
+        if not level.initial_player_group_ready then
+            MsgC(Color(255,0,0), "Waiting for " .. #wp .. " player(s)\n")
+        end
+    end)
+
+    gameevent.Listen("player_activate")
+    hook.Add("player_activate", "q2_player_activate", function(data)
+        local wp = level.waiting_players
+        for i=#wp, 1, -1 do
+            if wp[i].userid == data.userid then
+                print("ACTIVATED WAITING PLAYER: " .. tostring(data.name) .. " : " .. tostring(data.userid))
+                table.remove(wp, i)
+                --level_init_player( Player(data.userid) )
+                level_spawn_player( Player(data.userid) )
+            end
+        end
+
+        if #wp == 0 and #level.players > 0 then
+            MsgC(Color(0,255,0), "All players in group have connected, start game!\n")
+            level.initial_player_group_ready = true
+        end
+    end)
 
     concommand.Add("q2_level_step", function()
         level.step = true
@@ -777,12 +831,19 @@ if SERVER then
                 end
             end
 
+            level.force_full_sync = true
+
         end
 
     end
 
     function level_spawn_player(ply, transition)
 
+        for _, w in ipairs(level.waiting_players) do
+            if w.userid == ply:UserID() then print("InitialSpawn must wait for player to activate") return end
+        end
+
+        print("SPAWNING PLAYER: " .. tostring(ply))
         if not ply.client then
             level_init_player(ply, transition)
         end
@@ -806,6 +867,8 @@ if SERVER then
         ply:SetMaxHealth(ply.client.pers.max_health)
 
         ply.loaded_health = nil
+
+        ply:Give("q2_weapon_blaster")
 
         for _, swep in ipairs(weapons.GetList()) do
             if swep.Base == "q2_base_weapon" then
@@ -1150,6 +1213,9 @@ if SERVER then
                     -- full sync if entity wasn't previously in PVS
                     local full = band(ed.player_pvs, pl_bit) ~= 0 
                     and bit.band(ed.player_pvs_prev, pl_bit) == 0
+
+                    if level.force_full_sync then full = true end
+
                     if level_sync_send_entity(t, ed, pl_bit, full) ~= 0 then
                         --print("SYNC: " .. tostring(v) .. " : " .. tostring(t.index))
                     end
@@ -1165,6 +1231,7 @@ if SERVER then
 
         if level.profile then FProfiler.stop() level.profile = false end
         level.running_frame = false
+        level.force_full_sync = false
 
     end
 
@@ -1172,6 +1239,7 @@ if SERVER then
     local ptime = RealTime()
     function level_think()
 
+        if not level.initial_player_group_ready then return end
 
         if cvar_hull_trace_probe:GetBool() then
 

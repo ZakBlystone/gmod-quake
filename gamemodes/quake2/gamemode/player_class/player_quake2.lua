@@ -70,11 +70,6 @@ function PLAYER:Loadout()
 		self.Player:Give( "weapon_rpg" )
 		self.Player:Give( "weapon_ar2" )
 	
-	else
-
-		print("quake2 player loadout")
-		self.Player:Give( "q2_weapon_blaster" )
-
 	end
 
 	self.Player:SwitchToDefaultWeapon()
