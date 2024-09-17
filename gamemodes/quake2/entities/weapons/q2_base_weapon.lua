@@ -115,7 +115,7 @@ function SWEP:QGetAngles() return self:GetAngles() end
 
 function SWEP:Initialize()
 
-	self:SetWeaponHoldType( self.HoldType )
+	self:SetHoldType( self.HoldType )
 
 	if CLIENT then
 		self.md2 = quake2.MD2_Load(self.Model, 1.0, self.HideVMTris)
