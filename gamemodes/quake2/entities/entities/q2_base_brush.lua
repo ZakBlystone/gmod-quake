@@ -162,7 +162,26 @@ end
 --TODO: Temporary
 function ENT:Touch( ent )
 
-    if self.touch then self.touch(self, ent, {}) end
+    if self.touch then
+        self._pending_touches = self._pending_touches or {}
+        if not table.HasValue(self._pending_touches, ent) then
+            self._pending_touches[#self._pending_touches+1] = ent
+        end
+    end
+
+end
+
+function ENT:QThink()
+
+    if self.touch then
+        self._pending_touches = self._pending_touches or {}
+        for i=#self._pending_touches, 1, -1 do
+            self.touch(self, self._pending_touches[i], {})
+            table.remove(self._pending_touches, i)
+        end
+    end
+
+    BaseClass.QThink(self)
 
 end
 
