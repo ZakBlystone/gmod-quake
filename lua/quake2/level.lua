@@ -1734,7 +1734,7 @@ else
             end
         end
 
-        for i=1, 4096 do
+        for i=1, 2048 do
             if net.ReadBit() == 0 then break end
             level_sync_recv_entity()
         end
