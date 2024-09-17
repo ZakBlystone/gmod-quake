@@ -485,16 +485,18 @@ function ai_visible(self, other)
 end
 
 local v_ai_infront_delta = Vector()
+local v_if_forward, v_if_right, v_if_up = Vector(), Vector(), Vector()
 function ai_infront(self, other)
 
     if not IsValid(self) or not IsValid(other) then return false end
 
-    local forward = self:GetForward()
+    AngleVectors(self.angles, v_if_forward, v_if_right, v_if_up)
+
     v_ai_infront_delta:Set(other:GetPos())
     v_ai_infront_delta:Sub(self:GetPos())
     v_ai_infront_delta:Normalize()
 
-    return v_ai_infront_delta:Dot( forward ) > 0.3
+    return v_ai_infront_delta:Dot( v_if_forward ) > 0.3
 
 end
 
