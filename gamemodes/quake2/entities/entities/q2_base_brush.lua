@@ -171,7 +171,7 @@ function ENT:Touch( ent )
 
 end
 
-function ENT:QThink()
+function ENT:QPreFrame()
 
     if self.touch then
         self._pending_touches = self._pending_touches or {}
@@ -180,8 +180,6 @@ function ENT:QThink()
             table.remove(self._pending_touches, i)
         end
     end
-
-    BaseClass.QThink(self)
 
 end
 
