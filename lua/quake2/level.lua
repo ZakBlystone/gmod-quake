@@ -229,6 +229,7 @@ if SERVER then
         if #wp == 0 and #level.players > 0 then
             MsgC(Color(0,255,0), "All players in group have connected, start game!\n")
             level.initial_player_group_ready = true
+            level.force_full_sync = true
         end
     end)
 
