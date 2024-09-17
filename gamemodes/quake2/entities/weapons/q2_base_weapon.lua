@@ -559,7 +559,14 @@ function SWEP:RemapFrame(f)
 	--if f >= 40 then f = f + 50 end
 	--return 1 --f / 150
 
+	if not gmod.Q2_CONTENT_MOUNTED then return 0 end
+
 	local vm = self:GetOwner():GetViewModel()
+	if not IsValid(vm) then
+
+		return 0 
+	end
+
 	local seq = vm:GetSequence()
 	local duration = 10 * (vm:SequenceDuration(seq) or 1)
 
@@ -570,6 +577,9 @@ end
 function SWEP:BeginFrame()
 
     --PrintTable( self:GetNetworkVars() )
+
+	if not gmod.Q2_CONTENT_MOUNTED then return end
+	if self:GetOwner() ~= LocalPlayer() then return end
 
 	local fn = (level.frame % level.rate_mult)
 	if fn ~= 0 then return end
@@ -593,20 +603,28 @@ function SWEP:BeginFrame()
 			self.bone_blends = self.bone_blends or {}
 
 			local vm = self:GetOwner():GetViewModel()
-			local interp = self:FrameInterp()
-			local lerped = Lerp(interp, self.old_frame, self.new_frame)
-			vm:SetCycle(self:RemapFrame(self.old_frame))
-			vm:SetupBones()
-			for i=0, vm:GetBoneCount() - 1 do
-				local m0 = vm:GetBoneMatrix( i ) or Matrix()
-				m0:Invert()
-				self.bone_blends[i] = m0
-			end
-			vm:SetCycle(self:RemapFrame(self.new_frame))
-			vm:SetupBones()
-			for i=0, vm:GetBoneCount() - 1 do
-				local m1 = vm:GetBoneMatrix( i ) or Matrix()
-				self.bone_blends[i]:Mul(m1)
+			if IsValid(vm) then
+
+				local interp = self:FrameInterp()
+				local lerped = Lerp(interp, self.old_frame, self.new_frame)
+				vm:SetCycle(self:RemapFrame(self.old_frame))
+				vm:SetupBones()
+				for i=0, vm:GetBoneCount() - 1 do
+					local m0 = vm:GetBoneMatrix( i ) or Matrix()
+					m0:Invert()
+					self.bone_blends[i] = m0
+				end
+				vm:SetCycle(self:RemapFrame(self.new_frame))
+				vm:SetupBones()
+				for i=0, vm:GetBoneCount() - 1 do
+					local m1 = vm:GetBoneMatrix( i ) or Matrix()
+					self.bone_blends[i]:Mul(m1)
+				end
+
+			else
+
+				print("Failed to get VM for " .. tostring(self))
+
 			end
 
 		end
