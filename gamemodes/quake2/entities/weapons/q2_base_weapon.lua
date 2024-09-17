@@ -147,7 +147,9 @@ function SWEP:Equip( newowner )
 
 	if SERVER then
 		if IsValid(newowner) then
-			newowner.client.pers.inventory[self.ItemIndex] = self.OverrideGiveQty or 1
+			if newowner.client.pers.inventory[self.ItemIndex] == 0 then
+				newowner.client.pers.inventory[self.ItemIndex] = self.OverrideGiveQty or 1
+			end
 			if newowner.client.pers.inventory[self.AmmoIndex] == 0 then
 				newowner.client.pers.inventory[self.AmmoIndex] = 10
 			end
