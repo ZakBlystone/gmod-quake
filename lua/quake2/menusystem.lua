@@ -1,8 +1,8 @@
 module("quake2", package.seeall)
 
-if SERVER then return end
+local cvar_allow_backout = CreateConVar("q2_debug_backout", "0", bit.bor(FCVAR_ARCHIVE, FCVAR_REPLICATED) )
 
-local cvar_allow_backout = CreateConVar("q2_debug_backout", "0", FCVAR_ARCHIVE)
+if SERVER then return end
 
 local menu_scale = 1
 local menu_stack = {}
@@ -122,7 +122,8 @@ end
 
 function M_AllowBackout()
 
-    return game.GetMap() ~= "quake2_start" or cvar_allow_backout:GetBool()
+    --return game.GetMap() ~= "quake2_start" or cvar_allow_backout:GetBool()
+    return true
 
 end
 
