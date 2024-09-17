@@ -104,6 +104,7 @@ function SWEP:FireWeapon()
     local forward = ang:Forward()
     local right = ang:Right()
 
+    owner:SetAnimation( PLAYER_ATTACK1 )
     for i=1, shots do
     
         local offset = Vector(0, 7 + math.Rand(-4,4), math.Rand(-4,4) + self:GetViewHeight() - 8)

@@ -70,6 +70,7 @@ function SWEP:FireWeapon()
             local offset = Vector(24, 8, self:GetViewHeight() - 8)
             local start, fwd = util.p_project_source(owner, offset, forward, right)
 
+            owner:SetAnimation( PLAYER_ATTACK1 )
             weapon_fire_blaster(owner, start, fwd, damage, 1000, effect, true)
 
             gi.WriteByte(svc_muzzleflash)

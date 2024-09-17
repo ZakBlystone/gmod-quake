@@ -48,6 +48,7 @@ function SWEP:FireWeapon()
 
     PlayerNoise(owner, start, PNOISE_WEAPON)
 
+    owner:SetAnimation( PLAYER_ATTACK1 )
     self:ConsumeAmmo(1)
     self:FireRocket( start, fwd, damage, 650, damage_radius, radius_damage )
     self:AdvanceFrame()

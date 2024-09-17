@@ -70,6 +70,7 @@ function SWEP:FireWeapon()
 	owner.client.v_dmg_roll = math.random() * 8;
 	owner.client.v_dmg_time = level.time + DAMAGE_TIME;
 
+    owner:SetAnimation( PLAYER_ATTACK1 )
     weapon_fire_bfg(owner, start, fwd, damage, 400, 1000)
 
     self:AdvanceFrame()

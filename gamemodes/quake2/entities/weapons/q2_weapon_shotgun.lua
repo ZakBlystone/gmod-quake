@@ -64,6 +64,7 @@ function SWEP:FireWeapon()
 
     self:AdvanceFrame()
 
+    owner:SetAnimation( PLAYER_ATTACK1 )
     if session.deathmatch ~= 0 then
         self:FireShotgun( start, fwd, damage, kick, 500, 500, DEFAULT_DEATHMATCH_SHOTGUN_COUNT, MOD_SHOTGUN )
     else

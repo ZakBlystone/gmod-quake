@@ -46,6 +46,7 @@ function SWEP:FireWeapon()
 
     PlayerNoise(owner, start, PNOISE_WEAPON)
 
+    owner:SetAnimation( PLAYER_ATTACK1 )
     weapon_fire_rail(owner, start, fwd, damage, kick)
 
     gi.WriteByte(svc_muzzleflash)

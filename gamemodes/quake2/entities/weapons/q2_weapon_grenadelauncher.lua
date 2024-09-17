@@ -61,6 +61,7 @@ function SWEP:FireWeapon()
 
     --weapon_fire_rail(owner, start, fwd, damage, kick)
     weapon_fire_grenade(owner, start, fwd, damage, 600, 2.5, radius)
+    owner:SetAnimation( PLAYER_ATTACK1 )
 
     gi.WriteByte(svc_muzzleflash)
     gi.WriteShort(self:EntIndex())

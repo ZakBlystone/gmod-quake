@@ -82,6 +82,7 @@ function SWEP:FireWeapon()
     local offset = Vector(24, 8, self:GetViewHeight() - 4)
     local start, fwd = util.p_project_source(owner, offset, forward, right)
 
+    owner:SetAnimation( PLAYER_ATTACK1 )
     self:FireBullet( start, fwd, damage, kick, 300, 500, MOD_MACHINEGUN )
 
     self:ConsumeAmmo(1)

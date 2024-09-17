@@ -132,6 +132,7 @@ function SWEP:QThink()
         if self:GetCFrame() == 12 then
             -- TODO: stop ticking sound
             self:FireGrenade(false)
+            owner:SetAnimation( PLAYER_ATTACK1 )
         end
 
         if self:GetCFrame() == 15 and

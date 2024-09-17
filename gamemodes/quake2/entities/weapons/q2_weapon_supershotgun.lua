@@ -59,6 +59,7 @@ function SWEP:FireWeapon()
         kick = kick * 4
     end
 
+    owner:SetAnimation( PLAYER_ATTACK1 )
     fwd:Rotate( Angle(0,-5,0) )
     self:FireShotgun( start, fwd, damage, kick, 500, 500, DEFAULT_SSHOTGUN_COUNT / 2, MOD_SSHOTGUN )
     fwd:Rotate( Angle(0,10,0) )
