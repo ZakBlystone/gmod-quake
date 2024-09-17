@@ -1,5 +1,11 @@
 module("gmod", package.seeall)
 
+if SERVER then
+
+    resource.AddFile("models/quake2/q2_hitbox_000.mdl")
+
+end
+
 local rshift = bit.rshift
 local band = bit.band
 local frexp, ldexp, floor, abs = math.frexp, math.ldexp, math.floor, math.abs
