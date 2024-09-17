@@ -169,21 +169,24 @@ if CLIENT then
             last_alive_time = SysTime()
         end
 
-        --print("CL TICK")
-        local enter_trapped = M_IsKeyTrapped(KEY_ENTER)
-        if input.IsKeyDown(KEY_LBRACKET) then
-            --print("INV PREV")
-            cmd:AddKey(IN_Q2INV_PREV)
-        elseif input.IsKeyDown(KEY_RBRACKET) then
-            --print("INV NEXT")
-            cmd:AddKey(IN_Q2INV_NEXT)
-        elseif input.IsKeyDown(KEY_ENTER) then
-            --print("INV USE")
-            if not enter_trapped then
-                cmd:AddKey(IN_Q2INV_USE)
-            end
-        end
+        if not gui.IsConsoleVisible() then
 
+            --print("CL TICK")
+            local enter_trapped = M_IsKeyTrapped(KEY_ENTER)
+            if input.IsKeyDown(KEY_LBRACKET) then
+                --print("INV PREV")
+                cmd:AddKey(IN_Q2INV_PREV)
+            elseif input.IsKeyDown(KEY_RBRACKET) then
+                --print("INV NEXT")
+                cmd:AddKey(IN_Q2INV_NEXT)
+            elseif input.IsKeyDown(KEY_ENTER) then
+                --print("INV USE")
+                if not enter_trapped then
+                    cmd:AddKey(IN_Q2INV_USE)
+                end
+            end
+
+        end
 
     end)
 
