@@ -2,6 +2,11 @@ module("quake2", package.seeall)
 
 AddCSLuaFile("cl_init.lua")
 
+resource.AddFile("models/weapons/c_quake2.mdl")
+resource.AddFile("models/weapons/c_quake2.vvd")
+resource.AddFile("models/weapons/c_quake2.dx80.vtx")
+resource.AddFile("models/weapons/c_quake2.dx90.vtx")
+
 include("shared.lua")
 
 DEFINE_BASECLASS("gamemode_sandbox")
