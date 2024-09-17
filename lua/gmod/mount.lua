@@ -146,7 +146,7 @@ function GenerateAndMountContent_Quake2()
 
     file.CreateDir("quake2")
 
-    local files = file.Find("quake2/cache/*.dat", "DATA")
+    local files = file.Find("quake2/cache/*.gma", "DATA")
     for _, filepath in ipairs(files) do
         if file.Delete("quake2/cache/" .. filepath) then
             print("delete cache entry: " .. filepath)
