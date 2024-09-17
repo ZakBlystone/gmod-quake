@@ -1187,7 +1187,7 @@ function ai_run(self, dist)
     if d1 <= dist then
         SetFlagAI( self, AI_PURSUE_NEXT )
         dist = d1
-        MsgC(Color(255,153,204), "PURSUE_NEXT: " .. d1 .. " <= " .. dist .. "\n")
+        --MsgC(Color(255,153,204), "PURSUE_NEXT: " .. d1 .. " <= " .. dist .. "\n")
     end
 
     self.goalentity:SetPos(self.info.last_sighting)
@@ -1197,7 +1197,7 @@ function ai_run(self, dist)
         local mins, maxs = self:GetCollisionBounds()
         local tr = gi.trace( self.origin, mins, maxs, self.info.last_sighting, self, MASK_PLAYERSOLID )
 
-        print("SIGHT TRACE: " .. tr.fraction)
+        --print("SIGHT TRACE: " .. tr.fraction)
 
         if tr.fraction < 1 then
             local v = self.goalentity:GetPos() - self.origin

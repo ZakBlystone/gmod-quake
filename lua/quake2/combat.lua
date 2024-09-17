@@ -251,11 +251,11 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
                 if target.client and attacker == target then
                     kvel:Set( dir )
                     kvel:Mul( 1600 * (knockback / mass) )
-                    print("KNOCKBACK BASED ON MASS : " .. tostring(kvel))
+                    --print("KNOCKBACK BASED ON MASS : " .. tostring(kvel))
                 else
                     kvel:Set( dir )
                     kvel:Mul( 500 * (knockback / mass) )
-                    print("KNOCKBACK BASED ON MASS : " .. tostring(kvel))
+                    --print("KNOCKBACK BASED ON MASS : " .. tostring(kvel))
                 end
 
                 if target.client then damage_force_mul = 800 end
@@ -263,7 +263,7 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
                 if target.velocity == nil and IsValid(phys) then
                     kvel:Set( dir )
                     kvel:Mul( phys:GetMass() * knockback * 10 )
-                    print("KNOCKBACK BASED ON PHYS : " .. tostring(kvel))
+                    --print("KNOCKBACK BASED ON PHYS : " .. tostring(kvel))
                 end
 
                 if target.velocity ~= nil then
