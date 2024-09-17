@@ -202,6 +202,8 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         return
     end
 
+    if target.client and attacker.client then return end
+
     --print("DAMAGE TARGET: " .. tostring(target))
     --print(debug.traceback())
 
