@@ -180,26 +180,57 @@ if SERVER then
 
     level_init_time()
 
+    local function alloc_waiting_player(userid, name)
+
+        local wp = level.waiting_players
+        for _,v in ipairs(wp) do
+            if v.userid == userid then return end -- already in waiting table
+        end
+
+        wp[#wp+1] = {
+            userid = userid,
+            name = name,
+        }
+
+        return wp[#wp]
+
+    end
+
+    hook.Add("ClientSignOnStateChanged", "q2_player_signon", function(userid, oldstate, newstate)
+    
+        MsgC(Color(0,255,255), "SIGNON_STATE: " .. tostring(userid) .. " " .. tostring(oldstate) .. " -> " .. tostring(newstate) .. "\n")
+        if oldstate == SIGNONSTATE_CHANGELEVEL and newstate == SIGNONSTATE_CONNECTED then
+
+            alloc_waiting_player(userid)
+            MsgC(Color(255,0,0), "NEW WAITING CONNECTED-PLAYER: " .. tostring(userid) .. "\n")
+    
+            if not level.initial_player_group_ready then
+                MsgC(Color(255,0,0), "Waiting for " .. #level.waiting_players .. " player(s)\n")
+            end
+
+        end
+
+    end)
+
     gameevent.Listen("player_connect")
     hook.Add("player_connect", "q2_player_connect", function(data)
-        local wp = level.waiting_players
-        wp[#wp+1] = {
-            userid = data.userid,
-            name = data.name,
-        }
-        print("NEW WAITING PLAYER: " .. tostring(data.name) .. " : " .. tostring(data.userid))
+
+        alloc_waiting_player(data.userid, data.name)
+        MsgC(Color(255,0,0), "NEW WAITING PLAYER: " .. tostring(data.name) .. " : " .. tostring(data.userid) .. "\n")
 
         if not level.initial_player_group_ready then
-            MsgC(Color(255,0,0), "Waiting for " .. #wp .. " player(s)\n")
+            MsgC(Color(255,0,0), "Waiting for " .. #level.waiting_players .. " player(s)\n")
         end
+
     end)
 
     gameevent.Listen("player_disconnect")
     hook.Add("player_disconnect", "q2_player_disconnect", function(data)
+
         local wp = level.waiting_players
         for i=#wp, 1, -1 do
             if wp[i].userid == data.userid then
-                print("DISCONNECT WAITING PLAYER: " .. tostring(data.name) .. " : " .. tostring(data.userid))
+                MsgC(Color(255,0,0), "DISCONNECT WAITING PLAYER: " .. tostring(data.name) .. " : " .. tostring(data.userid) .. "\n")
                 table.remove(wp, i)
             end
         end
@@ -210,12 +241,14 @@ if SERVER then
         end
 
         if not level.initial_player_group_ready then
-            MsgC(Color(255,0,0), "Waiting for " .. #wp .. " player(s)\n")
+            MsgC(Color(255,0,0), "Waiting for " .. #level.waiting_players .. " player(s)\n")
         end
+
     end)
 
     gameevent.Listen("player_activate")
     hook.Add("player_activate", "q2_player_activate", function(data)
+
         local wp = level.waiting_players
         for i=#wp, 1, -1 do
             if wp[i].userid == data.userid then
@@ -226,12 +259,25 @@ if SERVER then
             end
         end
 
-        if #wp == 0 and #level.players > 0 then
+    end)
+
+    function level_check_players_ready()
+
+        if level.initial_player_group_ready then return true end
+
+        local player_count = player.GetCount()
+        if player_count == 0 then return false end
+
+        local wp = level.waiting_players
+        if #wp == 0 and #level.players == player_count then
             MsgC(Color(0,255,0), "All players in group have connected, start game!\n")
             level.initial_player_group_ready = true
             level.force_full_sync = true
+            return true
         end
-    end)
+        return false
+
+    end
 
     concommand.Add("q2_level_step", function()
         level.step = true
@@ -239,39 +285,86 @@ if SERVER then
 
     function level_select_spawn( ply, transition )
 
-        local session_spawn = session_get().spawnpoint
+        local valid_spawns = {}
+        local is_first_player = (ply:EntIndex() == 1)
+        if is_first_player then print( tostring(ply) .. " IS FIRST!" ) end
+
+        local session = session_get()
+        local session_spawn = session.spawnpoint
         if session_spawn then
+
             print("session spawnpoint is: " .. session_spawn)
 
-            local normal_spawn = nil
-            local coop_spawn = nil
-            local dm_spawn = nil
-            for ent in G_Find("targetname", session_spawn) do
-                if ent.classname == "q2_info_player_start" then
-                    normal_spawn = ent
-                elseif ent.classname == "q2_info_player_coop" then
-                    coop_spawn = ent
-                elseif ent.classname == "q2_info_player_deathmatch" then
-                    dm_spawn = ent
+            if is_first_player and session.deathmatch == 0 then
+
+                for ent in G_Find("targetname", session_spawn) do
+                    if ent.classname == "q2_info_player_start" then
+                        return ent
+                    end
+                end
+
+            end
+
+            if session.coop ~= 0 then
+
+                for ent in G_Find("targetname", session_spawn) do
+                    if ent.classname == "q2_info_player_coop" then
+                        valid_spawns[#valid_spawns+1] = ent
+                    end
+                end
+
+            end
+
+            if session.deathmatch ~= 0 then
+
+                for ent in G_Find("targetname", session_spawn) do
+                    if ent.classname == "q2_info_player_deathmatch" then
+                        valid_spawns[#valid_spawns+1] = ent
+                    end
+                end
+
+            end
+
+        else
+
+            local spawns = ents.FindByClass("q2_info_player_start")
+            local coop_spawns = ents.FindByClass("q2_info_player_coop")
+            local dm_spawns = ents.FindByClass("q2_info_player_deathmatch")
+
+            if is_first_player and session.deathmatch == 0 then 
+                for _, spot in ipairs(spawns) do
+                    if spot.targetname ~= nil then continue end
+                    return spot
                 end
             end
 
-            local ent = normal_spawn or coop_spawn or dm_spawn
-            if ent then return ent end
-        else
+            if session.coop ~= 0 then
+                MsgC(Color(0,255,0), "Add " .. #coop_spawns .. " co-op spawns.\n")
+                table.Add(valid_spawns, coop_spawns)
+            end
+
+            if session.deathmatch ~= 0 then
+                MsgC(Color(0,255,0), "Add " .. #dm_spawns .. " dm spawns.\n")
+                table.Add(valid_spawns, dm_spawns)
+            end
+
+            for i=#valid_spawns, 1, -1 do
+                if valid_spawns[i].targetname ~= nil then
+                    table.remove(valid_spawns, i) 
+                end
+            end
+
             print("no session spawnpoint")
+
         end
 
-        local spawns = ents.FindByClass("q2_info_player_start")
-        local coop_spawns = ents.FindByClass("q2_info_player_coop")
-        local dm_spawns = ents.FindByClass("q2_info_player_deathmatch")
-
-        for _, spot in ipairs(spawns) do
-            if spot.targetname ~= nil then continue end
-            return spot
+        MsgC(Color(0,255,255), "Selected from " .. #valid_spawns .. " spawns.\n")
+        for i=1, #valid_spawns do
+            if GAMEMODE:IsSpawnpointSuitable( ply, valid_spawns[i], false )
+            or i == #valid_spawns then
+                return valid_spawns[i]
+            end
         end
-
-        return spawns[#spawns]
 
     end
 
@@ -1240,7 +1333,7 @@ if SERVER then
     local ptime = RealTime()
     function level_think()
 
-        if not level.initial_player_group_ready then return end
+        if not level_check_players_ready() then return end
 
         if cvar_hull_trace_probe:GetBool() then
 

@@ -129,6 +129,12 @@ function session_read()
     level.helpmessage1 = session.helpmessage1 or ""
     level.helpmessage2 = session.helpmessage2 or ""
 
+    if game.MaxPlayers() > 1 then
+        MsgC(Color(0,255,255), "Enable CO-OP\n")
+        session.coop = 1
+        session.coop_pickup_weapons = 1
+    end
+
 end
 
 concommand.Add("q2_session_write", function()

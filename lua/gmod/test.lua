@@ -128,7 +128,7 @@ if SERVER then
 
     end
 
-elseif game.SinglePlayer() then
+else
 
     co_request_stop = false
     concommand.Add("transcode_stop", function()
@@ -169,10 +169,11 @@ elseif game.SinglePlayer() then
                     ["maps/thumb/" .. qmap .. "_" .. key .. ".png"] = thumb,
                 }, true)
 
+                -- don't do the map switch
                 --player.GetAll()[1]:ConCommand("changelevel " .. qmap)
-                net.Start("__mapswitch")
-                net.WriteString(qmap)
-                net.SendToServer()
+                --net.Start("__mapswitch")
+                --net.WriteString(qmap)
+                --net.SendToServer()
             end
 
         end)
