@@ -358,6 +358,13 @@ if SERVER then
 
         end
 
+        if #valid_spawns == 0 then
+            local spawns = ents.FindByClass("q2_info_player_start")
+            if #spawns > 0 then return spawns[1] end
+            local spawns = ents.FindByClass("q2_info_player_coop")
+            if #spawns > 0 then return spawns[1] end
+        end
+
         MsgC(Color(0,255,255), "Selected from " .. #valid_spawns .. " spawns.\n")
         for i=1, #valid_spawns do
             if GAMEMODE:IsSpawnpointSuitable( ply, valid_spawns[i], false )
