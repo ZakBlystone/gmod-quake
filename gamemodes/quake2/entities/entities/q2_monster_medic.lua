@@ -380,7 +380,7 @@ end
 
 function ENT:FindDeadMonster()
 
-    print("Medic try find dead monster")
+    --print("Medic try find dead monster")
 
     local best = nil
     for _, ent in ipairs(level.entities) do
