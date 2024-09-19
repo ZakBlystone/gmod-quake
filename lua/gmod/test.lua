@@ -28,7 +28,7 @@ if SERVER then
 
     end
 
-    function sv_transcode_q2_map(qmap, mount, callback)
+    function sv_transcode_q2_map(qmap, mount, callback, out_files)
 
         qmap = qmap or "base1"
         co_request_stop = false
@@ -53,10 +53,12 @@ if SERVER then
             local thumb = PNG_Write( pixels, 128, 128 )
             file.Write("thumb_test.png", thumb)
 
+            local ain = "\x25\0\0\0\x7B\x0A\x22\x77\0\0\0\0\0\0\0\0"
+            local crc = tonumber( util.CRC(compiled) )
+            local key = util.BaseEncode( crc, util.LUT_ALPHANUMLC )
+
             if mount then
-                local ain = "\x25\0\0\0\x7B\x0A\x22\x77\0\0\0\0\0\0\0\0"
-                local crc = tonumber( util.CRC(compiled) )
-                local key = util.BaseEncode( crc, util.LUT_ALPHANUMLC )
+
                 gmod.GMA_Write(qmap, {
                     ["maps/graphs/" .. qmap .. "_" .. key .. ".ain"] = ain,
                     ["maps/" .. qmap .. "_" .. key .. ".bsp"] = compiled,
@@ -65,6 +67,14 @@ if SERVER then
                 }, true)
 
                 sv_execute_map_switch(qmap)
+
+            elseif out_files then
+
+                out_files["maps/graphs/" .. qmap .. "_" .. key .. ".ain"] = ain
+                out_files["maps/" .. qmap .. "_" .. key .. ".bsp"] = compiled
+                out_files["gamemodes/quake2/mk_" .. qmap .. ".txt"] = key
+                out_files["maps/thumb/" .. qmap .. "_" .. key .. ".png"] = thumb
+
             end
 
         end)
@@ -110,6 +120,35 @@ if SERVER then
         end)
 
     end
+
+    concommand.Add("sv_transcode_all_gma", function(p,c,a)
+        file.CreateDir("quake2/server_maps")
+        local maps = quake2.PAK_List("*.bsp")
+        for k, map in ipairs(maps) do
+            maps[k] = string.match(map, "^maps/([%w%d]+)%.bsp")
+        end
+        local function Process(b)
+            if b and #maps > 0 then
+                local m = maps[1]
+                table.remove(maps, 1)
+                MsgC(Color(255,100,255), string.rep("*", 25) .. "\n")
+                MsgC(Color(255,100,255), "Transcode map: " .. m .. " " .. #maps .. " remaining\n")
+                MsgC(Color(255,100,255), string.rep("*", 25) .. "\n")
+
+                local files = {}
+                sv_transcode_q2_map(m, false, function(b)
+                    gmod.GMA_Write("quake2/server_maps/" .. m, files)
+                    Process(b)
+                end, files)
+            end
+        end
+        Process(true)
+    end)
+
+    concommand.Add("q2_changelevel", function(p,c,a)
+        if not a[1] then return end
+        sv_execute_map_switch(a[1], true)
+    end)
 
     concommand.Add("sv_transcode", function(p,c,a)
         if not a[1] then list_q2_maps() return end
