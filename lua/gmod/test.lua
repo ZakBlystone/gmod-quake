@@ -69,6 +69,11 @@ if SERVER then
 
         end)
         
+        local hiber_think = GetConVar("sv_hibernate_think"):GetBool()
+        if not hiber_think then 
+            RunConsoleCommand("sv_hibernate_think", "1")
+        end
+
         local co_state = nil
         local co_state_str = "Loading"
         local co_wait = 0
@@ -92,6 +97,9 @@ if SERVER then
 
             if not co_success and callback then callback(false) end
             if coroutine.status(co) == "dead" or co_request_stop then
+                if not hiber_think then 
+                    RunConsoleCommand("sv_hibernate_think", "0")
+                end
                 hook.Remove("Tick", "transcode_coroutine")
                 SetGlobal2String("q2_con_header", "")
                 SetGlobal2String("q2_con_status", "")
