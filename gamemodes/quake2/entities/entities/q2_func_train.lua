@@ -29,7 +29,7 @@ function ENT:Initialize()
         if bit.band(self.spawnflags, TRAIN_BLOCK_STOPS) ~= 0 then
             self.dmg = 0
         else
-            if self.dmg ~= 0 then
+            if self.dmg == 0 then
                 self.dmg = 100
             end
         end
