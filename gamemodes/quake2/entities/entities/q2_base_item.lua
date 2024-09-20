@@ -39,7 +39,7 @@ function ENT:SVInitializeItem()
     else
 
         if session_get().coop ~= 0 then
-            self.spawnflags = bit.lshift(1, 8 + level.power_cubes)
+            self.spawnflags = bit.bor(bit.lshift(1, 8 + level.power_cubes), self.spawnflags)
             level.power_cubes = level.power_cubes + 1
         end
 
