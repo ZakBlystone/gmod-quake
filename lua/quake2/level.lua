@@ -360,9 +360,13 @@ if SERVER then
 
         if #valid_spawns == 0 then
             local spawns = ents.FindByClass("q2_info_player_start")
-            if #spawns > 0 then return spawns[1] end
+            for _, spot in ipairs(spawns) do
+                if spot.targetname ~= nil then continue end
+                return spot
+            end
+            if #spawns > 0 then return spawns[#spawns] end
             local spawns = ents.FindByClass("q2_info_player_coop")
-            if #spawns > 0 then return spawns[1] end
+            if #spawns > 0 then return spawns[#spawns] end
         end
 
         MsgC(Color(0,255,255), "Selected from " .. #valid_spawns .. " spawns.\n")
