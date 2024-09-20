@@ -210,7 +210,7 @@ function save_entity_table(ent, edict_index)
     binwrite.vector3f(mins)
     binwrite.vector3f(maxs)
     binwrite.vector3f(ent:QGetPos())
-    binwrite.angle3f(ent:QGetAngles())
+    binwrite.vector3f(ent.angles)
     binwrite.uint16(ent.frame)
     binwrite.uint16(ent:GetSkinNum())
     binwrite.uint32(ent:GetFX())
@@ -272,7 +272,7 @@ function load_entity_table(ent, tbl, edict_index)
     local realmins = binread.vector3f()
     local realmaxs = binread.vector3f()
     local origin = binread.vector3f()
-    local angles = binread.angle3f()
+    local angles = binread.vector3f()
     local frame = binread.uint16()
     local skinnum = binread.uint16()
     local fx = binread.uint32()
@@ -297,11 +297,10 @@ function load_entity_table(ent, tbl, edict_index)
     ent.origin = origin
     ent.deadflag = deadflag
     ent:QSetPos( origin )
-    ent:SetAngles( angles )
     ent.frame = frame
     ent:SetSkinNum( skinnum )
 
-    ent.angles = Vector(angles.pitch, angles.yaw, angles.roll)
+    ent.angles = angles
     ent.rawmins = mins
     ent.rawmaxs = maxs
     ent.movetype = movetype
@@ -312,7 +311,7 @@ function load_entity_table(ent, tbl, edict_index)
     ent:SetRFX( rfx )
     ent.event = event
     ent:SetHealth( health )
-    ent:QSetAngles( angles )
+    ent:QSetAngles( Angle(angles.x, angles.y, angles.z) )
 
     if not (maxs - mins):IsZero() then
         ent:InitBox( mins, maxs, movetype )
