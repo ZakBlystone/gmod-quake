@@ -456,6 +456,7 @@ function CL_AddMuzzleFlash()
 
     local volume = 1
     if silenced then volume = 0.2 end
+    if not IsValid(ent) then return end
 
     if weapon == MZ_CHAINGUN1 then
         ent:EmitSound(("quake2/weapons/machgf%ib.wav"):format( math.random(1,5) ), 75, 100, volume)
