@@ -179,6 +179,13 @@ local function GetSkillLevelMultiplier()
 
 end
 
+-- TODO: Hack for now
+local function OnSameTeam(ent1, ent2)
+
+    return (ent1.client and ent2.client) and (ent1 ~= ent2)
+
+end
+
 function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knockback, dflags, mod)
 
     if level.intermissiontime ~= 0 then return end
@@ -202,7 +209,12 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
         return
     end
 
-    if target.client and attacker.client then return end
+    local session = session_get()
+    if OnSameTeam(target, attacker) then
+        if session.coop ~= 0 then
+            damage = 0
+        end
+    end
 
     --print("DAMAGE TARGET: " .. tostring(target))
     --print(debug.traceback())
