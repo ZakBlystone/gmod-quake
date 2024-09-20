@@ -681,7 +681,7 @@ if SERVER then
             ed.player_pvs = 0
             for i, ply in ipairs(level.players) do
 
-                if ply:TestPVS( t.origin ) then
+                if ent:TestPVS( ply_eye_positions[i] ) then
                     local pl_bit = bit.lshift(1, i-1)
                     ed.player_pvs = bit.bor(ed.player_pvs, pl_bit)
                 end
