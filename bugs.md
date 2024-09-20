@@ -17,10 +17,8 @@
 - computer messages keep reverting when backtracking levels, don't save them for levelstates
 - kill counter might be off
 - player can use items while dead (and I think they persist across checkpoints?)
-
-### Multiplayer
-- entities do not interpolate angles correctly
-- enemies only target first player
+- activating items might need debounce
+- airout time probably getting messed up by loads (player doesn't gasp breaching water surface)
 
 
 ## Rendering Bugs
@@ -45,7 +43,7 @@
 - mine elevator makes no sound
 ##### mine3.bsp
 - gunner starts alerted on map start
-- rocket launcher spawn off center?
+- there is some kind of degenerate polygon on the first of 2 crusher doors
 ##### cool1.bsp
 - grating should not be passable, but player bounds small enough to fall through
 ##### waste1.bsp
@@ -61,6 +59,7 @@
 ##### fact2.bsp
 - a lot of the theatrics rely on spawning logic that is not implemented yet
 - soldiers not being moved by func doors in the processing machine
+- soldier stuck under last oscilating platform causes blocker
 ##### fact3.bsp
 - something's messed up with the lava
 ##### biggun.bsp
@@ -78,6 +77,10 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- double crusher doors are doing a LOT of damage, check this [FIXED]
+- powercube showed up in co-op in ware2 entry area [FIXED]
+- entities do not interpolate angles correctly [FIXED]
+- enemies only target first player [FIXED]
 - holdframe issue on machinegun soldier when shooting while running at player [FIXED]
 - monsters are doing too much damage (mostly melee) [FIXED]
 - exit still prints forcefield warning even through CPU is destroyed (double-check) [FIXED]
