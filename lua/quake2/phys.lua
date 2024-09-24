@@ -950,7 +950,6 @@ function door_use_areaportals(self, open)
 
     if not IsValid(self) then return end
     if self.target == nil then return end
-    print("AREAPORTAL: " .. tostring(self.target) .. " = " .. tostring(open))
     local found = false
 
     for v in G_Find("targetname", self.target) do
