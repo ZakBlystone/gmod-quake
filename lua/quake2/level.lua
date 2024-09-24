@@ -645,12 +645,7 @@ if SERVER then
     end
 
     local t_angle = Angle()
-    local ply_eye_positions = {}
     local function post_run_entities()
-
-        for i, ply in ipairs(level.players) do
-            ply_eye_positions[i] = ply:EyePos()
-        end
 
         for k, ent in ipairs(level.entities) do
 
@@ -681,7 +676,7 @@ if SERVER then
             ed.player_pvs = 0
             for i, ply in ipairs(level.players) do
 
-                if ent:TestPVS( ply_eye_positions[i] ) then
+                if ply:TestPVS( ent ) then
                     local pl_bit = bit.lshift(1, i-1)
                     ed.player_pvs = bit.bor(ed.player_pvs, pl_bit)
                 end
