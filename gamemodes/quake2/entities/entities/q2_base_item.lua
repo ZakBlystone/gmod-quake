@@ -109,6 +109,8 @@ function ENT:DropItemToFloor()
     --TODO: Handle this properly for items: g_items.c : 1387
     self:QDropToFloor()
 
+    self:QSetPos(self.origin)
+
     self.movetype = MOVETYPE_TOSS
     self.touch = self.TouchItem
 

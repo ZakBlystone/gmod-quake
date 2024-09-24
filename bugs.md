@@ -12,7 +12,6 @@
 - p_trace tries to access player bounds before player is ready on map start
 - soldiers sometimes go to "stand" state between shots
 - mutant charge attack does way too much damage
-- item drops are spawning at origin sometimes (noticable on base2.bsp)
 - some intermission points are outside the map
 - computer messages keep reverting when backtracking levels, don't save them for levelstates
 - kill counter might be off
@@ -77,6 +76,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- item drops are spawning at origin sometimes (noticable on base2.bsp) [FIXED]
 - double crusher doors are doing a LOT of damage, check this [FIXED]
 - powercube showed up in co-op in ware2 entry area [FIXED]
 - entities do not interpolate angles correctly [FIXED]
