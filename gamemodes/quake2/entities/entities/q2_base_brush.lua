@@ -21,7 +21,7 @@ function ENT:UpdateTransmitState()
     end
     if self:HasFlagSV( SVF_NOCLIENT ) then return TRANSMIT_NEVER end
 
-    return TRANSMIT_ALWAYS
+    return TRANSMIT_PVS
 end
 
 function ENT:Initialize()
