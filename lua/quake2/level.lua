@@ -908,6 +908,9 @@ if SERVER then
 
         local already_spawned = false
         if savegame_slot_exists(slot) then
+            for _,v in ipairs(level.players) do
+                v:RemoveAllItems()
+            end
             local res = savegame_load_slot(slot)
             if res and bit.band(res.flags, SAVEF_PLAYERS) ~= 0 then
                 already_spawned = true
