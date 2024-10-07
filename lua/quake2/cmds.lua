@@ -127,11 +127,19 @@ if SERVER then
 
     concommand.Add("q2_loadslot", function(p,c,a)
     
-        local slot = a[1]
+        local slot = tonumber(a[1])
+        if slot == nil then return end
 
-        if slot == "checkpoint" then
-            level_load_game(slot)
-        end
+        level_load_game(slot)
+
+    end)
+
+    concommand.Add("q2_saveslot", function(p,c,a)
+    
+        local slot = tonumber(a[1])
+        if slot == nil then return end
+
+        level_save_game(slot)
 
     end)
 

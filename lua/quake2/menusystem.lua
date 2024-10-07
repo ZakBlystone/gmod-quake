@@ -256,7 +256,9 @@ function mu_options:draw(state)
 
     local y = ystart
     for k,v in ipairs(self.options) do
-        state:draw_hud_string_scaled(v[1], xoffset, y, 0, 0, 1)
+        local str = v[1]
+        if type(str) == "function" then str = str() end
+        state:draw_hud_string_scaled(str, xoffset, y, 0, 0, 1)
 
         if k == self.cursor + 1 then
             state:draw_hud_string_scaled(cursor, xoffset - 12, y, 0, 0, 1)
@@ -274,8 +276,19 @@ end
 
 local function M_LoadGame(slot)
 
+    local name = "q2_sav" .. slot
+    local data = GetGlobal2String(name)
+    if data == "" then return end
+
     LocalPlayer():ConCommand("q2_loadslot " .. slot)
     M_CloseMenu(true)
+
+end
+
+local function M_SaveGame(slot)
+
+    M_MenuSound("quake2/misc/menu2.wav")
+    LocalPlayer():ConCommand("q2_saveslot " .. slot)
 
 end
 
@@ -288,7 +301,7 @@ m_game.options = {
     {"hard", function() M_NewGame("hard") end},
     {"nightmare", function() M_NewGame("nightmare") end, space = 1},
     {"load game", function() M_OpenMenu("m_loadgame") end},
-    {"save game"},
+    {"save game", function() M_OpenMenu("m_savegame") end},
     {"credits", function() M_OpenMenu("m_credits") end},
 }
 menu_pages["m_main_game"] = m_game
@@ -309,6 +322,15 @@ function m_quit:draw(state)
 end
 menu_pages["m_main_quit"] = m_quit
 
+local function slot_functor(i)
+    local name = "q2_sav" .. i
+    return function()
+        local data = GetGlobal2String(name)
+        if data == "" then return "<empty>" end
+        return data
+    end
+end
+
 local m_load_game = table.Inherit({}, mu_options)
 m_load_game.banner = "m_banner_load_game"
 m_load_game.xoffset = -250
@@ -318,16 +340,39 @@ function m_load_game:init()
 
     self.BaseClass.init(self)
 
-    self.options = {
-        {"Entering " .. game.GetMap(), function() M_LoadGame("checkpoint") end}
-    }
+    self.options = {}
 
-    for i=1, 12 do
-        self.options[#self.options+1] = {"<empty>"}
+    for i=1, NUM_SAVE_SLOTS do
+        self.options[#self.options+1] = {
+            slot_functor(i), 
+            function() M_LoadGame(i) end,
+            space = (i == 1) and 1 or 0,
+        }
     end
 
 end
 menu_pages["m_loadgame"] = m_load_game
+
+local m_save_game = table.Inherit({}, mu_options)
+m_save_game.banner = "m_banner_save_game"
+m_save_game.xoffset = -250
+m_save_game.options = {}
+
+function m_save_game:init()
+
+    self.BaseClass.init(self)
+
+    self.options = {}
+
+    for i=SAVE_SLOT_FIRSTUSER, NUM_SAVE_SLOTS do
+        self.options[#self.options+1] = {
+            slot_functor(i), 
+            function() M_SaveGame(i) end
+        }
+    end
+
+end
+menu_pages["m_savegame"] = m_save_game
 
 local id_credits = {
     "+QUAKE II BY ID SOFTWARE",

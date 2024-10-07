@@ -374,7 +374,7 @@ local function ConvertWALChain( chain )
 
 end
 
-function Transcode_Quake2( src_map )
+function Transcode_Quake2( src_map, map_name )
 
     local zero_vector = Vector()
     local QUAKE2_SCALE = quake2.QUAKE2_SCALE
@@ -555,6 +555,7 @@ function Transcode_Quake2( src_map )
         skyname = worldspawn_entity.sky
         skyname = skyname:gsub("_$", "")
         map_skyname = "q2sky_" .. skyname
+        worldspawn_entity.realmap = tostring(map_name)
     end
 
     print("SKYNAME IS: '" .. map_skyname .. "'")

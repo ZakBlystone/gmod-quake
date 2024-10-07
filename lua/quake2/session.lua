@@ -51,14 +51,14 @@ function session_save_mapstate()
     local binary = savegame_to_binary(SAVEF_LEVELSTATE)
     local compress = util.Compress(binary)
     local base64 = util.Base64Encode(compress)
-    session.map_states[level.mapname] = base64
+    session.map_states[level.real_mapname] = base64
 
 end
 
 function session_load_mapstate()
 
     local session = session_get()
-    local map_state = session.map_states[level.mapname]
+    local map_state = session.map_states[level.real_mapname]
     if map_state then
         local decode = util.Base64Decode(map_state)
         local decompress = util.Decompress(decode)
@@ -67,7 +67,7 @@ function session_load_mapstate()
 
 end
 
-function session_write(write_persist)
+function session_write_str(write_persist)
 
     if CLIENT then return end
 
@@ -91,29 +91,31 @@ function session_write(write_persist)
     session.helpmessage1 = level.helpmessage1
     session.helpmessage2 = level.helpmessage2
 
-    local f = file.Open("quake2/session.txt", "w", "DATA")
-    assert(f)
-
     local str = util.TableToJSON(current_session, true)
-    f:Write(str)
-    f:Close()
 
     session.pers = nil
 
+    return str
+
 end
 
-function session_read()
+function session_write(write_persist)
 
     if CLIENT then return end
 
-    local session = session_get()
+    local str = session_write_str( write_persist )
+    local f = file.Open("quake2/session.txt", "w", "DATA")
+    assert(f)
 
-    local f = file.Open("quake2/session.txt", "r", "DATA")
-    if f == nil then print("no session to load") return end
-
-    local loaded = util.JSONToTable( f:Read(f:Size()) )
-
+    f:Write( str )
     f:Close()
+
+end
+
+function session_read_str( str )
+
+    local session = session_get()
+    local loaded = util.JSONToTable( str )
 
     print("***loaded session data")
 
@@ -134,6 +136,19 @@ function session_read()
         session.coop = 1
         session.coop_pickup_weapons = 1
     end
+
+end
+
+function session_read()
+
+    if CLIENT then return end
+
+    local f = file.Open("quake2/session.txt", "r", "DATA")
+    if f == nil then print("no session to load") return end
+
+    session_read_str( f:Read() )
+
+    f:Close()
 
 end
 

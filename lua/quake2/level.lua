@@ -176,6 +176,7 @@ if SERVER then
         power_cubes = 0,
         pushable_table = psh_table,
         edict_data = {},
+        real_mapname = game.GetMap(),
     }
 
     level_init_time()
@@ -890,23 +891,6 @@ if SERVER then
         if session_get().coop == 0 and not cvar_force_coop_respawn:GetBool() then 
             
             if (ply.NextSpawnTime or 0) > CurTime() then return end
-
-            if ply:IsBot() or 
-                ply:KeyPressed( IN_ATTACK ) or 
-                ply:KeyPressed( IN_ATTACK2 ) or 
-                ply:KeyPressed( IN_JUMP ) then
-                
-                --[[local already_spawned = false
-                if level.save_checkpoint then
-                    local res = loadgame_from_binary(level.save_checkpoint)
-                    if res and bit.band(res.flags, SAVEF_PLAYERS) ~= 0 then
-                        already_spawned = true
-                    end
-                end
-
-                if not already_spawned then ply:Spawn() end]]
-            end
-
             return false
         end
         return true
@@ -915,25 +899,27 @@ if SERVER then
 
     function level_load_game(slot)
 
-        if slot == "checkpoint" then
-
-            local already_spawned = false
-            if level.save_checkpoint then
-                local res = loadgame_from_binary(level.save_checkpoint)
-                if res and bit.band(res.flags, SAVEF_PLAYERS) ~= 0 then
-                    already_spawned = true
-                end
+        local already_spawned = false
+        if savegame_slot_exists(slot) then
+            local res = savegame_load_slot(slot)
+            if res and bit.band(res.flags, SAVEF_PLAYERS) ~= 0 then
+                already_spawned = true
             end
-
-            if not already_spawned then
-                for _,v in ipairs(level.players) do
-                    v:Spawn()
-                end
-            end
-
-            level.force_full_sync = true
-
         end
+
+        if not already_spawned then
+            for _,v in ipairs(level.players) do
+                v:Spawn()
+            end
+        end
+
+        level.force_full_sync = true
+
+    end
+
+    function level_save_game(slot)
+
+        savegame_save_slot(slot, SAVEF_PLAYERTRANSFORMS)
 
     end
 
@@ -1122,8 +1108,7 @@ if SERVER then
             level.pending_save_ticks = level.pending_save_ticks - 1
             if level.pending_save_ticks <= 0 then
                 print("***SAVING CHECKPOINT***")
-                level.save_checkpoint = savegame_to_binary(
-                    bit.bor(SAVEF_PLAYERPERSIST, SAVEF_LEVELSTATE))
+                savegame_save_slot(SAVE_SLOT_CHECKPOINT)
                 level.pending_save_ticks = nil
             end
         end

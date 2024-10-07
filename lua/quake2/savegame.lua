@@ -1,14 +1,21 @@
 module("quake2", package.seeall)
 
+SAVE_SLOT_CHECKPOINT = 1
+SAVE_SLOT_FIRSTUSER = 2
+NUM_SAVE_SLOTS = 12
+
 if CLIENT then return end
 
-SAVEGAME_VERSION = 2
+file.CreateDir("quake2/saves")
+
+SAVEGAME_VERSION = 3
 
 SAVEF_DEFAULT = 0
 SAVEF_PLAYERS = 1
 SAVEF_PLAYERPERSIST = 2
 SAVEF_PLAYERTRANSFORMS = 4
 SAVEF_LEVELSTATE = 8
+SAVEF_SESSION = 16
 
 SAVEMASK_REQUIRES_PLAYERS = bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
 
@@ -353,10 +360,21 @@ function savegame_to_binary(flags, save_single_entity)
         ents_to_save[#ents_to_save+1] = v
     end
 
+    -- TODO: perhaps truncate these to 255 chars JUST TO BE SURE!
+    local map_name = level.real_mapname
+    local level_name = level.level_name
+    if level_name == nil or level_name == game.GetMap() then
+        level_name = map_name -- force to map_name if map doesn't have title
+    end
+
     binwrite.begin()
     binwrite.uint32(SAVEGAME_VERSION)
     binwrite.uint32(flags)
-    binwrite.nullstr(game.GetMap())
+    binwrite.uint32(os.time())
+    binwrite.uint8(#map_name)
+    binwrite.charstr(map_name)
+    binwrite.uint8(#level_name)
+    binwrite.charstr(level_name)
     binwrite.uint32(#ents_to_save)
 
     -- build edict index for all saved entities (including players)
@@ -460,6 +478,12 @@ function savegame_to_binary(flags, save_single_entity)
         end
     end
 
+    -- write session data
+    if bit.band(flags, SAVEF_SESSION) ~= 0 then
+        local str = session_write_str(true)
+        binwrite.nullstr(str)
+    end
+
     return binwrite.finish()
 
 end
@@ -478,15 +502,18 @@ function loadgame_from_binary(bin)
     end
 
     local flags = binread.uint32()
+    local time = binread.uint32()
 
     -- check to ensure save is for current map
-    local mapname = binread.nullstr()
-    if mapname ~= level.mapname then
+    local mapname = binread.charstr(binread.uint8())
+    if mapname ~= level.real_mapname then
         binread.finish()
         ErrorNoHalt("Savegame map doesn't match " .. 
-            mapname .. " != " .. level.mapname .. "\n")
+            mapname .. " != " .. level.real_mapname .. "\n")
         return
     end
+
+    local levelname = binread.charstr(binread.uint8())
 
     local num = binread.uint32()
     local entities = {}
@@ -648,6 +675,12 @@ function loadgame_from_binary(bin)
         end
     end
 
+    -- read session data
+    if bit.band(flags, SAVEF_SESSION) ~= 0 then
+        local str = binread.nullstr()
+        session_read_str(str)
+    end
+
     binread.finish()
 
     return {
@@ -657,7 +690,112 @@ function loadgame_from_binary(bin)
 
 end
 
-local held_ent = nil
+local function get_slot_path(slot)
+
+    return "quake2/saves/q2_sav" .. slot .. ".dat"
+
+end
+
+local function update_saveinfo(slot)
+
+    local info = savegame_slot_getinfo(slot)
+    if info then
+        local d0 = os.date("*t", os.time())
+        local d1 = os.date("*t", info.time)
+
+        local name = tostring(info.levelname or info.mapname)
+        local date = ""
+        if d0.day ~= d1.day then
+            if d0.year ~= d1.year then
+                date = os.date("%d/%m/%Y - %I:%M:%S%p", info.time)
+            else
+                date = os.date("%d/%m - %I:%M:%S%p", info.time)
+            end
+        else
+            date = os.date("%I:%M:%S%p", info.time)
+        end
+        if slot == SAVE_SLOT_CHECKPOINT then
+            name = "Entering " .. name
+        end
+        SetGlobal2String("q2_sav" .. slot, name .. " [" .. date .. "]")
+    else
+        SetGlobal2String("q2_sav" .. slot, "")
+    end
+
+end
+
+function savegame_slot_getinfo(slot)
+
+    assert(type(slot) == "number" and slot >= 1 and slot <= NUM_SAVE_SLOTS)
+
+    local handle = file.Open(get_slot_path(slot), "rb", "DATA")
+    if not handle then return nil end
+
+    local ver = handle:ReadULong()
+    if ver ~= SAVEGAME_VERSION then return nil end
+
+    local out = {
+        flags = handle:ReadULong(),
+        time = handle:ReadULong(),
+        mapname = handle:Read( handle:ReadByte() ),
+        levelname = handle:Read( handle:ReadByte() ),
+    }
+
+    handle:Close()
+    return out
+
+end
+
+function savegame_slot_exists(slot)
+
+    assert(type(slot) == "number" and slot >= 1 and slot <= NUM_SAVE_SLOTS)
+
+    local handle = file.Open(get_slot_path(slot), "rb", "DATA")
+    if not handle then return false end
+
+    local ver = handle:ReadULong()
+    if ver ~= SAVEGAME_VERSION then return false end
+
+    handle:Close()
+    return true
+
+end
+
+function savegame_load_slot(slot)
+
+    assert(type(slot) == "number" and slot >= 1 and slot <= NUM_SAVE_SLOTS)
+
+    local handle = file.Open(get_slot_path(slot), "rb", "DATA")
+    if not handle then return nil end
+
+    local ret = loadgame_from_binary( handle:Read() )
+
+    handle:Close()
+    return ret
+
+end
+
+function savegame_save_slot(slot, add_flags)
+
+    assert(type(slot) == "number" and slot >= 1 and slot <= NUM_SAVE_SLOTS)
+
+    local flags = bit.bor(
+        SAVEF_PLAYERPERSIST, 
+        SAVEF_LEVELSTATE, 
+        SAVEF_SESSION, 
+        add_flags or 0)
+
+    local data = savegame_to_binary(flags)
+
+    file.Write("quake2/saves/q2_sav" .. slot .. ".dat", data)
+
+    update_saveinfo(slot)
+
+end
+
+for i=1, NUM_SAVE_SLOTS do update_saveinfo(i) end
+
+--[[local held_ent = nil
 concommand.Add("q2_save_ent", function(p,c,a)
 
     local ent = p:GetEyeTrace().Entity
@@ -679,37 +817,6 @@ concommand.Add("q2_load_ent", function(p,c,a)
         v:QSetPos((tr.HitPos - mins) + Vector(0,0,16))
         v:QDropToFloor()
     end
-
-end)
-
-local save_slots = {}
-concommand.Add("q2_saveslot", function(p,c,a)
-
-    local t0 = SysTime()
-
-    local slot = tonumber(a[1])
-    save_slots[slot] = savegame_to_binary(
-        bit.bor(SAVEF_PLAYERPERSIST, SAVEF_PLAYERTRANSFORMS)
-    )
-
-    print("Save took " .. (SysTime() - t0) * 1000 .. 
-        "ms (" .. bit.rshift(#save_slots[slot],10) .. "kb)")
-
-    file.Write("tmp_save_slot.dat", save_slots[slot])
-
-end)
-
-concommand.Add("q2_loadslot", function(p,c,a)
-
-    local slot = save_slots[tonumber(a[1])]
-    if not slot then print("Unknown slot: " .. tonumber(a[1])) return end
-
-    local t0 = SysTime()
-
-    loadgame_from_binary(slot)
-
-    print("Load took " .. (SysTime() - t0) * 1000 .. 
-        "ms (" .. bit.rshift(#slot,10) .. "kb)")
 
 end)
 
@@ -737,4 +844,4 @@ concommand.Add("q2_checkpoint", function(p,c,a)
 
     file.Write("q2_checkpoint.dat", level.save_checkpoint)
 
-end)
+end)]]

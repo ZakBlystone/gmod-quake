@@ -22,6 +22,12 @@ function ENT:Initialize()
             level.level_name = game.GetMap()
         end
 
+        if type(spawn_temp.realmap) == "string" then
+            level.real_mapname = spawn_temp.realmap
+        else
+            level.real_mapname = game.GetMap()
+        end
+
         level_update_lightstyle(0, "m")
         level_update_lightstyle(1, "mmnmmommommnonmmonqnmmo")
         level_update_lightstyle(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba")

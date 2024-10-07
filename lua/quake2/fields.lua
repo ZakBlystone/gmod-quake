@@ -103,6 +103,7 @@ fields = {
     {"maxpitch", "maxpitch", F_FLOAT, FFL_SPAWNTEMP},
     {"nextmap", "nextmap", F_LSTRING, FFL_SPAWNTEMP},
     {"debugstr", "debugstr", F_LSTRING, FFL_SPAWNTEMP}, -- field for debugging
+    {"realmap", "realmap", F_LSTRING, FFL_SPAWNTEMP}, -- real map name (unkeyed)
 
 -- additional fields for serialization (plain-data edict blocks)
     {"q2_angles", "q2_angles", F_ANGLES, FFL_NOSPAWN},
