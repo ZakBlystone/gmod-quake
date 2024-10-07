@@ -43,7 +43,7 @@ if SERVER then
             local src_map = quake2.BSP_Load("maps/" .. qmap .. ".bsp", true)
             if src_map then print("bsp loaded") else print("bsp not found") return end
 
-            local compiled = gmod.Transcode_Quake2( src_map, qmap )
+            local compiled = gmod.Transcode_Quake2( src_map, qmap, true )
             print("Compiled: " .. bit.rshift(#compiled, 10) .. "kb" )
 
             local pixels = {}

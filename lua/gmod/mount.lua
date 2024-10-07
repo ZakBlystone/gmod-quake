@@ -298,4 +298,148 @@ function GenerateAndMountContent_Quake2()
 
     end
 
+    local function ConvertWAL( filename )
+
+        local pal = quake2.PCX_GetPalette()
+        local wal = quake2.WAL_Load( filename )
+        local pix = {}
+        for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
+        return VTF_Write(pix, wal.width, wal.height, {
+            resample = true, 
+            mips = true, 
+            format = IMAGE_FORMAT_BGR888
+        })
+        
+    end
+    
+    local function ConvertWALChain( chain )
+    
+        if #chain == 1 then
+            return ConvertWAL( "textures/" .. chain[1] .. ".wal" )
+        end
+    
+        local pal = quake2.PCX_GetPalette()
+        local frames = {}
+        local width, height
+        for _,v in ipairs(chain) do
+            local wal = quake2.WAL_Load( "textures/" .. v .. ".wal" )
+            if not width then width, height = wal.width, wal.height end
+            assert(wal.width == width and wal.height == height)
+            local pix = {}
+            for _, p in ipairs(wal.data) do pix[#pix+1] = pal[p+1] end
+            frames[#frames+1] = pix
+        end
+        return VTF_Write(frames, width, height, {
+            resample = true, 
+            mips = true, 
+            format = IMAGE_FORMAT_BGR888,
+            animation = true,
+        })
+    
+    end
+
+    local map_tex_key = "gamemodes/quake2/q2_mounted_tex_" .. game.GetMap() .. ".txt"
+    local cached_instructions = nil
+    local function LoadMapInstructions()
+
+        if cached_instructions then return cached_instructions end
+        local map = file.Open("maps/" .. game.GetMap() .. ".bsp", "rb", "GAME")
+        if map == nil or map:Read(8) ~= "VBSP\x14\x00\x00\x00" then return {} end
+        map:Seek(8 + LUMP_XZIPPAKFILE * 16)
+        map:Seek(map:ReadULong())
+        if map:Read(4) ~= "XDTI" then return {} end
+        local version = map:ReadULong()
+        local flags = map:ReadULong()
+        local instructions = util.JSONToTable( map:Read(map:ReadULong()) )
+        cached_instructions = instructions
+
+        return instructions
+
+    end
+
+    local function DeferLoadMapTextures()
+
+        local instructions = LoadMapInstructions()
+        local mount_files = {}
+        local material_assignments = {}
+        local num_to_mount = 0
+        for _,v in ipairs(instructions) do
+            if v.type == "wal_chain" then
+                local path = "materials/quake2/" .. v.target .. ".vtf"
+                if file.Exists(path, "GAME") then continue end
+    
+                local vtf = ConvertWALChain( v.frames )
+                num_to_mount = num_to_mount + 1
+                mount_files[ path ] = vtf
+            elseif v.type == "skybox" then
+                local path = "materials/skybox/" .. v.target .. ".vtf"
+                if file.Exists(path, "GAME") then continue end
+
+                local pal = quake2.PCX_GetPalette()
+                local pcx = quake2.PCX_Load( v.pcx )
+                local pix = {}
+                for _, p in ipairs(pcx.data) do pix[#pix+1] = pal[p+1] end
+                local vtf = VTF_Write(pix, pcx.width, pcx.height, {
+                    resample = true,
+                    mipmaps = false,
+                    clamp_s = true,
+                    clamp_t = true,
+                    nolod = true,
+                    srgb = false,
+                    format = gmod.IMAGE_FORMAT_BGR888,
+                })
+
+                num_to_mount = num_to_mount + 1
+                mount_files[ path ] = vtf
+            end
+        end
+
+        print("Mount " .. num_to_mount .. " new map textures")
+
+        if num_to_mount > 0 then
+            mount_files[map_tex_key] = GMA_StringFile("OK")
+            GMA_Write("quake2_map_tex_" .. game.GetMap(), mount_files, true)
+        end
+
+    end
+
+    local function DeferRemapMaterials()
+
+        if _G.RETARGETTED_MAP_MATERIALS then return end
+
+        local instructions = LoadMapInstructions()
+        local material_assignments = {}
+        for _,v in ipairs(instructions) do
+            if v.type ~= "tex_set" then continue end
+            material_assignments[#material_assignments+1] = {
+                material = Material("quake2/" .. v.material),
+                texture = "quake2/" .. v.texture,
+            }
+        end
+
+        -- Defer re-assigning materials for next frame
+        timer.Simple(0.0, function()
+
+            print("Setup " .. #material_assignments .. " materials")
+            for _,v in ipairs(material_assignments) do
+                if v.material then 
+                    v.material:SetTexture("$basetexture", v.texture)
+                end
+            end
+
+            _G.RETARGETTED_MAP_MATERIALS = true
+
+        end)
+
+    end
+
+    if not file.Exists(map_tex_key, "GAME") then
+
+        print("Try mount deferred")
+        DeferLoadMapTextures()
+
+    end
+
+    DeferRemapMaterials()
+
 end
