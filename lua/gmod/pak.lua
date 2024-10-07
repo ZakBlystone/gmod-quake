@@ -29,18 +29,6 @@ function meta:AddFile(filename, virtual, path)
 
 end
 
-function meta:MakeGMA(name)
-
-    local gma_files = {}
-    for _,f in ipairs(self.files) do
-        gma_files[f.name] = gmod.GMA_StringFile(f.data)
-    end
-
-    gmod.GMA_Write(name, gma_files)
-    gmod.GMA_Mount(name)
-
-end
-
 function meta:WriteToBuf()
 
     local offsets = {}

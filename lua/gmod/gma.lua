@@ -44,7 +44,7 @@ function GMA_StringFile( data )
 
 end
 
-function GMA_Write( name, package_files, mount_directly )
+function GMA_Write( path, package_files, mount, release_file_list, addon_name )
 
     local file_listing = {}
     for k,v in pairs(package_files) do
@@ -64,8 +64,6 @@ function GMA_Write( name, package_files, mount_directly )
             error("File entry is not valid")
         end
 
-        --print("Add File: " .. k)
-
         file_listing[#file_listing+1] = {
             name = string.lower(k), 
             size = v.size(),
@@ -73,90 +71,86 @@ function GMA_Write( name, package_files, mount_directly )
         }
     end
 
-    binwrite.begin()
+    if release_file_list then
 
-    -- ident / ver
-    binwrite.uint32(0x44414D47)
-    binwrite.uint8(3)
-    
-    -- steamid
-    binwrite.raw("\x00\x00\x00\x00\x00\x00\x00\x00")
-    
-    -- timestamp
-    binwrite.raw("\x00\x00\x00\x00\x00\x00\x00\x00")
-    
-    -- required
-    binwrite.uint8(0)
-    
-    -- title
-    binwrite.nullstr( "generated-gma")
-    
-    -- description
-    local json = {
-        description = "A generated gma file from Lua",
-        type = "generated",
-        tags = { "not-for-distribution" },
-    }
-    binwrite.nullstr(util.TableToJSON(json))
-    binwrite.nullstr("Your Computer")
-    
-    -- addon version
-    binwrite.uint32(1)
-    
+        local keys = {}
+        for k,v in pairs(package_files) do
+            keys[#keys+1] = k
+        end
+        for _,v in ipairs(keys) do
+            package_files[v] = nil
+        end
+        collectgarbage("collect")
+
+    end
+
+    local temp_path = cache_dir .. "__blob.gma"
+    local gma = file.Open(temp_path, "wb", "DATA")
+
+    gma:WriteULong(0x44414D47) -- ident / ver
+    gma:WriteByte(3)
+    gma:Write( string.rep("\x00", 16 + 1) ) -- steamid, timestamp, requiredbyte
+    gma:Write( (addon_name or path) .. "\0") -- title
+
+    -- addon.json
+    gma:Write(util.TableToJSON({
+        description = "A generated gma file from the 'Quake II' addon\\n"
+        .. "https://steamcommunity.com/sharedfiles/filedetails/?id=3302395737",
+        type = "servercontent",
+        tags = { "scenic", "fun" },
+    }) .. "\0")
+    gma:Write("Gmod Quake II\0") -- author
+    gma:WriteULong(1) -- addon version
+
     -- file index
     for k,v in ipairs(file_listing) do
-        binwrite.uint32(k)                  -- file num
-        binwrite.nullstr(v.name)            -- filename (lower case)
-        binwrite.uint32(v.size)             -- uint64 lower bits
-        binwrite.uint32(0)                  -- uint64 upper bits
-        binwrite.uint32( util.CRC(v.data) ) -- crc
+        gma:WriteULong(k)                  -- file num
+        gma:Write(v.name .. "\0")          -- filename (lower case)
+        gma:WriteULong(v.size)             -- uint64 lower bits
+        gma:WriteULong(0)                  -- uint64 upper bits
+        gma:WriteULong( util.CRC(v.data) ) -- crc
     end
     
-    binwrite.uint32(0) -- zero for end of files
+    gma:WriteULong(0) -- zero for end of files
     
     -- file data
-    for k,v in ipairs(file_listing) do
-        binwrite.raw(v.data)
-    end
-    
-    local gma_crc = util.CRC( binwrite.finish(true) )
-    binwrite.uint32( tonumber(gma_crc) )
-    local gma_data = binwrite.finish()
+    for k,v in ipairs(file_listing) do gma:Write(v.data) end
+    file_listing = nil
 
-    if mount_directly then
+    gma:WriteULong(0) -- turns out we don't need to generate a CRC
+    gma:Close()
+
+    if mount then
+
         file.CreateDir(cache_dir)
+        local gma_data = file.Read( temp_path )
         local sha = util.SHA1(gma_data)
         local filepath = cache_dir .. sha
-        local gma = file.Open(filepath .. gma_ext, "wb", "DATA")
-        if gma then
-            gma:Write( gma_data )
-            gma:Close()
-            GMA_Mount(filepath)
-            return true
+        if file.Rename( temp_path, filepath .. gma_ext ) then
+            return game.MountGMA( "data/" .. filepath .. gma_ext )
+        else
+            file.Delete( temp_path, "DATA" )
+            return false
         end
-    end
 
-    -- append CRC
-    local gma = file.Open(name .. gma_ext, "wb", "DATA")
-    if not gma then 
-        print("Failed to open GMA, probably mounted") 
-        return false 
-    end
+    else
 
-    gma:Write( gma_data )
-    gma:Close()
+        file.Delete( path .. gma_ext, "DATA" )
+        if file.Rename( temp_path, path .. gma_ext ) then
+            return true
+        else
+            file.Delete( temp_path, "DATA" )
+            return false
+        end
+
+    end
 
     return true
 
 end
 
-function GMA_Mount( name )
-
-    local b,files = game.MountGMA( "data/" .. name .. gma_ext )
-    if b then
-        --PrintTable(files)
-    else
-        print("Error mounting GMA")
-    end
-
+if CLIENT then
+    GMA_Write( "quake2/test", {
+        ["test.txt"] = string.rep("Hello", 4),
+    }, false, false, "My Cool Addon" )
 end

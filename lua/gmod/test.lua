@@ -122,11 +122,11 @@ if SERVER then
     end
 
     concommand.Add("sv_transcode_all_gma", function(p,c,a)
-        file.CreateDir("quake2/server_maps")
         local maps = quake2.PAK_List("*.bsp")
         for k, map in ipairs(maps) do
             maps[k] = string.match(map, "^maps/([%w%d]+)%.bsp")
         end
+        local files = {}
         local function Process(b)
             if b and #maps > 0 then
                 local m = maps[1]
@@ -135,11 +135,11 @@ if SERVER then
                 MsgC(Color(255,100,255), "Transcode map: " .. m .. " " .. #maps .. " remaining\n")
                 MsgC(Color(255,100,255), string.rep("*", 25) .. "\n")
 
-                local files = {}
                 sv_transcode_q2_map(m, false, function(b)
-                    gmod.GMA_Write("quake2/server_maps/" .. m, files)
                     Process(b)
                 end, files)
+            else
+                gmod.GMA_Write("quake2/server_maps", files, false, true, "Quake II Precompiled Maps")
             end
         end
         Process(true)
