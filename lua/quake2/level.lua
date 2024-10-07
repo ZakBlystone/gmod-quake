@@ -899,6 +899,13 @@ if SERVER then
 
     function level_load_game(slot)
 
+        local info = savegame_slot_getinfo(slot)
+        if info.mapname ~= level.real_mapname then
+            file.Write("quake2/load_slot.txt", tostring(slot))
+            gmod.sv_execute_map_switch(info.mapname, true)
+            return
+        end
+
         local already_spawned = false
         if savegame_slot_exists(slot) then
             local res = savegame_load_slot(slot)
@@ -1110,6 +1117,13 @@ if SERVER then
                 print("***SAVING CHECKPOINT***")
                 savegame_save_slot(SAVE_SLOT_CHECKPOINT)
                 level.pending_save_ticks = nil
+
+                local slot = file.Read("quake2/load_slot.txt", "DATA")
+                if slot then
+                    file.Delete("quake2/load_slot.txt", "DATA")
+                    slot = tonumber(slot)
+                    level_load_game(slot)
+                end
             end
         end
 
