@@ -622,8 +622,8 @@ function loadgame_from_binary(bin)
             -- read player persistent data
             if bit.band(flags, SAVEF_PLAYERPERSIST) ~= 0 then
                 print("Load player persist: " .. tostring(ply))
-                local pers = IsValid(ply) and table.Copy(ply.client.pers) or {}
-                if IsValid(ply) then ply.loaded_health = binread.int32() end
+                local pers = IsValid(ply) and table.Copy(ply.client.pers) or { inventory = {} }
+                if IsValid(ply) then ply.loaded_health = binread.int32() else binread.int32() end
                 pers.health = binread.int32()
                 pers.max_health = binread.int32()
                 pers.selected_item = binread.int32()
