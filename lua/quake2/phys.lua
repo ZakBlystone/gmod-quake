@@ -290,11 +290,13 @@ function phys_push( pusher, move, amove )
     __vset(t.origin, pusher.origin )
     __vset(t.angles, pusher.angles )
 
+    a_prev_angles:SetUnpacked( pusher.angles:Unpack() )
+
     __vadd(pusher.origin, move )
     __vadd(pusher.angles, amove )
 
     a_temp:SetUnpacked( pusher.angles:Unpack() )
-    a_prev_angles:Set(a_temp)
+    --a_prev_angles:Set(a_temp)
     pusher:QSetPos( pusher.origin )
     pusher:QSetAngles( a_temp )
 
@@ -356,9 +358,9 @@ function phys_push( pusher, move, amove )
 
                 if dbg then
                     print("PUSH: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))
-                    debugoverlay.BoxAngles(check.origin - move, check.mins, check.maxs, angle_zero, 0.1, Color(255,120,0,20))
+                    debugoverlay.BoxAngles(t.origin, check.mins, check.maxs, angle_zero, 0.1, Color(255,120,0,20))
                     debugoverlay.BoxAngles(check.origin, check.mins, check.maxs, angle_zero, 0.1, Color(255,120,0,150))
-                    debugoverlay.BoxAngles(p_origin - move, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,20))
+                    debugoverlay.BoxAngles(p_origin - move, p_mins, p_maxs, a_prev_angles, 0.1, Color(0,255,0,20))
                     debugoverlay.BoxAngles(p_origin, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,150))
                 end
                 continue
@@ -369,9 +371,9 @@ function phys_push( pusher, move, amove )
                     --level.pause = true
                     print("BLOCKING: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))
                     print("PUSHED ENTITY BLOCKED BY: " .. tostring(blocked_by))
-                    debugoverlay.BoxAngles(check.origin - move, check.mins, check.maxs, angle_zero, 0.1, Color(255,0,0,20))
+                    debugoverlay.BoxAngles(t.origin, check.mins, check.maxs, angle_zero, 0.1, Color(255,0,0,20))
                     debugoverlay.BoxAngles(check.origin, check.mins, check.maxs, angle_zero, 0.1, Color(255,0,0,150))
-                    debugoverlay.BoxAngles(p_origin - move, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,20))
+                    debugoverlay.BoxAngles(p_origin - move, p_mins, p_maxs, a_prev_angles, 0.1, Color(0,255,0,20))
                     debugoverlay.BoxAngles(p_origin, p_mins, p_maxs, a_temp, 0.1, Color(0,255,0,150))
                 end
 
