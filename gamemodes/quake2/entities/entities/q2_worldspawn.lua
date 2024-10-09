@@ -16,6 +16,12 @@ function ENT:Initialize()
 
     if SERVER then
 
+        if spawn_temp.gravity ~= 1 then
+            RunConsoleCommand("sv_gravity", tostring(spawn_temp.gravity))
+        else
+            RunConsoleCommand("sv_gravity", tostring(800))
+        end
+
         if type(self.message) == "string" and string.len(self.message) > 0 then
             level.level_name = self.message
         else
