@@ -1270,21 +1270,21 @@ function Transcode_Quake2( src_map, map_name, no_textures )
     -- write the skybox
     local skyfiles = quake2.PAK_List("env/" .. skyname .. "*.pcx")
     for _,f in ipairs(skyfiles) do
-        local vtf = ConvertPCX(f, {
-            resample = true,
-            mipmaps = false,
-            clamp_s = true,
-            clamp_t = true,
-            nolod = true,
-            srgb = false,
-            format = gmod.IMAGE_FORMAT_BGR888,
-        })
         local name = f:gsub("%.pcx$", "")
         local target = name:gsub("^env/", "")
         local suffix = target:match("%w%w$")
         target = "q2sky_" .. target:gsub("_%w%w$", suffix)
         print("SKYBOX TEXTURE: " .. name .. " -> " .. target)
         if not no_textures then 
+            local vtf = ConvertPCX(f, {
+                resample = true,
+                mipmaps = false,
+                clamp_s = true,
+                clamp_t = true,
+                nolod = true,
+                srgb = false,
+                format = gmod.IMAGE_FORMAT_BGR888,
+            })
             pak:AddData(vtf, "materials/skybox/" .. target .. ".vtf")
         else
             defer_texture_info[#defer_texture_info+1] = {
@@ -1332,6 +1332,12 @@ function Transcode_Quake2( src_map, map_name, no_textures )
             local repr_key = v.mat_width .. "_" .. v.mat_height
             if not repr_textures[repr_key] then
                 local tex = util.AllocTex( v.mat_width, v.mat_height )
+                util.PaintTex(tex, v.mat_width, v.mat_height, function(x,y)
+                    local k = (x+y) % 16 >= 8
+                    if k then return 0xFFD1569E end
+                    return 0xFF282828
+                end)
+
                 local target = "quake2/repr" .. repr_key
                 local vtf = VTF_Write( tex, v.mat_width, v.mat_height, {
                     format = gmod.IMAGE_FORMAT_BGR888,

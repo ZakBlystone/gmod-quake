@@ -203,6 +203,19 @@ function BlitTex(src, src_width, src_height, dst, dst_width, dst_height, tx, ty)
 
 end
 
+function PaintTex(src, src_width, src_height, func)
+
+    for y=0, src_height-1 do
+        for x=0, src_width-1 do
+
+            local i = IndexPixI( x, y, src_width, src_height )
+            src[i] = func(x,y)
+
+        end
+    end
+
+end
+
 if CLIENT then
 
     local surf_color = surface.SetDrawColor
