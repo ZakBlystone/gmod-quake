@@ -10,8 +10,9 @@ ENT.Author = "Zak"
 ENT.AutomaticFrameAdvance = true
 ENT.Interpolated = false
 ENT.PhysVirtual = true
-ENT.PhysVirtualSync = false
+ENT.PhysVirtualSync = true
 ENT.ShouldCreateClientPhysics = true
+ENT.StopForPlayer = true
 
 ENT.DoorStartSound = Sound("quake2/doors/dr1_strt.wav")
 ENT.DoorEndSound = Sound("quake2/doors/dr1_end.wav")
@@ -47,7 +48,7 @@ function ENT:Initialize()
         if self.dmg == 0 then self.dmg = 2 end
 
         self.use = self.RotatingUse
-        self.blocked = door_blocked
+        --self.blocked = rotating_blocked
 
         if bit.band(self.spawnflags, 1) ~= 0 then
             self.use(self, nil, nil)

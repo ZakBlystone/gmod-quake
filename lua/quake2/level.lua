@@ -606,6 +606,7 @@ if SERVER then
             psh.groundentity = ply.groundentity
             psh.clipmask = 0
             psh.IsItem = false
+            psh.IsPlayer = true
             psh.svflags = 0
         end
 
@@ -624,6 +625,7 @@ if SERVER then
                 psh.groundentity = t.groundentity
                 psh.clipmask = t.clipmask
                 psh.IsItem = t.IsItem
+                psh.IsPlayer = false
                 psh.svflags = t.svflags
             end
             level.num_pushables = num_pushables

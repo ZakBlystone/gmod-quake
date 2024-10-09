@@ -324,7 +324,10 @@ function phys_push( pusher, move, amove )
                 p_origin, a_temp, p_mins, p_maxs,
                 check.origin, angle_zero, check.mins, check.maxs, 0 )
             if not overlap then continue end
-            if not phys_test_entity_pos(check) then continue end
+
+            local block, blocked_by = phys_test_entity_pos(check)
+            if not block then continue end
+            if blocked_by ~= pusher and blocked_by ~= pusher.analog then continue end
         end
 
         if pusher.movetype == MOVETYPE_PUSH or check.groundentity == pusher then
@@ -335,17 +338,21 @@ function phys_push( pusher, move, amove )
             __vset(t.origin, check.origin )
             __vset(t.angles, check.angles )
 
-            __vadd(check.origin, move)
+            if check.IsPlayer and pusher.StopForPlayer then
 
-            __vset(v_org, check.origin)
-            __vsub(v_org, p_origin)
-            local rx = __vdot(v_org, v_forward)
-            local ry = -__vdot(v_org, v_right)
-            local rz = __vdot(v_org, v_up)
-            __vsetunpacked(v_org2, rx, ry, rz)
-            __vset(v_move2, v_org2)
-            __vsub(v_move2, v_org)
-            __vadd(check.origin, v_move2)
+            else
+                __vadd(check.origin, move)
+
+                __vset(v_org, check.origin)
+                __vsub(v_org, p_origin)
+                local rx = __vdot(v_org, v_forward)
+                local ry = -__vdot(v_org, v_right)
+                local rz = __vdot(v_org, v_up)
+                __vsetunpacked(v_org2, rx, ry, rz)
+                __vset(v_move2, v_org2)
+                __vsub(v_move2, v_org)
+                __vadd(check.origin, v_move2)
+            end
 
             if check.groundentity ~= pusher then
                 check.groundentity = nil
@@ -354,7 +361,7 @@ function phys_push( pusher, move, amove )
             if check.IsItem then continue end
 
             local block, blocked_by = phys_test_entity_pos(check)
-            if not block then 
+            if not block or blocked_by == pusher.analog then 
 
                 if dbg then
                     print("PUSH: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))
@@ -1212,4 +1219,13 @@ function door_use(self, other, activator)
         door_go_up(ent, activator)
         ent = ent.teamchain
     end
+end
+
+function rotating_blocked(self, other)
+
+    if not IsValid(other) then return end
+
+    T_Damage(other, self, self, vec3_origin, other.origin,
+        vec3_origin, self.dmg, 1, 0, MOD_CRUSH)
+
 end
