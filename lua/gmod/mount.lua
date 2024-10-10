@@ -338,6 +338,120 @@ function GenerateAndMountContent_Quake2()
     
     end
 
+    function CreateSurfWarper(mat, tex)
+
+
+        local tex_m = string.gsub(tex, "/", "_")
+        local pal = quake2.PCX_GetPalette()
+        local wal = quake2.WAL_Load( "textures/" .. tex .. ".wal" )
+        local src = {}
+        for i, p in ipairs(wal.data) do src[i] = pal[p+1] end
+
+        print("Created surfwarp: " .. tostring(mat) .. " -> " .. tostring(tex) .. ":" .. wal.width .. "x" .. wal.height)
+
+        local num_frames = 64 -- 8x8 flipbook
+        local src_w, src_h = wal.width, wal.height
+        local dst_w, dst_h = src_w * 2, src_h * 2
+        local fbm_w, fbm_h = dst_w * 8, dst_h * 8
+        local buf = util.AllocTex(dst_w, dst_h)
+        local time, complete
+
+        local paint = function(x,y)
+
+            local mx = x + math.sin((2 * time + (y / src_h)) * math.pi) * 4
+            local my = y + math.sin((2 * time + (x / src_w)) * math.pi) * 4
+            return util.TapTexBilinear(mx, my, src, src_w, src_h)
+
+        end
+
+        -- main draw buffer
+        local rt_buffer_id = "q2_warp_buffer_" .. tex_m
+        local rt_buffer = irt.New(rt_buffer_id, dst_w, dst_h)
+
+        -- flipbook cache, used after all frames have been drawn
+        local rt_flipbook_id = "q2_warp_flipbook_" .. tex_m
+        local rt_flipbook = irt.New(rt_flipbook_id, fbm_w, fbm_h)
+        :EnablePointSample(true)
+
+        local r_buffer = function(row, col)
+
+            cam.Start2D()
+
+            if not complete then
+
+                -- paint new water frames
+                util.PaintTex(buf, dst_w, dst_h, paint)
+                util.DrawPixels(buf, 0, 0, dst_w, dst_h)
+
+            else
+
+                -- flipbook is complete, flip through existing frames
+                surface.SetDrawColor(255,255,255,255)
+                surface.SetMaterial( rt_flipbook:GetUnlitMaterial() )
+                surface.DrawTexturedRect( -col*dst_w, -row*dst_h, fbm_w, fbm_h )
+
+            end
+
+            cam.End2D()
+
+        end
+
+        local r_flipbook = function(row, col)
+
+            cam.Start2D()
+
+            -- copy last water frame into flipbook
+            surface.SetDrawColor(255,255,255,255)
+            surface.SetMaterial( rt_buffer:GetUnlitMaterial() )
+            surface.DrawTexturedRect( col*dst_w, row*dst_h, dst_w, dst_h )
+
+            cam.End2D()
+
+        end
+
+        local frame_num = 0
+        local frame_rate = 30
+        local next_frame = 0
+        local r_update = function()
+
+            local ft = FrameTime()
+            if ft == 0 then return end
+
+            next_frame = next_frame - ft
+            if next_frame <= 0 then
+
+                time = frame_num / num_frames
+                local row = math.modf(frame_num / 8)
+                local col = frame_num % 8
+                rt_buffer:Clear(0,0,0,255,false,false)
+                rt_buffer:Render(r_buffer, row, col)
+
+                if not complete then
+
+                    rt_flipbook:Render(r_flipbook, row, col)
+
+                end
+
+                next_frame = 1 / frame_rate
+                frame_num = (frame_num + 1) % num_frames
+                if frame_num == 0 then 
+                    complete = true 
+                    buf = nil 
+                end
+
+            end
+
+        end
+
+        local mtx = Matrix()
+        mtx:SetScale(Vector(0.5,0.5,1))
+        mat:SetTexture("$basetexture", rt_buffer:GetTarget())
+        mat:SetMatrix("$basetexturetransform", mtx)
+
+        hook.Add("PreRender", "q2_warp_update_" .. tex_m, r_update)
+
+    end
+
     local map_tex_key = "gamemodes/quake2/q2_mounted_tex_" .. game.GetMap() .. ".txt"
     local cached_instructions = nil
     local function LoadMapInstructions()
@@ -405,16 +519,23 @@ function GenerateAndMountContent_Quake2()
 
     local function DeferRemapMaterials()
 
-        if _G.RETARGETTED_MAP_MATERIALS then return end
+        --if _G.RETARGETTED_MAP_MATERIALS then return end
 
         local instructions = LoadMapInstructions()
         local material_assignments = {}
+        local material_warps = {}
         for _,v in ipairs(instructions) do
-            if v.type ~= "tex_set" then continue end
-            material_assignments[#material_assignments+1] = {
-                material = Material("quake2/" .. v.material),
-                texture = "quake2/" .. v.texture,
-            }
+            if v.type == "tex_set" then
+                material_assignments[#material_assignments+1] = {
+                    material = Material("quake2/" .. v.material),
+                    texture = "quake2/" .. v.texture,
+                }
+            elseif v.type == "surf_warp" then
+                material_warps[#material_warps+1] = {
+                    material = Material("quake2/" .. v.material),
+                    texture = v.texture,
+                }
+            end
         end
 
         -- Defer re-assigning materials for next frame
@@ -424,6 +545,16 @@ function GenerateAndMountContent_Quake2()
             for _,v in ipairs(material_assignments) do
                 if v.material then 
                     v.material:SetTexture("$basetexture", v.texture)
+                end
+            end
+
+            for _,v in ipairs(material_warps) do
+                if v.material then
+                    if true then
+                        CreateSurfWarper(v.material, v.texture)
+                    else
+                        v.material:SetTexture("$basetexture", "quake2/" .. v.texture)
+                    end
                 end
             end
 
@@ -441,5 +572,11 @@ function GenerateAndMountContent_Quake2()
     end
 
     DeferRemapMaterials()
+
+end
+
+if CLIENT then
+
+
 
 end

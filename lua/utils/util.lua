@@ -216,6 +216,38 @@ function PaintTex(src, src_width, src_height, func)
 
 end
 
+local function LerpPixels(a,b,f)
+
+    local r0,g0,b0,a0 = util.UnpackPix(a)
+    local r1,g1,b1,a1 = util.UnpackPix(b)
+    local r,g,b,a = 
+        r0*(1-f) + r1*f, 
+        g0*(1-f) + g1*f, 
+        b0*(1-f) + b1*f,
+        a0*(1-f) + a1*f
+    return util.PackPix(r,g,b,a)
+
+end
+
+function TapTexBilinear(x, y, src, src_width, src_height)
+
+    local xi,xf = math.modf(x)
+    local yi,yf = math.modf(y)
+    if xi < 0 then xf = 1+xf end
+    if yi < 0 then yf = 1+yf end
+
+    local w,h = src_width, src_height
+    local a = src[1 + band(yi  , h-1) * w + band(xi  , w-1)]
+    local b = src[1 + band(yi  , h-1) * w + band(xi+1, w-1)]
+    local c = src[1 + band(yi+1, h-1) * w + band(xi  , w-1)]
+    local d = src[1 + band(yi+1, h-1) * w + band(xi+1, w-1)]
+
+    local bx0 = LerpPixels(a, b, xf)
+    local bx1 = LerpPixels(c, d, xf)
+    return LerpPixels(bx0, bx1, yf)
+
+end
+
 if CLIENT then
 
     local surf_color = surface.SetDrawColor
@@ -246,7 +278,7 @@ if CLIENT then
                     mesh.Begin(MATERIAL_POINTS, batch)
                 end
 
-                local r,g,b,a = pix(pixels[py * width + px] or 0)
+                local r,g,b,a = pix(pixels[1 + py * width + px] or 0)
                 vsetunpacked(vec,0.5+x+px,0.5+y+py,0)
                 mesh_pos( vec )
                 mesh_color(r,g,b,a)
