@@ -338,8 +338,28 @@ function GenerateAndMountContent_Quake2()
     
     end
 
-    function CreateSurfWarper(mat, tex)
+    local surface_warpers
+    function InitSurfaceWarpers()
 
+        surface_warpers = {}
+
+        local warper_idx = 0
+        hook.Add("PreRender", "q2_update_surface_warpers", function()
+
+            if #surface_warpers == 0 or FrameTime() == 0 then return end
+            for i=1, #surface_warpers do
+                local proc = surface_warpers[warper_idx+1]
+                warper_idx = (warper_idx + 1) % #surface_warpers
+                if proc() then
+                    break -- heavy work, all warpers wait for next frame
+                end
+            end
+
+        end)
+
+    end
+
+    function CreateSurfWarper(mat, tex)
 
         local tex_m = string.gsub(tex, "/", "_")
         local pal = quake2.PCX_GetPalette()
@@ -416,10 +436,14 @@ function GenerateAndMountContent_Quake2()
         local frame_num = 0
         local frame_rate = 30
         local next_frame = 0
+        local prev_time
         local r_update = function()
 
-            local ft = FrameTime()
-            if ft == 0 then return end
+            local did_heavy_work = false
+            local real_time = RealTime()
+
+            ft = (real_time - (prev_time or real_time))
+            prev_time = real_time
 
             next_frame = next_frame - ft
             if next_frame <= 0 then
@@ -433,6 +457,7 @@ function GenerateAndMountContent_Quake2()
                 if not complete then
 
                     rt_flipbook:Render(r_flipbook, row, col)
+                    did_heavy_work = true
 
                 end
 
@@ -445,6 +470,8 @@ function GenerateAndMountContent_Quake2()
 
             end
 
+            return did_heavy_work
+
         end
 
         local mtx = Matrix()
@@ -452,7 +479,7 @@ function GenerateAndMountContent_Quake2()
         mat:SetTexture("$basetexture", rt_buffer:GetTarget())
         mat:SetMatrix("$basetexturetransform", mtx)
 
-        hook.Add("PreRender", "q2_warp_update_" .. tex_m, r_update)
+        surface_warpers[#surface_warpers+1] = r_update
 
     end
 
@@ -552,6 +579,7 @@ function GenerateAndMountContent_Quake2()
                 end
             end
 
+            InitSurfaceWarpers()
             for _,v in ipairs(material_warps) do
                 if v.material then
                     if true then
