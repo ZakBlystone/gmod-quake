@@ -233,8 +233,8 @@ function TapTexBilinear(x, y, src, src_width, src_height)
 
     local xi,xf = math.modf(x)
     local yi,yf = math.modf(y)
-    if xi < 0 then xf = 1+xf end
-    if yi < 0 then yf = 1+yf end
+    if x < 0 then xf = 1+xf xi = xi - 1 end
+    if y < 0 then yf = 1+yf yi = yi - 1 end
 
     local w,h = src_width, src_height
     local a = src[1 + band(yi  , h-1) * w + band(xi  , w-1)]

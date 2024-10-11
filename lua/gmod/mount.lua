@@ -402,8 +402,12 @@ function GenerateAndMountContent_Quake2()
 
             -- copy last water frame into flipbook
             surface.SetDrawColor(255,255,255,255)
+            render.PushFilterMin(TEXFILTER.POINT)
+            render.PushFilterMag(TEXFILTER.POINT)
             surface.SetMaterial( rt_buffer:GetUnlitMaterial() )
             surface.DrawTexturedRect( col*dst_w, row*dst_h, dst_w, dst_h )
+            render.PopFilterMag()
+            render.PopFilterMin()
 
             cam.End2D()
 

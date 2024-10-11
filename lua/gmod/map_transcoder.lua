@@ -1365,8 +1365,8 @@ function Transcode_Quake2( src_map, map_name, no_textures )
             local repr_map = repr_textures[repr_key] or ""
             local animated = #v.mat_frames > 1
 
+            if no_textures then texture = repr_map end
             if no_textures and not v.is_surf_warp then 
-                texture = repr_map
                 defer_texture_info[#defer_texture_info+1] = {
                     type = "tex_set",
                     texture = v.name,
