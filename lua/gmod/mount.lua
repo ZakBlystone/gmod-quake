@@ -339,9 +339,11 @@ function GenerateAndMountContent_Quake2()
     end
 
     local surface_warpers
+    local surface_warper_textures
     function InitSurfaceWarpers()
 
         surface_warpers = {}
+        surface_warper_textures = {}
 
         local warper_idx = 0
         hook.Add("PreRender", "q2_update_surface_warpers", function()
@@ -479,7 +481,10 @@ function GenerateAndMountContent_Quake2()
         mat:SetTexture("$basetexture", rt_buffer:GetTarget())
         mat:SetMatrix("$basetexturetransform", mtx)
 
-        surface_warpers[#surface_warpers+1] = r_update
+        if not surface_warper_textures[tex] then
+            surface_warpers[#surface_warpers+1] = r_update
+            surface_warper_textures[tex] = true
+        end
 
     end
 
