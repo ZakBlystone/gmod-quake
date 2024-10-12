@@ -296,7 +296,7 @@ if SERVER then
 
             print("session spawnpoint is: " .. session_spawn)
 
-            if is_first_player and session.deathmatch == 0 then
+            if session.deathmatch == 0 then
 
                 for ent in G_Find("targetname", session_spawn) do
                     if ent.classname == "q2_info_player_start" then
@@ -332,7 +332,7 @@ if SERVER then
             local coop_spawns = ents.FindByClass("q2_info_player_coop")
             local dm_spawns = ents.FindByClass("q2_info_player_deathmatch")
 
-            if is_first_player and session.deathmatch == 0 then 
+            if session.deathmatch == 0 then 
                 for _, spot in ipairs(spawns) do
                     if spot.targetname ~= nil then continue end
                     return spot
