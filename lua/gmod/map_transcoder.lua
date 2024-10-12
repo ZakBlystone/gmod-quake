@@ -1140,6 +1140,7 @@ function Transcode_Quake2( src_map, map_name, no_textures )
         local is_lava = __texinfo_lavalist[k]
         local is_translucent33 = bit.band(t.flags, quake2.SURF_TRANS33) ~= 0
         local is_translucent66 = bit.band(t.flags, quake2.SURF_TRANS66) ~= 0
+        local is_surf_warp = bit.band(t.flags, quake2.SURF_WARP) ~= 0
 
         local mat_name = t.name
         local mat_flags = 0
@@ -1162,6 +1163,7 @@ function Transcode_Quake2( src_map, map_name, no_textures )
         if is_lava then mat_flags = bit.bor(mat_flags, 2) end
         if is_translucent33 then mat_flags = bit.bor(mat_flags, 4) end
         if is_translucent66 then mat_flags = bit.bor(mat_flags, 8) end
+        if is_surf_warp then mat_flags = bit.bor(mat_flags, 16) end
 
         mat_name = mat_name .. mat_flags
 
@@ -1175,7 +1177,7 @@ function Transcode_Quake2( src_map, map_name, no_textures )
                 mat_width = util.NextPowerOfTwo(info.width),
                 mat_height = util.NextPowerOfTwo(info.height),
                 idx = __texdata_num,
-                is_surf_warp = is_water or is_lava, 
+                is_surf_warp = is_surf_warp, 
                 is_water = is_water,
                 is_lava = is_lava,
                 is_translucent33 = is_translucent33,
