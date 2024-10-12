@@ -328,6 +328,7 @@ function phys_push( pusher, move, amove )
             local block, blocked_by = phys_test_entity_pos(check)
             if not block then continue end
             if blocked_by ~= pusher and blocked_by ~= pusher.analog then continue end
+            if blocked_by.client and check.IsPlayer then continue end
         end
 
         if pusher.movetype == MOVETYPE_PUSH or check.groundentity == pusher then
@@ -374,6 +375,7 @@ function phys_push( pusher, move, amove )
             
             else
 
+                if blocked_by.client and check.IsPlayer then continue end
                 if dbg then
                     --level.pause = true
                     print("BLOCKING: " .. tostring(check.ent) .. " : " .. tostring(move + v_move2))

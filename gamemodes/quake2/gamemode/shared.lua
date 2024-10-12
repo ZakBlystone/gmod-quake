@@ -128,3 +128,10 @@ function GM:EntityEmitSound(t)
     end
 
 end
+
+function GM:ShouldCollide( ent1, ent2 )
+
+    if ent1:IsPlayer() and ent2:IsPlayer() then return false end
+    return BaseClass.ShouldCollide( self, ent1, ent2 )
+
+end

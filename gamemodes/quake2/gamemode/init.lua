@@ -34,6 +34,8 @@ function GM:PlayerSpawn( ply, transition )
 
     BASE_GAMEMODE.PlayerSpawn( self, ply, transition )
 
+    ply:SetCustomCollisionCheck( true )
+
     level_spawn_player( ply, transition )
 
 end
