@@ -105,32 +105,45 @@ if SERVER then
     
     end
 
-    function G_UseTargets( ent, activator, nodelay )
+    local m = { GetTable = function(s) return s end }
+    m.__index = m
 
-        if not IsValid(activator) then print("IGNORE USE ON: " .. tostring(ent) .. ", NO ACTIVATOR!") return end
+    local delay_pool = nil
+    for i=1, 4096 do
 
-        if ent.delay ~= nil and ent.delay ~= 0 and not nodelay then
+        delay_pool = {
+            pooled = true,
+            next = delay_pool,
+        }
 
-            level_timer(level.time + ent.delay, {
-                message = ent.message,
-                target = ent.target,
-                killtarget = ent.killtarget,
-            }, activator)
-            return
+    end
 
-        end
+    local function dp_alloc(etb)
 
-        if ent.message ~= nil and activator.client then
+        local t = delay_pool
+        assert(t)
+        t.message = etb.message
+        t.target = etb.target
+        t.killtarget = etb.killtarget
+        delay_pool = t.next
+        return t
 
-            gi.centerprintf(activator, "%s", ent.message)
-            --TODO: play appropriate sounds
-            activator:EmitSound("quake2/misc/talk1.wav")
+    end
 
-        end
+    local function dp_free(t)
 
-        if ent.killtarget ~= nil then
+        t.next = delay_pool
+        delay_pool = t
 
-            for v in G_Find("targetname", ent.killtarget) do
+    end
+
+    local empty_list = {}
+    local function FireKillTargets( etb )
+
+        local killtarget = etb.killtarget
+        if killtarget ~= nil then
+
+            for _, v in ipairs(level.targetname_buckets[killtarget] or empty_list) do
 
                 if v.classname == "q2_target_secret" then
 
@@ -148,23 +161,31 @@ if SERVER then
 
         end
 
-        if ent.target ~= nil then
+    end
+
+    local TDEPTH = 0
+
+    local function FireTargets( etb, activator )
+
+        local target = etb.target
+        if target ~= nil then
 
             --print("USE TARGET: " .. tostring(ent.target))
 
             local found = false
-            for v in G_Find("targetname", ent.target) do
-
+            for _, v in ipairs(level.targetname_buckets[target] or empty_list) do
                 if v == ent then
                     print("!!!WARNING: Entity used itself")
                     continue
                 end
 
                 if v.QUse then
-                    if v.IsPlaceholder then
-                    print( tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
+                    if v.IsPlaceholder or true then
+                    --print( tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "] - " .. TDEPTH )
                     end
+                    TDEPTH = TDEPTH + 1
                     v:QUse(ent, activator)
+                    TDEPTH = TDEPTH - 1
                     found = true
                 else
                     print( "No use func for: " .. tostring(ent) .. " -> " .. tostring(v) .. " [" .. tostring(activator) .. "]" )
@@ -173,7 +194,7 @@ if SERVER then
             end
 
             if not found then
-                print( "No use target for: " .. tostring(ent) .. " -> " .. tostring(ent.target) )
+                print( "No use target for: " .. tostring(ent) .. " -> " .. tostring(target) )
             end
 
         else
@@ -184,6 +205,33 @@ if SERVER then
 
     end
 
+    function G_UseTargets( ent, activator, nodelay )
+
+        local gt = ent.GetTable
+        local etb = gt and gt(ent) or ent
+        if etb.pooled then dp_free(ent) end
+        if not IsValid(activator) then print("IGNORE USE ON: " .. tostring(ent) .. ", NO ACTIVATOR!") return end
+
+        if etb.delay ~= nil and etb.delay ~= 0 and not nodelay then
+
+            level_timer(level.time + etb.delay, dp_alloc(etb), activator)
+            return
+
+        end
+
+        if etb.message ~= nil and activator.client then
+
+            gi.centerprintf(activator, "%s", etb.message)
+            --TODO: play appropriate sounds
+            activator:EmitSound("quake2/misc/talk1.wav")
+
+        end
+
+        FireKillTargets( etb )
+        FireTargets( etb, activator )
+
+    end
+
     function G_PickTarget(targetname)
 
         if targetname == nil then
@@ -191,14 +239,7 @@ if SERVER then
             return
         end
 
-        local choices = {}
-
-        for v in G_Find("targetname", targetname) do
-
-            choices[#choices+1] = v
-
-        end
-
+        local choices = level.targetname_buckets[targetname] or empty_list
         if #choices == 0 then
             print("G_PickTarget: target " .. targetname .. " not found")
             return

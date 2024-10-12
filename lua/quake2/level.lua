@@ -177,6 +177,7 @@ if SERVER then
         pushable_table = psh_table,
         edict_data = {},
         real_mapname = game.GetMap(),
+        targetname_buckets = {}
     }
 
     level_init_time()
@@ -545,6 +546,16 @@ if SERVER then
         ed.prev_velocity:Set(ent.velocity or ent:GetVelocity())
         ed.prev_avelocity:Set(ent.avelocity or Vector(ent:GetLocalAngularVelocity():Unpack()))
 
+        local name = ent.targetname
+        if name then
+            local buckets = level.targetname_buckets
+            buckets[name] = buckets[name] or {}
+            local bucket = buckets[name]
+
+            ed.targetname_bucket = bucket
+            bucket[#bucket+1] = ent
+        end
+
         net.Start("q2_level_new_entity")
         net.WriteUInt(idx, 12)
         net.WriteVector(ed.prev_origin)
@@ -553,6 +564,22 @@ if SERVER then
         net.SendPVS(ed.prev_origin)
 
         --PrintTable(level.entity_index)
+
+    end
+
+    function level_clear_targetname(ent)
+
+        local idx = level.entity_index[ent]
+        if idx == nil then return end
+
+        local ed = level.edict_data[idx]
+        if ed then
+            if ed.targetname_bucket then
+                table.RemoveByValue(ed.targetname_bucket, ent)
+            end
+        end
+
+        ent.targetname = nil
 
     end
 
@@ -565,6 +592,13 @@ if SERVER then
 
         local idx = level.entity_index[ent]
         if idx == nil then return end
+
+        local ed = level.edict_data[ent.index]
+        if ed then
+            if ed.targetname_bucket then
+                table.RemoveByValue(ed.targetname_bucket, ent)
+            end
+        end
 
         table.remove(level.entities, idx)
         level.entity_index[ent] = nil

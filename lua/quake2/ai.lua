@@ -586,7 +586,7 @@ function ai_found_target(self)
     self.combattarget = nil
     SetFlagAI( self, AI_COMBAT_POINT )
 
-    self.movetarget.targetname = nil
+    level_clear_targetname(self.movetarget)
     self.info.pause_time = 0
 
     self.info.run(self)
