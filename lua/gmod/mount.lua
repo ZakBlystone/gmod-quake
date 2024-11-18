@@ -555,8 +555,6 @@ function GenerateAndMountContent_Quake2()
 
     local function DeferRemapMaterials()
 
-        --if _G.RETARGETTED_MAP_MATERIALS then return end
-
         local instructions = LoadMapInstructions()
         local material_assignments = {}
         local material_warps = {}
@@ -574,33 +572,28 @@ function GenerateAndMountContent_Quake2()
             end
         end
 
-        -- Defer re-assigning materials for next frame
-        timer.Simple(0.0, function()
+        print("Setup " .. #material_assignments .. " materials")
+        for _,v in ipairs(material_assignments) do
+            if v.material then 
+                v.material:SetTexture("$basetexture", v.texture)
+                v.material:GetTexture("$basetexture"):Download()
+            end
+        end
 
-            print("Setup " .. #material_assignments .. " materials")
-            for _,v in ipairs(material_assignments) do
-                if v.material then 
-                    v.material:SetTexture("$basetexture", v.texture)
+        InitSurfaceWarpers()
+        for _,v in ipairs(material_warps) do
+            if v.material then
+                if true then
+                    CreateSurfWarper(v.material, v.texture)
+                else
+                    v.material:SetTexture("$basetexture", "quake2/" .. v.texture)
                 end
             end
-
-            InitSurfaceWarpers()
-            for _,v in ipairs(material_warps) do
-                if v.material then
-                    if true then
-                        CreateSurfWarper(v.material, v.texture)
-                    else
-                        v.material:SetTexture("$basetexture", "quake2/" .. v.texture)
-                    end
-                end
-            end
-
-            _G.RETARGETTED_MAP_MATERIALS = true
-
-        end)
+        end
 
     end
-
+    
+    print("Setup map textures...")
     if not file.Exists(map_tex_key, "GAME") then
 
         print("Try mount deferred")
@@ -608,7 +601,11 @@ function GenerateAndMountContent_Quake2()
 
     end
 
-    DeferRemapMaterials()
+    hook.Add("InitPostEntity", "q2_mount_init", function()
+
+        DeferRemapMaterials()
+
+    end)
 
 end
 

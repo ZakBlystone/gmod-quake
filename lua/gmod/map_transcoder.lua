@@ -1343,6 +1343,8 @@ function Transcode_Quake2( src_map, map_name, no_textures )
 
                 local target = "quake2/repr" .. repr_key
                 local vtf = VTF_Write( tex, v.mat_width, v.mat_height, {
+                    resample = true, 
+                    mips = true,
                     format = gmod.IMAGE_FORMAT_BGR888,
                 } )
                 repr_textures[repr_key] = target
@@ -1423,6 +1425,7 @@ UnLitGeneric
 {
     "$basetexture" "]] .. texture .. [["
     "$translucent" 1
+    "$surfaceprop" "no_decal"
     "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
 }
 ]], material)
@@ -1433,7 +1436,7 @@ UnLitGeneric
 LightmappedGeneric
 {
     "$basetexture" "]] .. texture .. [["
-    "$surfaceprop" "concrete"
+    "$surfaceprop" "no_decal"
     "$numframes" "]] .. #v.mat_frames .. [["
 
 	Proxies
@@ -1452,7 +1455,7 @@ LightmappedGeneric
 LightmappedGeneric
 {
     "$basetexture" "]] .. texture .. [["
-    "$surfaceprop" "concrete"
+    "$surfaceprop" "no_decal"
 }
 ]], material)
 
