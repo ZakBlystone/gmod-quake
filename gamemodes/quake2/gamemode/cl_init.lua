@@ -11,3 +11,7 @@ function GM:PlayerBindPress(ply, bind, pressed, code)
     end
 
 end
+
+function GM:HUDDrawPickupHistory()
+
+end
