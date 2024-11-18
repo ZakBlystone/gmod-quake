@@ -84,6 +84,8 @@ function GMA_Write( path, package_files, mount, release_file_list, addon_name )
 
     end
 
+    file.CreateDir(cache_dir)
+
     local temp_path = cache_dir .. "__blob.gma"
     local gma = file.Open(temp_path, "wb", "DATA")
 
@@ -122,7 +124,6 @@ function GMA_Write( path, package_files, mount, release_file_list, addon_name )
 
     if mount then
 
-        file.CreateDir(cache_dir)
         local gma_data = file.Read( temp_path )
         local sha = util.SHA1(gma_data)
         local filepath = cache_dir .. sha
