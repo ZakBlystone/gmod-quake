@@ -26,6 +26,7 @@ Load("utils/util.lua")
 Load("utils/bitvector.lua")
 Load("utils/binarybuffer.lua")
 Load("utils/polygon.lua")
+Load("utils/vtree.lua")
 
 AddCSLuaFile("utils/quickhull/face.lua")
 AddCSLuaFile("utils/quickhull/halfedge.lua")

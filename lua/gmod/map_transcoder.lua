@@ -1296,15 +1296,15 @@ function Transcode_Quake2( src_map, map_name, no_textures )
                 target = target,
             }
         end
-        pak:AddData([[
-"UnLitGeneric"
-{
-    "$basetexture" "skybox/]] .. target .. [["
-    "$ignorez" "1"
-    "$nofog" "1"
-    "$nomip" "1"
-    "$basetexturetransform" "center 0 0 scale 1 1 rotate 0 translate 0 0"
-}]], "materials/skybox/" .. target .. ".vmt")
+        pak:AddData(
+            vtree.node("UnLitGeneric")
+            :param("$basetexture", "skybox/%s", target)
+            :param("$ignorez", "1")
+            :param("$nofog", "1")
+            :param("$nomip", "1")
+            :param("$basetexturetransform", "center 0 0 scale 1 1 rotate 0 translate 0 0")
+            :str(), "materials/skybox/" .. target .. ".vmt"
+        )
     end
     end
 
@@ -1386,80 +1386,36 @@ function Transcode_Quake2( src_map, map_name, no_textures )
                 }
             end
 
-            -- TODO: Material builder
-            if v.is_water and (v.is_translucent33 or v.is_translucent66) then
+            local mtl = vtree.node("LightmappedGeneric")
+            mtl:param("$basetexture", texture)
+            mtl:param("$surfaceprop", "no_decal")
 
-                print("WRITE WATER FOR: " .. v.mat_name)
+            if animated then
 
-                pak:AddData([[
-"UnLitGeneric"
-{
-	"$basetexture" "]] .. texture .. [["
-    "$translucent" 1
-    "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
-	"$surfaceprop" "water"
-}]], material)
-            
-            elseif v.is_water then
-
-                pak:AddData([[
-"UnLitGeneric"
-{
-	"$basetexture" "]] .. texture .. [["
-	"$surfaceprop" "water"
-}]], material)
-
-            elseif v.is_lava then
-
-                pak:AddData([[
-"UnLitGeneric"
-{
-	"$basetexture" "]] .. texture .. [["
-	"$surfaceprop" "water"
-}]], material)
-
-            elseif v.is_translucent33 or v.is_translucent66 then
-
-                pak:AddData([[
-UnLitGeneric
-{
-    "$basetexture" "]] .. texture .. [["
-    "$translucent" 1
-    "$surfaceprop" "no_decal"
-    "$alpha" ]] .. (v.is_translucent33 and 0.33 or 0.66) .. [[
-}
-]], material)
-
-            elseif animated then
-
-                pak:AddData([[
-LightmappedGeneric
-{
-    "$basetexture" "]] .. texture .. [["
-    "$surfaceprop" "no_decal"
-    "$numframes" "]] .. #v.mat_frames .. [["
-
-	Proxies
-	{
-        BrushAnimate
-        {
-            resultVar   $frame
-        }
-    }
-}
-]], material)
-
-            else
-
-                pak:AddData([[
-LightmappedGeneric
-{
-    "$basetexture" "]] .. texture .. [["
-    "$surfaceprop" "no_decal"
-}
-]], material)
+                mtl:param("$numframes", #v.mat_frames)
+                mtl:node("Proxies")
+                :node("BrushAnimate")
+                :param("resultVar", "$frame")
 
             end
+
+            if v.is_translucent33 or v.is_translucent66 then
+
+                mtl.key = "UnLitGeneric"
+                mtl:param("$translucent", 1)
+                mtl:param("$alpha", (v.is_translucent33 and 0.33 or 0.66))
+
+            end
+
+            if v.is_water or v.is_lava then
+
+                mtl.key = "UnLitGeneric"
+                mtl:param("$surfaceprop", "water")
+            
+            end
+
+            pak:AddData(mtl:str(), material)
+
         end
     end
 
