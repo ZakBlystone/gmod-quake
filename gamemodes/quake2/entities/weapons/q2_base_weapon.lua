@@ -113,17 +113,26 @@ end
 function SWEP:QGetPos() return self:GetPos() end
 function SWEP:QGetAngles() return self:GetAngles() end
 
+function SWEP:SetupQ2Assets()
+
+	self.md2 = MD2_Load(self.Model, 1.0, self.HideVMTris)
+	if self.QWorldModel then
+		self.wmd2 = MD2_Load(self.QWorldModel, 1.0)
+	end
+
+end
+
 function SWEP:Initialize()
 
 	self:SetHoldType( self.HoldType )
 
 	if CLIENT then
-		self.md2 = quake2.MD2_Load(self.Model, 1.0, self.HideVMTris)
-		if self.QWorldModel then
-			self.wmd2 = quake2.MD2_Load(self.QWorldModel, 1.0)
-		end
 		self.old_frame = 0
 		self.new_frame = 0
+		local b,e = pcall(self.SetupQ2Assets, self)
+		if not b then
+			hook.Add("Quake2ContentMounted", self, self.SetupQ2Assets)
+		end
 	else
 		self.weaponstate = WEAPON_ACTIVATING
 		self.nextthink = level.frametime
@@ -771,6 +780,8 @@ function SWEP:PostDrawViewModel( vm, weapon, ply )
 	--viewAng:RotateAroundAxis(viewAng:Right(), 4)
 
 	--viewPos = viewPos + viewAng:Forward() * 14 + viewAng:Right() * 2 + viewAng:Up() * -1.5
+
+	if not self.md2 then return end
 
 	self.md2:Draw( 
 		viewPos, 
