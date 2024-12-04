@@ -212,13 +212,12 @@ function GenerateAndMountContent_Quake2()
             ["gamemodes/quake2/q2_mounted_pics.txt"] = GMA_StringFile("OK"),
             ["materials/quake2/q2_stipple.vtf"] = GMA_StringFile(stipple_vtf),
             ["materials/quake2/q2_pics.vtf"] = GMA_StringFile(vtf_data),
-            ["materials/quake2/q2_backtile.vmt"] = GMA_StringFile([[
-    "UnLitGeneric"
-    {
-        "$basetexture" "quake2/q2_backtile"
-        "$vertexcolor" 1
-        "$vertexalpha" 1
-    }]]),
+            ["materials/quake2/q2_backtile.vmt"] = GMA_StringFile(
+                vtree.node("UnLitGeneric")
+                :param("$basetexture", "quake2/q2_backtile")
+                :param("$vertexcolor", 1)
+                :param("$vertexalpha", 1)
+                :str()),
             ["materials/quake2/q2_backtile.vtf"] = GMA_StringFile(backtile),
             ["gamemodes/quake2/q2_pics.txt"] = GMA_StringFile(vtf_atlas),
         }, true)
@@ -239,25 +238,22 @@ function GenerateAndMountContent_Quake2()
         local models = {
             ["gamemodes/quake2/q2_mounted_models.txt"] = GMA_StringFile("OK"),
             ["materials/quake2/q2_models.vtf"] = GMA_StringFile(vtf_data),
-            ["materials/quake2/q2_models.vmt"] = GMA_StringFile([[
-    "VertexLitGeneric"
-    {
-        "$basetexture" "quake2/q2_models"
-        "$model" 1
-    }]]),
-            ["materials/quake2/q2_models_unlit.vmt"] = GMA_StringFile([[
-    "UnLitGeneric"
-    {
-        "$basetexture" "quake2/q2_models"
-        "$model" 1
-        "$vertexcolor" 1
-        "$vertexalpha" 1
-    }]]),
-            ["materials/models/quake2/hitbox_mat.vmt"] = GMA_StringFile([[
-    "VertexLitGeneric"
-    {
-        "$basetexture" "color/white"
-    }]]),
+            ["materials/quake2/q2_models.vmt"] = GMA_StringFile(
+                vtree.node("VertexLitGeneric")
+                :param("$basetexture", "quake2/q2_models")
+                :param("$model", 1)
+                :str()),
+            ["materials/quake2/q2_models_unlit.vmt"] = GMA_StringFile(
+                vtree.node("UnLitGeneric")
+                :param("$basetexture", "quake2/q2_models")
+                :param("$model", 1)
+                :param("$vertexcolor", 1)
+                :param("$vertexalpha", 1)
+                :str()),
+            ["materials/models/quake2/hitbox_mat.vmt"] = GMA_StringFile(
+                vtree.node("VertexLitGeneric")  
+                :param("$basetexture", "color/white")
+                :str()),
             ["gamemodes/quake2/q2_models.txt"] = GMA_StringFile(vtf_atlas),
         }
 
