@@ -26,7 +26,6 @@
 - gibs will not settle sometimes and continue spinning in-place
 - sometimes being underwater will cause above-water world to not render
 - sometimes translucents do not sort properly against entities / world
-- unlit ceilings on waste3.bsp (also contents_water???)
 
 ## Level Specific Bugs
 ##### bunk1.bsp
@@ -67,15 +66,13 @@
 - monster_flipper keep suffocating because they go above water :/
 - the damn flippers are stuck on eachother doubling-up maybe?
 
-## playable up to
-- boss1.bsp
-
 ## Bugs in vanilla q2
 - parasite not playing sight sound sometimes (first one on base3)
 - conveyor belts hitch when moving
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- unlit ceilings on waste3.bsp (also contents_water???) [FIXED]
 - item drops are spawning at origin sometimes (noticable on base2.bsp) [FIXED]
 - double crusher doors are doing a LOT of damage, check this [FIXED]
 - powercube showed up in co-op in ware2 entry area [FIXED]

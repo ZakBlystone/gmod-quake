@@ -1041,33 +1041,14 @@ function Transcode_Quake2( src_map, map_name, no_textures )
     end
     lump_data[LUMP_MODELS] = binwrite.finish()
 
-    local __texinfo_waterlist = {}
-    local __texinfo_lavalist = {}
-
     -- write brushes
     coroutine.yield("Writing Brushes")
     binwrite.begin()
-    local _watermask = quake2.CONTENTS_WATER + quake2.CONTENTS_SLIME
-    local _lavamask = quake2.CONTENTS_LAVA
     for _,v in ipairs( src_map.brushes ) do
 
         uint32(v.first_brushside)
         uint32(v.num_brushsides)
         uint32(remapContents(v.contents))
-
-        if bit.band(v.contents, _watermask) ~= 0 then
-            for i=v.first_brushside, v.first_brushside+v.num_brushsides-1 do
-                local side = src_map.brushsides[i+1]
-                __texinfo_waterlist[side.texinfo+1] = 1
-            end
-        end
-
-        if bit.band(v.contents, _lavamask) ~= 0 then
-            for i=v.first_brushside, v.first_brushside+v.num_brushsides-1 do
-                local side = src_map.brushsides[i+1]
-                __texinfo_lavalist[side.texinfo+1] = 1
-            end
-        end
 
     end
     lump_data[LUMP_BRUSHES] = binwrite.finish()
@@ -1136,8 +1117,6 @@ function Transcode_Quake2( src_map, map_name, no_textures )
 
         local masked = bit.band(t.flags, flagmask)
 
-        local is_water = __texinfo_waterlist[k]
-        local is_lava = __texinfo_lavalist[k]
         local is_translucent33 = bit.band(t.flags, quake2.SURF_TRANS33) ~= 0
         local is_translucent66 = bit.band(t.flags, quake2.SURF_TRANS66) ~= 0
         local is_surf_warp = bit.band(t.flags, quake2.SURF_WARP) ~= 0
@@ -1159,11 +1138,9 @@ function Transcode_Quake2( src_map, map_name, no_textures )
 
         end
 
-        if is_water then mat_flags = bit.bor(mat_flags, 1) end
-        if is_lava then mat_flags = bit.bor(mat_flags, 2) end
-        if is_translucent33 then mat_flags = bit.bor(mat_flags, 4) end
-        if is_translucent66 then mat_flags = bit.bor(mat_flags, 8) end
-        if is_surf_warp then mat_flags = bit.bor(mat_flags, 16) end
+        if is_translucent33 then mat_flags = bit.bor(mat_flags, 1) end
+        if is_translucent66 then mat_flags = bit.bor(mat_flags, 2) end
+        if is_surf_warp then mat_flags = bit.bor(mat_flags, 4) end
 
         mat_name = mat_name .. mat_flags
 
@@ -1177,11 +1154,9 @@ function Transcode_Quake2( src_map, map_name, no_textures )
                 mat_width = util.NextPowerOfTwo(info.width),
                 mat_height = util.NextPowerOfTwo(info.height),
                 idx = __texdata_num,
-                is_surf_warp = is_surf_warp, 
-                is_water = is_water,
-                is_lava = is_lava,
                 is_translucent33 = is_translucent33,
                 is_translucent66 = is_translucent66,
+                is_surf_warp = is_surf_warp,
             }
             __texdata_num = __texdata_num + 1
         end
@@ -1361,62 +1336,55 @@ function Transcode_Quake2( src_map, map_name, no_textures )
 
     coroutine.yield("Writing Materials")
     for _,v in ipairs(__texdata_table) do
-        if emitted_vtf[v.name] then
 
-            local texture = "quake2/" .. v.name
-            local material = "materials/quake2/" .. v.mat_name .. ".vmt"
-            local repr_key = v.mat_width .. "_" .. v.mat_height
-            local repr_map = repr_textures[repr_key] or ""
-            local animated = #v.mat_frames > 1
+        if not emitted_vtf[v.name] then continue end
 
-            if no_textures then texture = repr_map end
-            if no_textures and not v.is_surf_warp then 
-                defer_texture_info[#defer_texture_info+1] = {
-                    type = "tex_set",
-                    texture = v.name,
-                    material = v.mat_name,
-                }
-            end
+        local texture = "quake2/" .. v.name
+        local material = "materials/quake2/" .. v.mat_name .. ".vmt"
+        local repr_key = v.mat_width .. "_" .. v.mat_height
+        local repr_map = repr_textures[repr_key] or ""
+        local animated = #v.mat_frames > 1
 
-            if v.is_surf_warp then
-                defer_texture_info[#defer_texture_info+1] = {
-                    type = "surf_warp",
-                    texture = v.name,
-                    material = v.mat_name,
-                }
-            end
+        if no_textures then texture = repr_map end
+        if no_textures and not v.is_surf_warp then 
+            defer_texture_info[#defer_texture_info+1] = {
+                type = "tex_set",
+                texture = v.name,
+                material = v.mat_name,
+            }
+        end
 
-            local mtl = vtree.node("LightmappedGeneric")
-            mtl:param("$basetexture", texture)
-            mtl:param("$surfaceprop", "no_decal")
+        if v.is_surf_warp then
+            defer_texture_info[#defer_texture_info+1] = {
+                type = "surf_warp",
+                texture = v.name,
+                material = v.mat_name,
+            }
+        end
 
-            if animated then
+        local unlit = v.is_translucent33 or v.is_translucent66 or v.is_surf_warp
+        local mtl = vtree.node(unlit and "UnLitGeneric" or "LightmappedGeneric")
+        mtl:param("$basetexture", texture)
+        mtl:param("$surfaceprop", "no_decal")
 
-                mtl:param("$numframes", #v.mat_frames)
-                mtl:node("Proxies")
-                :node("BrushAnimate")
-                :param("resultVar", "$frame")
+        if v.is_translucent33 or v.is_translucent66 then
 
-            end
-
-            if v.is_translucent33 or v.is_translucent66 then
-
-                mtl.key = "UnLitGeneric"
-                mtl:param("$translucent", 1)
-                mtl:param("$alpha", (v.is_translucent33 and 0.33 or 0.66))
-
-            end
-
-            if v.is_water or v.is_lava then
-
-                mtl.key = "UnLitGeneric"
-                mtl:param("$surfaceprop", "water")
-            
-            end
-
-            pak:AddData(mtl:str(), material)
+            mtl:param("$translucent", 1)
+            mtl:param("$alpha", (v.is_translucent33 and 0.33 or 0.66))
 
         end
+
+        if animated then
+
+            mtl:param("$numframes", #v.mat_frames)
+            mtl:node("Proxies")
+            :node("BrushAnimate")
+            :param("resultVar", "$frame")
+
+        end
+
+        pak:AddData(mtl:str(), material)
+
     end
 
 
