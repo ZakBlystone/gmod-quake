@@ -3,32 +3,6 @@ module("ivp", package.seeall)
 local ll_insert = util.ll_insert
 local ll_remove = util.ll_remove
 
--- POINT
-local meta = {}
-meta.__index = meta
-
-function meta:Init(point_num)
-	self.v = Vector(0,0,0)
-	self.point_num = point_num
-	self.was_reached = false
-	self.line_ref = nil
-	return self
-end
-
-function meta:DistSqr(other)
-	return self.v:DistToSqr(other.v)
-end
-
-function meta:Set(x,y,z)
-	self.v:SetUnpacked(x,y,z)
-end
-
-local function P_Sur_2D_Point(point_num)
-
-	return setmetatable({}, meta):Init(point_num)
-
-end
-
 -- LINE
 local meta = {}
 meta.__index = meta
@@ -222,16 +196,6 @@ local function P_Sur_2D_Line(start_point, end_point)
 
 end
 
--- TRIANGLE
-local function P_Sur_2D_Triangle(pn0, pn1, pn2)
-	return 
-	{
-		next = nil,
-		prev = nil,
-		point_nums = {pn0, pn1, pn2},
-	}
-end
-
 local meta = {}
 meta.__index = meta
 
@@ -239,7 +203,7 @@ function meta:Init( tetra, surf )
 	self.tetra = tetra
 	self.surf = surf
 	self.first_line = nil
-	self.first_triangle = nil
+	self.triangles = {}
 
 	return self
 end
@@ -297,10 +261,10 @@ function meta:CalcLineRepresentation()
 
 		local start_point = points[start_point_num]
 		if start_point == nil then
-			start_point = P_Sur_2D_Point(start_point_num)
+			start_point = {v = Vector(), point_num = start_point_num}
 			points[start_point_num] = start_point
 		end
-		start_point:Set( 
+		start_point.v:SetUnpacked( 
 			tetra.points[start_point_num].v[k0],
 			tetra.points[start_point_num].v[k1],
 			0)
@@ -308,10 +272,10 @@ function meta:CalcLineRepresentation()
 
 		local end_point = points[end_point_num]
 		if end_point == nil then
-			end_point = P_Sur_2D_Point(end_point_num)
+			end_point = {v = Vector(), point_num = end_point_num}
 			points[end_point_num] = end_point
 		end
-		end_point:Set( 
+		end_point.v:SetUnpacked( 
 			tetra.points[end_point_num].v[k0],
 			tetra.points[end_point_num].v[k1],
 			0)
@@ -377,7 +341,7 @@ function meta:CalcTriangleRepresentation()
 			local point_c = td_point_line.start_point
 			td_lines[#td_lines+1] = {
 				td_point_line,
-				point_c:DistSqr(point_a) + point_c:DistSqr(point_b),
+				point_c.v:DistToSqr(point_a.v) + point_c.v:DistToSqr(point_b.v),
 			}
 			td_point_line = td_point_line.next
 		end
@@ -464,12 +428,13 @@ function meta:CalcTriangleRepresentation()
 				continue
 			end
 
-			local triangle = P_Sur_2D_Triangle(
-				point_a.point_num, 
-				point_c.point_num, 
-				point_b.point_num)
+			local triangle = {
+				a = point_a.point_num,
+				b = point_b.point_num, 
+				c = point_c.point_num,
+			}
 
-			self.first_triangle = ll_insert(self.first_triangle, triangle)
+			self.triangles[#self.triangles+1] = triangle
 			self.first_line = ll_remove(self.first_line, td_base_line)
 
 			local ca_removed = false

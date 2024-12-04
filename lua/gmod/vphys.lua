@@ -155,13 +155,26 @@ function ConvexFromPlanes( planes, scale, phase )
 
         local p = new_planes[i]
         local plane = ConvertPlane( p.normal * -1, -p.dist * scale )
-        cplanes[#cplanes+1] = ivp.PS_Plane( plane.normal, polygons[i] )
+        cplanes[#cplanes+1] = {
+            normal = plane.normal, 
+            points = polygons[i],
+        }
 
     end
 
     --print(#points, #cplanes)
 
     return points, cplanes
+
+end
+
+function BuildCompactLedge( template )
+
+    local tetras = ivp.TetraSoup( template )
+    tetras:MakeTriangles()
+    tetras:CheckTriangles()
+
+    return ivp.PackCompactLedge( tetras.triangles )
 
 end
 
@@ -182,8 +195,7 @@ function CompactLedgeFromConvexPlanes( planes, scale, phase )
     local x,y = pcall( function()
         local ps_planes = cplanes
         local template = ivp.PlanesToTemplate( points, ps_planes )
-        local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
-        return surface_builder:GetCompactLedge()
+        return BuildCompactLedge( template )
     end )
     if x then return y end
 
@@ -221,13 +233,15 @@ function CompactLedgeFromConvexPlanes( planes, scale, phase )
                 addToPoints( p, point_hash, newpoints )
                 ppoints[#ppoints+1] = p
             end
-            ps_planes[#ps_planes+1] = ivp.PS_Plane( face.normal * -1, ppoints )
+            ps_planes[#ps_planes+1] = {
+                normal = face.normal * -1,
+                points = ppoints,
+            }
     
         end
 
         local template = ivp.PlanesToTemplate( newpoints, ps_planes )
-        local surface_builder = ivp.SurfaceBuilder_Polygon_Convex( template )
-        return surface_builder:GetCompactLedge()
+        return BuildCompactLedge( template )
     end)
     if x then return y end
     

@@ -128,7 +128,7 @@ function LoadCompactLedge( f, ptr, load_points )
 	assert(not ledge.has_children_flag, 
 	"Ledges are expected to not have children")
 
-	f:Seek(ptr + PHY.IVPCompactLedge_t.sizeof)
+	f:Seek(ptr + COMPACT_LEDGE_SIZE)
 	--print("TRIS: " .. ledge.n_triangles, ledge.n_triangles * 3)
 	local tri_base = f:Tell()
 	for i=1, ledge.n_triangles do
@@ -156,13 +156,13 @@ function LoadCompactLedge( f, ptr, load_points )
 			end
 			--print("EDGE: " .. edge.start .. " -> " .. edge.opposite)
 
-			edge.opposite = edge.addr + edge.opposite * PHY.IVPCompactEdge_t.sizeof
+			edge.opposite = edge.addr + edge.opposite * COMPACT_EDGE_SIZE
 
 			--print("\t", i, j, edge.opposite, edge.addr)
 
 			edge.is_virtual = band( edge.indices, 0x80000000 ) ~= 0
 			edge.indices = nil
-			edge_base = edge_base + PHY.IVPCompactEdge_t.sizeof
+			edge_base = edge_base + COMPACT_EDGE_SIZE
 			ledge.edge_lookup[edge.addr] = edge
 			
 		end
@@ -230,7 +230,7 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 				out_node.leaf = WalkTo( ptr + node.offset_compact_ledge, false )
 			end
 			if node.offset_right_node ~= 0 then
-				out_node.left = WalkTo( ptr + PHY.IVPCompactLedgeTreeNode_t.sizeof, true )
+				out_node.left = WalkTo( ptr + COMPACT_LEDGE_NODE_SIZE, true )
 				out_node.right = WalkTo( ptr + node.offset_right_node, true )
 			end
 			return out_node
@@ -250,14 +250,14 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 	out_surface.root = root
 	out_surface.points = {}
 
-	local point_addr = base + PHY.IVPCompactSurface_t.sizeof +
-	num_ledges * PHY.IVPCompactLedge_t.sizeof +
-	num_tris * PHY.IVPCompactTriangle_t.sizeof
+	local point_addr = base + COMPACT_SURFACE_SIZE +
+	num_ledges * COMPACT_LEDGE_SIZE +
+	num_tris * COMPACT_TRIANGLE_SIZE
 
 	local point_bytes = (surf.byte_size - (point_addr - base)) - 
-	num_nodes * PHY.IVPCompactLedgeTreeNode_t.sizeof
+	num_nodes * COMPACT_LEDGE_NODE_SIZE
 
-	local num_points = point_bytes / PHY.IVPCompactPolyPoint_t.sizeof
+	local num_points = point_bytes / COMPACT_POINT_SIZE
 
 	f:Seek(point_addr)
 

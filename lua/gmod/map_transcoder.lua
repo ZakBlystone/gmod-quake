@@ -1507,14 +1507,14 @@ end
     coroutine.yield("Build VPhysics Surface")
 
     s = SysTime()
-    local surf = ivp.SurfaceBuilder_Ledge_Soup()
+    local surf = ivp.CompactLedgeSoup()
     for _, ledge in ipairs(brush_ledges) do surf:AddLedge(ledge) end
     local compiled_surface = surf:Compile()
     print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
 
     local water_surfaces = {}
     for _, ledge in ipairs(water_ledges) do
-        local water_surf = ivp.SurfaceBuilder_Ledge_Soup()
+        local water_surf = ivp.CompactLedgeSoup()
         water_surf:AddLedge(ledge)
         assert(ledge.surface_plane ~= nil)
         assert(ledge.contents ~= nil)
@@ -1527,7 +1527,7 @@ end
         local model_brushes = GrabBrushes(src_map.models[i])
         local model_ledges = BrushesToLedges( model_brushes, 0xFFFFFFFF )
 
-        local model_surf = ivp.SurfaceBuilder_Ledge_Soup()
+        local model_surf = ivp.CompactLedgeSoup()
         for _, ledge in ipairs(model_ledges) do model_surf:AddLedge(ledge) end
         local compiled_surface = model_surf:Compile()
         model_surfaces[#model_surfaces+1] = compiled_surface

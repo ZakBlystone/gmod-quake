@@ -38,3 +38,10 @@ IVPCompactLedgeTreeNode_t = Struct({
 
 assert( IVPCompactLedge_t.sizeof == 16 )
 assert( IVPCompactTriangle_t.sizeof == 16 )
+
+COMPACT_SURFACE_SIZE = 48
+COMPACT_EDGE_SIZE = 4
+COMPACT_LEDGE_SIZE = 16
+COMPACT_TRIANGLE_SIZE = 16
+COMPACT_LEDGE_NODE_SIZE = 28
+COMPACT_POINT_SIZE = 16

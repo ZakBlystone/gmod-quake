@@ -3,22 +3,6 @@ module("ivp", package.seeall)
 local lshift = bit.lshift
 local bor = bit.bor
 
--- POINTSOUP_PLANE
-local meta = {}
-meta.__index = meta
-
-function meta:Init( normal, points )
-    self.normal = normal
-    self.points = points
-    return self
-end
-
-function PS_Plane( normal, points )
-
-    return setmetatable({}, meta):Init( normal, points )
-
-end
-
 local function GetOffsetFromPointlist( points, point )
 
     for k, v in ipairs(points) do
@@ -42,71 +26,14 @@ local function GetOffsetFromLinelist( lines, point1, point2 )
 
 end
 
--- Triangle generation really wants these to be counter-clockwise
-function GeneratePointSoupPlanes( points, planes )
-
-    local out = {}
-    local rm_planes = k
-    for _, plane in ipairs(planes) do
-
-        local plane_points = {}
-        local center = Vector(0,0,0)
-        for _, point in ipairs(points) do
-
-            local d = plane.normal:Dot( point ) + plane.dist
-            if math.abs(d) < 0.0001 then
-                plane_points[#plane_points+1] = point
-                center:Add(point)
-            end
-
-        end
-
-        -- plane doesn't define a surface
-        if #plane_points < 3 then error("Plane does not define surface") end
-
-        center:Div(#plane_points)
-
-        local farthest = 0
-        local fpoint = nil
-        for _, p in ipairs(points) do
-            local d = p:DistToSqr(center)
-            if d > farthest then
-                farthest = d
-                fpoint = p
-            end
-        end
-
-        local x = (fpoint - center)
-        x:Normalize()
-        local y = x:Cross(plane.normal)
-        y:Normalize()
-
-        local function pa(point)
-            local dx = x:Dot( point - center )
-            local dy = y:Dot( point - center )
-            return math.atan2(dy, dx) --* 57.3
-        end
-
-        table.sort(plane_points, function(a,b)
-            return pa(a) > pa(b)
-        end)
-
-        --[[for _,v in ipairs(plane_points) do
-            debugoverlay.Box(vphys.Pos2HL(v), Vector(-5,-5,-5), Vector(5,5,5), 5.0, Color(255,255,100))
-        end]]
-
-        out[#out+1] = PS_Plane( plane.normal, plane_points )
-
-    end
-
-    return out
-
-end
-
--- Plane contains list of points that lie on plane
+-- Each entry in 'planes' (normal, points) contains normal and list of points that define that plane
 function PlanesToTemplate( points, planes )
 
-    local template = Template_Polygon()
+    local template = {
+        points = {},
+        lines = {},
+        surfaces = {},
+    }
     
     for _, point in ipairs( points ) do
 
@@ -125,7 +52,17 @@ function PlanesToTemplate( points, planes )
     for k, plane in ipairs( planes ) do
 
         local face_vertex_count = #plane.points
-        local surf = Template_Surface( face_vertex_count )
+        local surf = {
+            normal = Vector(0,0,0),
+            lines = {},
+            reverse_line = {},
+        }
+
+        -- possibly not needed?
+        for i=1, face_vertex_count do
+            surf.lines[#surf.lines+1] = 0
+            surf.reverse_line[#surf.reverse_line+1] = 0
+        end
 
         template.surfaces[k] = surf
 

@@ -137,8 +137,6 @@ function meta:Init()
     self.terminal_spheres = {}
     self.extents_min = Vector(math.huge, math.huge, math.huge)
     self.extents_max = Vector(-math.huge, -math.huge, -math.huge)
-    self.smallest_radius = math.huge
-    self.longest_axis = 0
     self.num_nodes = 0
     self.num_terminal_spheres = 0
 
@@ -193,8 +191,6 @@ function meta:LedgesToBoxesAndSpheres()
         self.spheres_cluster[n].next = n+1
         self.spheres_cluster[n].sphere = sphere
 
-
-        self.smallest_radius = math.min(sphere.radius, self.smallest_radius)
         self.terminal_spheres[#self.terminal_spheres+1] = sphere
 
         n = n + 1
@@ -202,23 +198,6 @@ function meta:LedgesToBoxesAndSpheres()
     end
 
     self.spheres_cluster[n-1].next = 1
-
-    if #self.ledges > 1 then
-        local ext = self.extents_max - self.extents_min
-        if ext.x < ext.y then
-            if ext.y < ext.z then
-                self.longest_axis = 3
-            else
-                self.longest_axis = 2
-            end
-        else
-            if ext.x < ext.z then
-                self.longest_axis = 3
-            else
-                self.longest_axis = 1
-            end
-        end
-    end
 
 end
 
@@ -397,23 +376,14 @@ function meta:ClusterSpheresTopDown()
 
 end
 
-local temp = Vector()
-local function point_compare_func(p, point)
-    temp:Set(p.v)
-    temp:Sub(point.v)
-    if temp:LengthSqr() < 0.0001 then return true end
-    return false
-end
---function meta:
-
 function meta:LayoutCompactSurface()
 
     self.surface = CompactSurface()
     self.surface.tmp_ledges = {}
 
-    local cs_header_size = IVPCompactSurface_t.sizeof
+    local cs_header_size = COMPACT_SURFACE_SIZE
     local cs_estimated_ledgelist = 0
-    local cs_ledge_tree_size = self.num_nodes * IVPCompactLedgeTreeNode_t.sizeof
+    local cs_ledge_tree_size = self.num_nodes * COMPACT_LEDGE_NODE_SIZE
     local num_triangles = 0
     local num_ledges = 0
     local num_points = 0
@@ -428,7 +398,7 @@ function meta:LayoutCompactSurface()
     local s = SysTime()
 
     local old_num_points = 0
-    local point_hash = PointHash(point_compare_func)
+    local point_hash = PointHash()
     for _, sphere in ipairs(self.terminal_spheres) do
         local source = sphere.compact_ledge
         local source_points = source:TakePoints()
@@ -465,13 +435,13 @@ function meta:LayoutCompactSurface()
     --print("  Build point-list took: " .. (SysTime() - s) * 1000 .. "ms " .. old_num_points .. " -> " .. num_points )
 
     local cs_point_addr = cs_header_size +
-        num_triangles * IVPCompactTriangle_t.sizeof +
-        num_ledges * IVPCompactLedge_t.sizeof
+        num_triangles * COMPACT_TRIANGLE_SIZE +
+        num_ledges * COMPACT_LEDGE_SIZE
 
     local cs_ledgelist_size = 
-        num_triangles * IVPCompactTriangle_t.sizeof +
-        num_ledges * IVPCompactLedge_t.sizeof +
-        num_points * IVPCompactPolyPoint_t.sizeof
+        num_triangles * COMPACT_TRIANGLE_SIZE +
+        num_ledges * COMPACT_LEDGE_SIZE +
+        num_points * COMPACT_POINT_SIZE
 
     for _, sphere in ipairs(self.terminal_spheres) do
         local source = sphere.compact_ledge
@@ -480,13 +450,13 @@ function meta:LayoutCompactSurface()
         source:SetOffsetLedgePoints( cs_point_addr - ptr )
         source.tmp_addr = ptr
         lookup[source] = ptr
-        ptr = ptr + IVPCompactLedge_t.sizeof
+        ptr = ptr + COMPACT_LEDGE_SIZE
         for _, v in ipairs(source.tmp_triangles) do
             lookup[v] = ptr
-            ptr = ptr + UINT32.sizeof
+            ptr = ptr + 4
             for i=1, 3 do
                 lookup[v.edges[i]] = ptr
-                ptr = ptr + IVPCompactEdge_t.sizeof
+                ptr = ptr + COMPACT_EDGE_SIZE
             end
         end
         --ptr = ptr + ledge_size
@@ -508,7 +478,7 @@ function meta:LayoutCompactSurface()
     self.surface.size = cs_real_size
 
     for k, point in ipairs(self.surface.tmp_points) do
-        lookup[point] = cs_point_addr + (k-1) * IVPCompactPolyPoint_t.sizeof
+        lookup[point] = cs_point_addr + (k-1) * COMPACT_POINT_SIZE
     end
 
     self.point_addr = cs_point_addr
@@ -517,7 +487,7 @@ function meta:LayoutCompactSurface()
         local node = CompactLedgeTreeNode()
         node.tmp_addr = ptr
         lookup[node] = ptr
-        ptr = ptr + IVPCompactLedgeTreeNode_t.sizeof
+        ptr = ptr + COMPACT_LEDGE_NODE_SIZE
         self.surface.tmp_nodes[#self.surface.tmp_nodes+1] = node
     end
 
@@ -593,9 +563,9 @@ function meta:Validate(strict)
 
     local lookup = self.ptr_lookup
     local pointaddr = self.point_addr
-    local size_tri = IVPCompactTriangle_t.sizeof
-    local size_ledge = IVPCompactLedge_t.sizeof
-    local size_edge = IVPCompactEdge_t.sizeof
+    local size_tri = COMPACT_TRIANGLE_SIZE
+    local size_ledge = COMPACT_LEDGE_SIZE
+    local size_edge = COMPACT_EDGE_SIZE
     for ledgenum, ledge in ipairs(self.surface.tmp_ledges) do
         local ledgeptr = lookup[ledge]
         assert( bit.band(ledgeptr, 0xF) == 0, "Invalid ledge address " .. ledgenum .. " " .. ledgeptr )
@@ -653,7 +623,7 @@ function meta:Compile()
 
 end
 
-function SurfaceBuilder_Ledge_Soup()
+function CompactLedgeSoup()
 
     return setmetatable({}, meta):Init()
 

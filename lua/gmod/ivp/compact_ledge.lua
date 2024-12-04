@@ -128,8 +128,12 @@ function meta:SetOffsetLedgePoints(offset)
     self.c_point_offset = offset
 end
 
-function meta:SetSize(size)
-    assert(size > 0 and band(size, 0xF) == 0)
+function meta:UpdateSize()
+    local size = COMPACT_LEDGE_SIZE
+    size = size + COMPACT_TRIANGLE_SIZE * self.n_triangles
+    size = size + COMPACT_POINT_SIZE * #self.tmp_points
+
+    assert(size >= 0 and bit.band(size, 0xF) == 0)
     self.size_div_16 = rshift(size, 4)
     self.data = band(self.data, 0x000000FF)
     self.data = bor(self.data, lshift(self.size_div_16, 8))
@@ -140,12 +144,10 @@ function meta:GetSize()
 end
 
 function meta:TakePoints()
-
     local t = self.tmp_points
-    self:SetSize( self:GetSize() - (#t * IVPCompactPolyPoint_t.sizeof) )
     self.tmp_points = {}
+    self:UpdateSize()
     return t
-
 end
 
 function meta:Write(stream)
@@ -186,53 +188,32 @@ function CompactLedge()
     return setmetatable({}, meta):Init()
 end
 
+function PackCompactLedge( triangles )
 
-local meta = {}
-meta.__index = meta
+    local n_triangles = #triangles
+    local n_points = 0
+    local c_triangles = {}
+    local c_points = {}
 
-local temp = Vector()
-local function point_compare_func(p, point)
-    temp:Set(p.v)
-    temp:Sub(point.v)
-    if temp:LengthSqr() < 0.0001 then return true end
-    return false
-end
+    local mins = Vector(math.huge, math.huge, math.huge)
+    local maxs = Vector(-math.huge, -math.huge, -math.huge)
 
-function meta:Init()
-
-    self.edge_hash = {}
-    self.points = {}
-    self.triangles = {}
-    self.point_count = 0
-    self.edge_count = 0
-    self.n_triangles = 0
-    self.tmp_mins = Vector()
-    self.tmp_maxs = Vector()
-    return self
-end
-
-function meta:Prepare( triangles )
-
-    self.n_triangles = #triangles
-
-    self.tmp_mins:SetUnpacked(math.huge, math.huge, math.huge)
-    self.tmp_maxs:SetUnpacked(-math.huge, -math.huge, -math.huge)
-
-    local edge_hash = self.edge_hash
-    local point_hash = PointHash(point_compare_func)
+    local edge_hash = {}
+    local point_hash = PointHash()
     for k, tri in ipairs(triangles) do
+
         tri.index = k-1
         local e = tri.edges[1]
         for i=1, 3 do
             local p, idx = point_hash:FindPoint(e.start_point) 
             if p == nil then
-                e.start_point.compact_index = self.point_count
-                self.point_count = self.point_count + 1
+                e.start_point.compact_index = n_points
+                n_points = n_points + 1
                 point_hash:AddPoint(e.start_point)
-                self.points[#self.points+1] = e.start_point
+                c_points[n_points] = e.start_point
                 local v = e.start_point.v
-                util.v_min(self.tmp_mins, v)
-                util.v_max(self.tmp_maxs, v)
+                util.v_min(mins, v)
+                util.v_max(maxs, v)
             else
                 e.start_point.compact_index = idx-1
             end
@@ -241,10 +222,8 @@ function meta:Prepare( triangles )
 
     end
 
-    -- edge.start_point_index
-    -- edge.opposite_index
-    -- edge.is_virtual
     for k, tri in ipairs(triangles) do
+
         local c_tri = CompactTriangle()
         
         c_tri:SetTriIndex( tri.index )
@@ -254,7 +233,6 @@ function meta:Prepare( triangles )
             print("no valid pierce index")
         end
 
-        -- edges
         local e = tri.edges[1]
         for i=1, 3 do
             local c_edge = c_tri.edges[i]
@@ -264,16 +242,16 @@ function meta:Prepare( triangles )
             assert(edge_hash[e] == nil)
             edge_hash[e] = ((k-1) * 4) + i
             --print(edge_hash[e])
-            self.edge_count = self.edge_count + 1
             e = e.next
         end
 
-        self.triangles[#self.triangles+1] = c_tri
+        c_triangles[#c_triangles+1] = c_tri
+
     end
 
     for k, tri in ipairs(triangles) do
-        local c_tri = self.triangles[k]
-        -- edges
+
+        local c_tri = c_triangles[k]
         local e = tri.edges[1]
         for i=1, 3 do
             local c_edge = c_tri.edges[i]
@@ -286,30 +264,21 @@ function meta:Prepare( triangles )
             --print(c_edge.start_point_index .. " -> " .. c_edge.opposite_index .. " (" .. opp_index .. ")" .. " [" .. edge_hash[e])
             e = e.next
         end
+
     end
 
-end
 
-function meta:Generate()
-
-    local size = IVPCompactLedge_t.sizeof
-    size = size + IVPCompactTriangle_t.sizeof * self.n_triangles
-    size = size + IVPCompactPolyPoint_t.sizeof * self.point_count
-
-    local ptr = 0
-    ptr = ptr + IVPCompactLedge_t.sizeof
-    ptr = ptr + IVPCompactTriangle_t.sizeof * self.n_triangles
-
+    local ptr = COMPACT_LEDGE_SIZE + COMPACT_TRIANGLE_SIZE * n_triangles
     local c_ledge = CompactLedge()
-    c_ledge.n_triangles = self.n_triangles
-    c_ledge.tmp_triangles = self.triangles
-    c_ledge.tmp_points = self.points
-    c_ledge.tmp_mins:Set(self.tmp_mins)
-    c_ledge.tmp_maxs:Set(self.tmp_maxs)
-    c_ledge:SetSize(size)
+    c_ledge.n_triangles = n_triangles
+    c_ledge.tmp_triangles = c_triangles
+    c_ledge.tmp_points = c_points
+    c_ledge.tmp_mins:Set(mins)
+    c_ledge.tmp_maxs:Set(maxs)
+    c_ledge:UpdateSize()
     c_ledge:SetOffsetLedgePoints(ptr)
 
-    assert(c_ledge.n_triangles == #self.triangles, "Invalid triangle count")
+    assert(c_ledge.n_triangles == #triangles, "Invalid triangle count")
 
 
     --print(#self.points .. " points")
@@ -317,11 +286,5 @@ function meta:Generate()
     --print("SIZE: " .. size)
 
     return c_ledge
-
-end
-
-function Compact_Ledge_Generator()
-
-    return setmetatable({}, meta):Init()
 
 end
