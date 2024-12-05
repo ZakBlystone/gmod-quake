@@ -730,7 +730,7 @@ function Transcode_Quake2( src_map, map_name, no_textures )
 
     for _,f in ipairs( src_map.faces ) do
         local nrm = src_map.planes[ f.plane+1 ].normal
-        if f.side == 1 then nrm = nrm * -1 end
+        if f.plane_side ~= 0 then nrm = nrm * -1 end
 
         local idx = insert_normal(nrm)
         normal_indices[#normal_indices+1] = idx

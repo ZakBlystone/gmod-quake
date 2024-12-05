@@ -21,7 +21,6 @@
 
 
 ## Rendering Bugs
-- flashlight does not illuminate some level surfaces
 - monsters will sometimes teleport around as they enter PVS due to interpolation issues
 - gibs will not settle sometimes and continue spinning in-place
 - sometimes being underwater will cause above-water world to not render
@@ -72,6 +71,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- flashlight does not illuminate some level surfaces [FIXED]
 - unlit ceilings on waste3.bsp (also contents_water???) [FIXED]
 - item drops are spawning at origin sometimes (noticable on base2.bsp) [FIXED]
 - double crusher doors are doing a LOT of damage, check this [FIXED]
