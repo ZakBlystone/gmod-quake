@@ -19,6 +19,8 @@ function WAL_Info( path )
 
 	local tobyte = string.byte
 	local stream, base, size = FS_Open( path )
+	if not stream then return nil end
+
 	local wal = WAL.MipTex.read(stream)
 	return wal
 
@@ -30,6 +32,8 @@ function WAL_Load( path )
 
 	local tobyte = string.byte
 	local stream, base, size = FS_Open( path )
+	if not stream then return nil end
+
 	local wal = WAL.MipTex.read(stream)
 
 	local image = {}

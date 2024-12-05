@@ -1098,6 +1098,7 @@ function Transcode_Quake2( src_map, map_name, no_textures )
         local stretch_u = 1
         local stretch_v = 1
         local info = quake2.WAL_Info( "textures/" .. t.name .. ".wal" )
+        info = info or {width = 16, height = 16}
 
         if info ~= nil then
             stretch_u = util.NextPowerOfTwo(info.width) / info.width
@@ -1177,6 +1178,8 @@ function Transcode_Quake2( src_map, map_name, no_textures )
     local reflectivity = Vector(1,1,1)
     for _,v in ipairs(__texdata_table) do
         local info = quake2.WAL_Info( "textures/" .. v.name .. ".wal" )
+        info = info or {width = 16, height = 16}
+
         point3f(reflectivity)
         int32( v.idx ) -- string table
         if dev_textures then

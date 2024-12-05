@@ -330,6 +330,7 @@ end
 function BSP_Load(path)
 
 	local stream, base, size = FS_Open(path)
+	assert(stream ~= nil, "BSP does not exist: " .. path)
 
 	m_ptr, m_stack = 1, {}
 	m_size = size
@@ -343,7 +344,7 @@ function BSP_Load(path)
 		local l = bsp.lumps[x+1]
 		m_ptr = l.offset + 1
 		local num = l.length / (size or 1)
-		assert(num == math.floor(num))
+		assert(num == math.floor(num), "Bad lump size " .. num .. " on lump " .. x)
 		return num
 	end
 

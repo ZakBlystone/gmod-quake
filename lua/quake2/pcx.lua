@@ -199,6 +199,8 @@ function PCX_GetPalette() return COLOR_PALETTE end
 function PCX_Info( path )
 
 	local stream, base, size = FS_Open( path )
+	if stream == nil then error("PCX does not exist: " .. path) end
+
 	local head = PCX.Header.read(stream)
 	if head.version ~= 5 or 
 		head.manufacturer ~= 0x0a or
@@ -227,6 +229,8 @@ function PCX_Load( path, pal )
 	if image_cache[path] then return image_cache[path] end
 
 	local stream, base, size = FS_Open( path )
+	if stream == nil then error("PCX does not exist: " .. path) end
+
 	local head = PCX.Header.read(stream)
 	if head.version ~= 5 or 
 		head.manufacturer ~= 0x0a or

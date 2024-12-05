@@ -227,6 +227,11 @@ local function resolve_color(tr)
         local wal = wal_cache[tr.texinfo.name]
         if not wal then
             wal = quake2.WAL_Load( "textures/" .. tr.texinfo.name .. ".wal" )
+            wal = wal or {
+                width = 1,
+                height = 1,
+                data = {0},
+            }
             wal_cache[tr.texinfo.name] = wal
         end
 

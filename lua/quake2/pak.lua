@@ -40,11 +40,14 @@ end
 
 function PAK_Open( path )
 
-	local entry = library[string.lower(path)]
-	if not entry then error("file not found in pak files: " .. path) end
-	local stream = file.Open( entry.pak, "rb", "DATA" )
-	stream:Seek( entry.offset )
-	return stream, entry.offset, entry.size
+    local entry = library[string.lower(path)]
+    if not entry then 
+        ErrorNoHalt("file not found in pak files: " .. path .. "\n") 
+        return nil
+    end
+    local stream = file.Open( entry.pak, "rb", "DATA" )
+    stream:Seek( entry.offset )
+    return stream, entry.offset, entry.size
 
 end
 

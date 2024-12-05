@@ -123,6 +123,8 @@ if CLIENT then
         print("LOADING SP2: " .. tostring(path))
 
         local stream, base, size = FS_Open( path )
+        if not stream then error(path .. ": does not exist") end
+
         local sprite = {}
 
         local head = SP2.Header.read(stream)

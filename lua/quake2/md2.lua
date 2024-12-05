@@ -356,6 +356,8 @@ function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
     local s = SysTime()
 
     local stream, base, size = FS_Open( path )
+    if stream == nil then return nil end
+
     local model = {}
 
     binread.begin_str( stream:Read(68) )
