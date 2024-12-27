@@ -8,7 +8,7 @@ ENT.Base = "q2_base_brush"
 ENT.PrintName = "Quake 2 Train"
 ENT.Author = "Zak"
 ENT.AutomaticFrameAdvance = true
-ENT.Interpolated = false
+ENT.Interpolated = true
 ENT.PhysVirtual = true
 ENT.ShouldCreateClientPhysics = true
 
