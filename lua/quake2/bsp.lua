@@ -349,6 +349,7 @@ function BSP_Load(path)
 	end
 
 	return {
+		name = string.GetFileFromFilename(path):gsub("%..*", ""),
 		entities = charstr(lseek(LUMP_ENTITIES)),
 		planes = array_of(plane, lseek(LUMP_PLANES, 20)),
 		verts = array_of(point3f, lseek(LUMP_VERTICES, 12)),

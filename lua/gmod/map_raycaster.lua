@@ -142,7 +142,7 @@ function meta:Trace(tdata)
             local child0 = node.back >= 0 and nodes[ node.back+1 ] or leafs[ -node.back ]
             local child1 = node.front >= 0 and nodes[ node.front+1 ] or leafs[ -node.front ]
 
-            local t = denom ~= 0 and dist / denom or 0
+            local t = denom ~= 0 and dist / denom or math.huge
             if 0 <= t and t <= tmax then
 
                 if t >= tmin then
@@ -252,6 +252,7 @@ function meta:SetupCamera()
 
     local entities = quake2.BSP_ParseEntities(self.bsp)
     local camera_entity = nil
+    local worldspawn = nil
 
     for _,v in ipairs(entities) do
         if v.classname == "info_player_intermission" then
@@ -262,6 +263,7 @@ function meta:SetupCamera()
     if camera_entity == nil then print("NO CAMERA FOUND!") end
     if not camera_entity then
         for _,v in ipairs(entities) do
+            if v.targetname ~= nil then continue end
             if v.classname == "info_player_start" then
                 camera_entity = v
                 break
@@ -270,7 +272,52 @@ function meta:SetupCamera()
     end
 
     self.camera_entity = camera_entity
-    if camera_entity then print("FOUND CAMERA!") end
+    if camera_entity then 
+        print("FOUND CAMERA!")
+        self.camera_angles = self.camera_entity.angles or self.camera_entity.angle
+        self.camera_origin = Vector(self.camera_entity.origin)
+
+        -- cool idea; what if some of the level intermission cameras were
+        -- placed inside walls n shit. >:(
+        if self.bsp.name == "fact1" then
+            self.camera_origin:SetUnpacked(1037, 1100, 222)
+        elseif self.bsp.name == "jail5" then
+            self.camera_origin:SetUnpacked(-859, 1900, -232)
+        elseif self.bsp.name == "space" then
+            self.camera_angles:SetUnpacked(0, 160, 0)
+        end
+
+        local tr = {
+            start = Vector(self.camera_origin),
+            dir = Vector(0,0,1),
+            tmin = 0,
+            tmax = 8,
+            mask = bit.bor(CONTENTS_SOLID, CONTENTS_WINDOW),
+            model = 1,
+        }
+
+        -- fix most cases where camera is in floor or ceiling
+        local ok = false
+        for i=1, 8 do
+            self:Trace(tr)
+            if not tr.hit then ok = true break end
+            tr.start:Add( tr.dir * 8 )
+        end
+
+        if not ok then
+            tr.start = Vector(self.camera_origin)
+            tr.dir.z = -1
+            for i=1, 8 do
+                self:Trace(tr)
+                if not tr.hit then ok = true break end
+                tr.start:Add( tr.dir * 8 )
+            end
+        end
+
+        self.camera_origin = tr.start + tr.dir * tr.t
+        --print(self.camera_entity.origin.z - self.camera_origin.z)
+
+    end
     return self
 
 end
@@ -295,8 +342,8 @@ function meta:RenderMapIcon(ox,oy,w,h,pixels)
     end
 
     if self.camera_entity then
-        tr.start = self.camera_entity.origin
-        ang = self.camera_entity.angles or self.camera_entity.angle
+        tr.start = self.camera_origin
+        ang = self.camera_angles
     end
 
     tr.dir = ang:Forward()
