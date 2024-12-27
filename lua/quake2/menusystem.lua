@@ -16,6 +16,14 @@ local menu_names = {
     "m_main_quit",
 }
 
+local menu_enabled = {
+    true,
+    false,
+    false,
+    false,
+    true,
+}
+
 local function M_MenuSound(snd)
 
     sound.PlayFile("sound/" .. snd, "mono", function(chan) end)
@@ -122,8 +130,8 @@ end
 
 function M_AllowBackout()
 
-    --return game.GetMap() ~= "quake2_start" or cvar_allow_backout:GetBool()
-    return true
+    return game.GetMap() ~= "quake2_start" or cvar_allow_backout:GetBool()
+    --return true
 
 end
 
@@ -208,10 +216,19 @@ function m_main:draw(state)
     local ystart = state.vidheight / (2 * scale) - 110
     local xoffset = (state.vidwidth / scale - widest + 70) / 2
 
+    surface.SetDrawColor(255,255,255,255)
+
     for k,v in ipairs(menu_names) do
         local selected = (k == self.cursor+1) and "_sel" or ""
+        if menu_enabled[k] then
+            surface.SetDrawColor(255,255,255,255)
+        else
+            surface.SetDrawColor(127,127,127,255)
+        end
         PCX_AtlasDraw(xoffset * scale, (ystart + (k-1) * 40 + 13) * scale,"q2_pics",v .. selected,scale)
     end
+
+    surface.SetDrawColor(255,255,255,255)
 
     M_DrawCursor(xoffset-25, ystart + self.cursor * 40 + 11, math.floor(RealTime() * 10) % 15)
 
@@ -231,7 +248,7 @@ end
 
 function mu_options:key(k)
 
-    if k == "down" then 
+    if k == "down" then
         self.cursor = (self.cursor + 1) % #self.options
     elseif k == "up" then
         self.cursor = (self.cursor - 1) % #self.options
