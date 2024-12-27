@@ -5,6 +5,7 @@ cvar_hull_trace_probe = CreateConVar("q2_debug_hull_probe", "0", FCVAR_ARCHIVE +
 cvar_locate_ents = CreateConVar("q2_debug_locate_ents", "", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 cvar_level_pause = CreateConVar("q2_level_pause", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_level_debugpvs = CreateConVar("q2_debug_pvs", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 local FRAMETIME = 1/10
 local DEBUG_TOOL_HULL_PROBE = 0
@@ -1047,6 +1048,7 @@ if SERVER then
     end
 
     local laser_classname = "q2_target_laser"
+    local speaker_classname = "q2_target_speaker"
     local function level_sync_send_entity(t, ed, pl_bit, full)
 
         local sync_bits = 0
@@ -1084,6 +1086,12 @@ if SERVER then
 
             if bit.band(sync_bits, SYNC_EVENT) ~= 0 then
                 net.WriteUInt(t.event, 8)
+            end
+        else
+            if t.classname ~= speaker_classname then
+                net.WriteBit(true)
+                net.WriteUInt(0, SYNC_NUMBITS)
+                net.WriteUInt(t.index, 12)
             end
         end
 
@@ -1322,9 +1330,29 @@ if SERVER then
 
                     if level_sync_send_entity(t, ed, pl_bit, full) ~= 0 then
                         --print("SYNC: " .. tostring(v) .. " : " .. tostring(t.index))
+                        if cvar_level_debugpvs:GetBool() then
+                            debugoverlay.Cross(t.origin or Vector(), 10, 0.1, Color(0,255,0), true)
+                        end
+                    else
+                        if cvar_level_debugpvs:GetBool() then
+                            debugoverlay.Cross(t.origin or Vector(), 10, 0.1, Color(255,255,0), true)
+                        end
+                    end
+
+                else
+
+                    if cvar_level_debugpvs:GetBool() then
+                        debugoverlay.Cross(t.origin or Vector(), 10, 0.1, Color(255,0,0), true)
                     end
 
                 end
+
+                if cvar_level_debugpvs:GetBool() then
+                    if t.classname ~= speaker_classname then
+                        debugoverlay.Text(t.origin or Vector(), tostring(t.classname), 0.1, false)
+                    end
+                end
+
             end
             net.WriteBit(false)
 
@@ -1694,8 +1722,14 @@ else
             if full then ed.old_frame = net.ReadUInt(16) end
         end
 
+        ed.pvs_active = true
+
         if bit.band(sync_bits, SYNC_EVENT) ~= 0 then
             ed.event = net.ReadUInt(8)
+
+            if ed.event == EV_OTHER_TELEPORT then
+                ed.old_origin:Set( ed.new_origin )
+            end
         end
 
     end
@@ -1835,6 +1869,8 @@ else
                 ed.old_origin:Set(ed.new_origin)
                 ed.old_frame = ed.new_frame
             end
+
+            ed.pvs_active = false
         end
 
         for i=1, 2048 do

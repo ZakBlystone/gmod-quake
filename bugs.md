@@ -18,10 +18,9 @@
 - player can use items while dead (and I think they persist across checkpoints?)
 - activating items might need debounce
 - airout time probably getting messed up by loads (player doesn't gasp breaching water surface)
-
+- looping sounds don't reset on save-load
 
 ## Rendering Bugs
-- monsters will sometimes teleport around as they enter PVS due to interpolation issues
 - gibs will not settle sometimes and continue spinning in-place
 - sometimes being underwater will cause above-water world to not render
 - sometimes translucents do not sort properly against entities / world
@@ -71,6 +70,7 @@
 - func_train hitches on each path_corner
 
 ## Fixed Stuff
+- monsters will sometimes teleport around as they enter PVS due to interpolation issues [FIXED]
 - flashlight does not illuminate some level surfaces [FIXED]
 - unlit ceilings on waste3.bsp (also contents_water???) [FIXED]
 - item drops are spawning at origin sometimes (noticable on base2.bsp) [FIXED]

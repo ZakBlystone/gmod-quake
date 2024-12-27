@@ -10,6 +10,15 @@ ENT.Base = "q2_base_entity"
 ENT.PrintName = "Quake 2 Door Trigger"
 ENT.Author = "Zak"
 
+function ENT:UpdateTransmitState()
+
+    if cvar_show_door_triggers and cvar_show_door_triggers:GetInt() ~= 0 then
+        return TRANSMIT_ALWAYS
+    end
+    return TRANSMIT_NEVER
+
+end
+
 function ENT:Initialize()
 
     BaseClass.Initialize(self)

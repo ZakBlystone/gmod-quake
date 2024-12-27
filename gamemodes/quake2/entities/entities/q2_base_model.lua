@@ -65,6 +65,9 @@ if ( SERVER ) then return end
 
 function ENT:Draw()
 
+    local ed = level_get_edict_data(self:EntIndex())
+    if not ed.pvs_active then return end
+
     BaseClass.Draw(self)
 
     --local mins, maxs = self:GetCollisionBounds()
@@ -73,7 +76,6 @@ function ENT:Draw()
     
     local old_frame, new_frame = self.old_frame, self.new_frame
     if not self.Animated then
-        local ed = level_get_edict_data(self:EntIndex())
         old_frame = ed.new_frame
         new_frame = ed.new_frame
     end
