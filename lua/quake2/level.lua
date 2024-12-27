@@ -1349,7 +1349,10 @@ if SERVER then
 
                 if cvar_level_debugpvs:GetBool() then
                     if t.classname ~= speaker_classname then
-                        debugoverlay.Text(t.origin or Vector(), tostring(t.classname), 0.1, false)
+                        local only_class = cvar_ent_show_class:GetString()
+                        if only_class == "" or only_class == t.classname then
+                            debugoverlay.Text(t.origin or Vector(), tostring(t.classname), 0.1, false)
+                        end
                     end
                 end
 
