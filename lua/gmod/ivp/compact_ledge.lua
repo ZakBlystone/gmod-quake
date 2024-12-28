@@ -6,186 +6,72 @@ local bor = bit.bor
 local bnot = bit.bnot
 local band = bit.band
 
--- COMPACT EDGE
-local meta = {}
-meta.__index = meta
-
-function meta:Init()
-    self.start_point_index = 0 --16
-    self.opposite_index = 0 --15
-    self.is_virtual = 0 --1
-    self.indices = 0
-    return self
-end
-
-function meta:SetStartPointIndex(val) 
-    assert(val >= 0 and val < 0x1p16, "INVALID INDEX: " .. val)
-    self.indices = band(self.indices, 0xFFFF0000)
-    self.indices = bor(self.indices, val) 
-    self.start_point_index = val 
-end
-
-function meta:SetOppositeIndex(val) 
-    assert(val >= -(0x1p14)+1 and val < 0x1p14-1)
-    self.opposite_index = val
-    val = band(val, 0x00007FFF)
-    self.indices = band(self.indices, 0x8000FFFF)
-    self.indices = bor(self.indices, lshift(val,16))
-end
-
-function meta:SetIsVirtual(val)
-    self.indices = band(self.indices, 0x7FFFFFFF)
-    if val then self.indices = bor(self.indices, 0x80000000) end
-    self.is_virtual = val
-end
-
-function CompactEdge()
-    return setmetatable({}, meta):Init()
-end
-
--- COMPACT TRIANGLE
-local meta = {}
-meta.__index = meta
-
-function meta:Init()
-    self.tri_index = 0 --12
-    self.pierce_index = 0 --12
-    self.material_index = 0 --7
-    self.is_virtual = 0 --1
-    self.indices = 0
-    self.edges = { CompactEdge(),CompactEdge(),CompactEdge() }
-    return self
-end
-
-function meta:SetTriIndex(val) 
-    assert(val >= 0 and val < 0x1p12) 
-    self.indices = band(self.indices, 0xFFFFF000)
-    self.indices = bor(self.indices, val) 
-    self.tri_index = val
-end
-
-function meta:SetPierceIndex(val) 
-    assert(val >= 0 and val < 0x1p12)
-    self.indices = band(self.indices, 0xFF000FFF)
-    self.indices = bor(self.indices, lshift(val, 12)) 
-    self.pierce_index = val
-end
-
-function meta:SetMaterialIndex(val) 
-    assert(val >= 0 and val < 0x1p7)
-    self.indices = band(self.indices, 0x80FFFFFF)
-    self.indices = bor(self.indices, lshift(val, 24))
-    self.material_index = val
-end
-
-function meta:SetIsVirtual(val)
-    self.indices = band(self.indices, 0x7FFFFFFF)
-    if val then self.indices = bor(self.indices, 0x80000000) end
-end
-
-function CompactTriangle()
-    return setmetatable({}, meta):Init()
-end
-
 -- COMPACT LEDGE
-local meta = {}
-meta.__index = meta
-
-function meta:Init()
-    self.c_point_offset = 0
-    self.ledgetree_node_offset = 0
-    self.size_div_16 = 0
-    self.n_triangles = 0
-    self.data = 0x04
-
-    self.tmp_triangles = nil
-    self.tmp_points = nil
-    self.tmp_mins = Vector()
-    self.tmp_maxs = Vector()
-    return self
+local function GetCompactEdgeBits(edge)
+    return bor(
+        edge.idx_start, 
+        lshift(edge.idx_opposite, 16),
+        edge.is_virtual and 0x80000000 or 0
+    )
 end
 
-function meta:IsTerminal()
-    return bit.band(self.data, 0x3) == 0
+local function GetCompactTriangleBits(tri, mtl)
+    return bor(
+        tri.idx_tri,
+        lshift(tri.idx_pierce, 12),
+        lshift(mtl or tri.idx_material, 24),
+        tri.is_virtual and 0x80000000 or 0
+    )
 end
 
-function meta:SetClientData(data)
-    self.client_data = data
+function GetCompactLedgeSize( ledge )
+
+    return COMPACT_LEDGE_SIZE
+    + COMPACT_TRIANGLE_SIZE * ledge.n_triangles
+    + COMPACT_POINT_SIZE * #ledge.tmp_points
+
 end
 
-function meta:SetMaterialIndex( idx )
-    for _, tri in ipairs(self.tmp_triangles) do
-        tri:SetMaterialIndex( idx )
-    end
-end
+function WriteCompactLedge( stream, ledge )
 
-function meta:GetBoundingBox()
-    return self.tmp_mins, self.tmp_maxs
-end
+    assert(bit.band(ledge.data, 0x0000000F) == 0x04)
 
-function meta:SetOffsetLedgePoints(offset)
-    assert(band(offset, 0xF) == 0)
-    self.c_point_offset = offset
-end
+    if ledge.client_data then ledge.ofs_treenode = ledge.client_data end
 
-function meta:UpdateSize()
-    local size = COMPACT_LEDGE_SIZE
-    size = size + COMPACT_TRIANGLE_SIZE * self.n_triangles
-    size = size + COMPACT_POINT_SIZE * #self.tmp_points
-
+    local size = GetCompactLedgeSize( ledge )
     assert(size >= 0 and bit.band(size, 0xF) == 0)
-    self.size_div_16 = rshift(size, 4)
-    self.data = band(self.data, 0x000000FF)
-    self.data = bor(self.data, lshift(self.size_div_16, 8))
-end
 
-function meta:GetSize()
-    return self.size_div_16 * 16
-end
+    local size_and_data = bor( band(ledge.data, 0xFF),  lshift(rshift(size, 4), 8) )
 
-function meta:TakePoints()
-    local t = self.tmp_points
-    self.tmp_points = {}
-    self:UpdateSize()
-    return t
-end
-
-function meta:Write(stream)
-
-    assert(bit.band(self.data, 0x0000000F) == 0x04)
-
-    if self.client_data then
-        assert(self:IsTerminal(), 
-        "Tried to apply client data on non-terminal ledge")
-        self.ledgetree_node_offset = self.client_data
-    end
-
-    stream:WriteLong(self.c_point_offset)
-    stream:WriteLong(self.ledgetree_node_offset)
-    stream:WriteULong(self.data)
-    stream:WriteShort(self.n_triangles)
+    stream:WriteLong(ledge.ofs_points)
+    stream:WriteLong(ledge.ofs_treenode)
+    stream:WriteULong(size_and_data)
+    stream:WriteShort(ledge.n_triangles)
     stream:WriteShort(0)
 
-    for _,tri in ipairs(self.tmp_triangles) do
-        stream:WriteULong(tri.indices)
-        stream:WriteULong(tri.edges[1].indices)
-        stream:WriteULong(tri.edges[2].indices)
-        stream:WriteULong(tri.edges[3].indices)
+    for _,tri in ipairs(ledge.tmp_triangles) do
+        stream:WriteULong(GetCompactTriangleBits(tri, ledge.idx_material))
+        stream:WriteULong(GetCompactEdgeBits(tri.edges[1]))
+        stream:WriteULong(GetCompactEdgeBits(tri.edges[2]))
+        stream:WriteULong(GetCompactEdgeBits(tri.edges[3]))
     end
 
-    for _,point in ipairs(self.tmp_points) do
+    for _,point in ipairs(ledge.tmp_points) do
         local v = point.v
         stream:WriteFloat(v.x)
         stream:WriteFloat(v.y)
         stream:WriteFloat(v.z)
         stream:WriteFloat(0)
-        print(" WL: point " .. v.x .. " : " .. v.y .. " : " .. v.z)
     end
 
 end
 
-function CompactLedge()
-    return setmetatable({}, meta):Init()
+function TakePointsFromLedge( ledge )
+
+    local t = ledge.tmp_points
+    ledge.tmp_points = {}
+    return t
+
 end
 
 function PackCompactLedge( triangles )
@@ -224,11 +110,22 @@ function PackCompactLedge( triangles )
 
     for k, tri in ipairs(triangles) do
 
-        local c_tri = CompactTriangle()
+        local c_tri = {
+            idx_tri = 0, --12
+            idx_pierce = 0, --12
+            idx_material = 0, --7
+            edges = {
+                { idx_start = 0, idx_opposite = 0 }, --16, 15
+                { idx_start = 0, idx_opposite = 0 },
+                { idx_start = 0, idx_opposite = 0 },
+            }
+        }
         
-        c_tri:SetTriIndex( tri.index )
+        assert(tri.index >= 0 and tri.index < 0x1p12)
+        c_tri.idx_tri = tri.index
         if tri.pierced ~= nil then
-            c_tri:SetPierceIndex( tri.pierced.index )
+            assert(tri.pierced.index >= 0 and tri.pierced.index < 0x1p12)
+            c_tri.idx_pierce = tri.pierced.index
         else
             print("no valid pierce index")
         end
@@ -236,7 +133,9 @@ function PackCompactLedge( triangles )
         local e = tri.edges[1]
         for i=1, 3 do
             local c_edge = c_tri.edges[i]
-            c_edge:SetStartPointIndex(e.start_point.compact_index)
+            local idx = e.start_point.compact_index
+            assert(idx >= 0 and idx < 0x1p16)
+            c_edge.idx_start = idx
             c_edge.tmp_edge = e
             e.compact_edge = c_edge
             assert(edge_hash[e] == nil)
@@ -257,11 +156,12 @@ function PackCompactLedge( triangles )
             local c_edge = c_tri.edges[i]
             local opp = e.opposite
             local opp_index = edge_hash[opp]
-            assert(opp_index ~= nil and opp_index > 0)
             local rel_index = opp_index - ((k-1) * 4 + i)
-            c_edge:SetOppositeIndex(rel_index)
+            assert(opp_index ~= nil and opp_index > 0)
+            assert(rel_index >= -(0x1p14)+1 and rel_index < 0x1p14-1)
+            c_edge.idx_opposite = rel_index
             c_edge.opposite = opp.compact_edge
-            --print(c_edge.start_point_index .. " -> " .. c_edge.opposite_index .. " (" .. opp_index .. ")" .. " [" .. edge_hash[e])
+            --print(c_edge.idx_start .. " -> " .. c_edge.idx_opposite .. " (" .. opp_index .. ")" .. " [" .. edge_hash[e])
             e = e.next
         end
 
@@ -269,14 +169,18 @@ function PackCompactLedge( triangles )
 
 
     local ptr = COMPACT_LEDGE_SIZE + COMPACT_TRIANGLE_SIZE * n_triangles
-    local c_ledge = CompactLedge()
-    c_ledge.n_triangles = n_triangles
-    c_ledge.tmp_triangles = c_triangles
-    c_ledge.tmp_points = c_points
-    c_ledge.tmp_mins:Set(mins)
-    c_ledge.tmp_maxs:Set(maxs)
-    c_ledge:UpdateSize()
-    c_ledge:SetOffsetLedgePoints(ptr)
+    assert(band(ptr, 0xF) == 0)
+
+    local c_ledge = {
+        ofs_points = ptr,
+        ofs_treenode = 0,
+        n_triangles = n_triangles,
+        data = 0x04,
+        tmp_triangles = c_triangles,
+        tmp_points = c_points,
+        tmp_mins = mins,
+        tmp_maxs = maxs,
+    }
 
     assert(c_ledge.n_triangles == #triangles, "Invalid triangle count")
 

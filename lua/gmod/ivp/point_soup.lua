@@ -3,15 +3,7 @@ module("ivp", package.seeall)
 local lshift = bit.lshift
 local bor = bit.bor
 
-local function GetOffsetFromPointlist( points, point )
-
-    for k, v in ipairs(points) do
-        if v == point then return k end
-    end
-    return 0
-
-end
-
+local function hash_key(a, b) return bor(lshift(a, 16),b) end
 local function GetOffsetFromLinelist( lines, point1, point2 )
 
     for k, v in ipairs(lines) do
@@ -35,10 +27,14 @@ function PlanesToTemplate( points, planes )
         surfaces = {},
     }
     
+    local offset_hash = {}
     for _, point in ipairs( points ) do
 
-        if GetOffsetFromPointlist( template.points, point ) == 0 then
-            template.points[#template.points+1] = point
+        local hash = util.hash_vec(point)
+        if not offset_hash[hash] then
+            local n = #template.points + 1
+            offset_hash[hash] = n
+            template.points[n] = point
         end
 
     end
@@ -47,7 +43,6 @@ function PlanesToTemplate( points, planes )
 
     local line_hash = {}
     local lines = {}
-    local function hash_key(a, b) return bor(lshift(a, 16),b) end
 
     for k, plane in ipairs( planes ) do
 
@@ -69,8 +64,8 @@ function PlanesToTemplate( points, planes )
         for i=1, face_vertex_count do
 
             local point = plane.points[i]
-            local offset_point_1 = GetOffsetFromPointlist(template.points, point)
-            assert(offset_point_1 ~= 0, "O: Point not found in list")
+            local offset_point_1 = offset_hash[util.hash_vec(point)]
+            assert(offset_point_1, "O: Point not found in list")
 
             if i == face_vertex_count then
                 point = plane.points[1]
@@ -78,8 +73,8 @@ function PlanesToTemplate( points, planes )
                 point = plane.points[i+1]
             end
 
-            local offset_point_2 = GetOffsetFromPointlist(template.points, point)
-            assert(offset_point_2 ~= 0, "1: Point not found in list")
+            local offset_point_2 = offset_hash[util.hash_vec(point)]
+            assert(offset_point_2, "1: Point not found in list")
 
             local hash = nil
             if offset_point_2 < offset_point_1 then
@@ -110,14 +105,14 @@ function PlanesToTemplate( points, planes )
         local count = #surf.lines
         local offset_points = {}
         for i=1, count do
-            offset_points[i] = GetOffsetFromPointlist(template.points, plane.points[i])
+            offset_points[i] = offset_hash[util.hash_vec(plane.points[i])]
         end
         offset_points[count+1] = offset_points[1]
 
         for i=1, count do
             local k, reverse = GetOffsetFromLinelist(template.lines, offset_points[i], offset_points[i+1])
             surf.lines[i] = k
-            surf.reverse_line[i] = ((reverse*-1) + 1) -- confusing, I think this just inverts
+            surf.reverse_line[i] = 1-reverse
         end
 
     end

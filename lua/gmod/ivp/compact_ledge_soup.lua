@@ -5,67 +5,46 @@ local rshift = bit.rshift
 local bor = bit.bor
 local bnot = bit.bnot
 local band = bit.band
+local cvar_strict_vphys_compile = CreateConVar(
+    "ivp_compile_strict", "0", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE))
+
+COMPACT_SURFACE_SIZE = 48
+COMPACT_EDGE_SIZE = 4
+COMPACT_LEDGE_SIZE = 16
+COMPACT_TRIANGLE_SIZE = 16
+COMPACT_LEDGE_NODE_SIZE = 28
+COMPACT_POINT_SIZE = 16
 
 IVP_COMPACT_BOUNDINGBOX_STEP_SIZE = 1.0 / 250.0
 P_FLOAT_RES = 1e-6
 
--- COMPACT SURFACE
-local meta = {}
-meta.__index = meta
-
-function meta:Init()
-    self.mass_center = Vector()
-    self.rotation_inertia = Vector(0.1, 0.1, 0.1)
-    self.upper_limit_radius = 0
-    self.max_factor_surface_deviation = 0 -- 8
-    self.byte_size = 0 -- 24
-    self.data = 0
-    self.offset_ledgetree_root = 0
-
-    self.tmp_nodes = {}
-    self.tmp_ledges = {}
-    self.tmp_points = {}
-
-    self.root = nil
-    return self
-end
-
-function meta:SetByteSize( size )
-    self.byte_size = size
-    self.data = band(self.data, 0x000000FF)
-    self.data = bor(self.data, lshift(size, 8))
-end
-
-function meta:SetMaxSurfaceDeviation( dev )
-    self.max_factor_surface_deviation = dev
-    self.data = band(self.data, 0xFFFFFF00)
-    self.data = bor(self.data, dev)
-end
-
-function meta:Write( stream )
+function WriteCompactSurface( stream, surf )
 
     local base = stream:Tell()
 
-    stream:WriteFloat( self.mass_center.x )
-    stream:WriteFloat( self.mass_center.y )
-    stream:WriteFloat( self.mass_center.z )
-    stream:WriteFloat( self.rotation_inertia.x )
-    stream:WriteFloat( self.rotation_inertia.y )
-    stream:WriteFloat( self.rotation_inertia.z )
-    stream:WriteFloat( self.upper_limit_radius )
-    stream:WriteULong( self.data )
-    stream:WriteULong( self.offset_ledgetree_root )
+    stream:WriteFloat( surf.mass_center.x )
+    stream:WriteFloat( surf.mass_center.y )
+    stream:WriteFloat( surf.mass_center.z )
+    stream:WriteFloat( surf.rotation_inertia.x )
+    stream:WriteFloat( surf.rotation_inertia.y )
+    stream:WriteFloat( surf.rotation_inertia.z )
+    stream:WriteFloat( surf.upper_limit_radius )
+    stream:WriteULong( bor( 
+        lshift(surf.size, 8), 
+        band(surf.max_factor_surface_deviation, 0xFF) 
+    ) )
+    stream:WriteULong( surf.offset_ledgetree_root )
     stream:Write("\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")
 
-    for _, ledge in ipairs(self.tmp_ledges) do
+    for _, ledge in ipairs(surf.ledges) do
 
         --print( ("W: ledge: %x"):format( (stream:Tell() - base) ) )
 
-        --print("W: ledge " .. (stream:Tell() - base) .. " : " .. ledge.tmp_addr .. " (" .. ledge.tmp_addr+ledge.c_point_offset .. ")")
-        ledge:Write(stream)
+        --print("W: ledge " .. (stream:Tell() - base) .. " : " .. ledge.tmp_addr .. " (" .. ledge.tmp_addr+ledge.ofs_points .. ")")
+        WriteCompactLedge( stream, ledge )
     end
 
-    for _, point in ipairs(self.tmp_points) do
+    for _, point in ipairs(surf.points) do
 
         --print( ("W: point: %x"):format( (stream:Tell() - base) ) )
 
@@ -77,104 +56,44 @@ function meta:Write( stream )
         stream:WriteFloat(0)
     end
 
-    for _, node in ipairs(self.tmp_nodes) do
+    for _, node in ipairs(surf.nodes) do
         local addr = (stream:Tell() - base)
         --print( ("W: node: %x"):format( addr ) )
         --print("W: node " .. addr .. " " .. tostring(node.center) .. " : " .. node.tmp_addr .. " (" .. (node.tmp_addr-addr) .. ")")
-        node:Write(stream)
+        stream:WriteLong( node.offset_right_node )
+        stream:WriteLong( node.offset_compact_ledge )
+        stream:WriteFloat( node.center.x )
+        stream:WriteFloat( node.center.y )
+        stream:WriteFloat( node.center.z )
+        stream:WriteFloat( node.radius )
+        stream:WriteByte( node.box_sizes.x )
+        stream:WriteByte( node.box_sizes.y )
+        stream:WriteByte( node.box_sizes.z )
+        stream:WriteByte( 0 )
     end
 
-end
-
-function CompactSurface()
-    return setmetatable({}, meta):Init()
-end
-
--- LEDGETREE NODE
-local meta = {}
-meta.__index = meta
-
-function meta:Init()
-    self.offset_right_node = 0
-    self.offset_compact_ledge = 0
-    self.center = Vector()
-    self.radius = 0
-    self.box_sizes = Vector()
-    return self
-end
-
-function meta:Write(stream)
-
-    stream:WriteLong( self.offset_right_node )
-    stream:WriteLong( self.offset_compact_ledge )
-    stream:WriteFloat( self.center.x )
-    stream:WriteFloat( self.center.y )
-    stream:WriteFloat( self.center.z )
-    stream:WriteFloat( self.radius )
-    stream:WriteByte( self.box_sizes.x )
-    stream:WriteByte( self.box_sizes.y )
-    stream:WriteByte( self.box_sizes.z )
-    stream:WriteByte( 0 )
+    assert( ((stream:Tell() - base) - surf.size) == 0, "Size mismatch!" )
 
 end
 
-function CompactLedgeTreeNode()
-    return setmetatable({}, meta):Init()
-end
+local function LedgesToSpheres(ledges)
 
--- Ledge soup builder
-local meta = {}
-meta.__index = meta
+    local num_ledges = #ledges
+    local spheres = {}
+    for i=1, num_ledges+1 do spheres[i] = {next = i+1} end
+    spheres[num_ledges+1].next = 1
 
-function meta:Init()
-    self.dragAreaEpsilon = 0.25
-    self.buildOuterConvexHull = false
-    self.buildDragAxisAreas = false
-    self.buildOptimizedTraceTables = false
-    self.pForcedOuterHull = nil
-    self.ledges = {}
-    self.all_spheres = {}
-    self.terminal_spheres = {}
-    self.extents_min = Vector(math.huge, math.huge, math.huge)
-    self.extents_max = Vector(-math.huge, -math.huge, -math.huge)
-    self.num_nodes = 0
-    self.num_terminal_spheres = 0
-
-    return self
-end
-
-function meta:AddLedge( compact_ledge )
-    self.ledges[#self.ledges+1] = compact_ledge
-end
-
-function meta:LedgesToBoxesAndSpheres()
-
-    local num_ledges = #self.ledges
-    self.num_terminal_spheres = num_ledges
-
-    self.spheres_cluster = {}
-    for i=1, self.num_terminal_spheres+1 do
-        self.spheres_cluster[#self.spheres_cluster+1] = {}
-    end
-    self.spheres_cluster[1].next = 2
-
-    local n = 2
-    for k, compact_ledge in ipairs(self.ledges) do
+    for k, compact_ledge in ipairs(ledges) do
 
         assert(compact_ledge.n_triangles > 0)
 
         local sphere = {}
-        self.all_spheres[#self.all_spheres+1] = sphere
-
-        local min, max = compact_ledge:GetBoundingBox()
+        local min, max = compact_ledge.tmp_mins, compact_ledge.tmp_maxs
         sphere.center = (min + max) / 2
         local rad = max - sphere.center
         sphere.radius = rad:Length()
 
         --print("SPHERE CENTER: " .. tostring(sphere.center))
-
-        util.v_min(self.extents_min, sphere.center, sphere.radius)
-        util.v_max(self.extents_max, sphere.center, sphere.radius)
 
         local work = sphere.radius * IVP_COMPACT_BOUNDINGBOX_STEP_SIZE
         sphere.box_sizes = Vector(
@@ -185,37 +104,30 @@ function meta:LedgesToBoxesAndSpheres()
         sphere.compact_ledge = compact_ledge
         sphere.child_1 = nil
         sphere.child_2 = nil
-        sphere.number = n
 
-        self.spheres_cluster[n].previous = n-1
-        self.spheres_cluster[n].next = n+1
-        self.spheres_cluster[n].sphere = sphere
-
-        self.terminal_spheres[#self.terminal_spheres+1] = sphere
-
-        n = n + 1
+        spheres[k+1].sphere = sphere
 
     end
 
-    self.spheres_cluster[n-1].next = 1
+    return spheres
 
 end
 
-function meta:GetTerminalListBoundingBox(terminals)
+local function AABBForSpheres(spheres)
 
     local ext_min = Vector(math.huge, math.huge, math.huge)
     local ext_max = Vector(-math.huge, -math.huge, -math.huge)
 
-    if #terminals == 0 then
+    if #spheres == 0 then
         ext_min:SetUnpacked(0,0,0)
         ext_max:SetUnpacked(0,0,0)
         return ext_min, ext_max
     end
 
-    for _, sphere in ipairs(terminals) do
-        local work = sphere.radius * IVP_COMPACT_BOUNDINGBOX_STEP_SIZE
-        local min = sphere.center - sphere.box_sizes * work
-        local max = sphere.center + sphere.box_sizes * work
+    for _, sphere in ipairs(spheres) do
+        local step = sphere.radius * IVP_COMPACT_BOUNDINGBOX_STEP_SIZE
+        local min = sphere.center - sphere.box_sizes * step
+        local max = sphere.center + sphere.box_sizes * step
         util.v_min(ext_min, min)
         util.v_max(ext_max, max)
     end
@@ -224,28 +136,24 @@ function meta:GetTerminalListBoundingBox(terminals)
 
 end
 
-function meta:ClusterSpheresRecursively(terminals, depth)
+local function ClusterSpheresRecursively(terminals, count, depth)
 
     depth = depth or 0
 
     --print("RECURSE AT: " .. depth)
 
-    if depth > 20 then
-        error("MAXXED OUT DEPTH!!!!")
-    end
+    if depth > 20 then error("MAXXED OUT DEPTH!!!!") end
 
     assert(#terminals > 0)
 
     if #terminals == 1 then return terminals[1] end
 
-    local ext_min, ext_max = self:GetTerminalListBoundingBox(terminals)
+    local ext_min, ext_max = AABBForSpheres(terminals)
     --print("bounds", ext_min, ext_max)
     local new_center = (ext_min + ext_max) / 2
     local new_radius = (ext_max - new_center):Length()
-    local work = new_radius * IVP_COMPACT_BOUNDINGBOX_STEP_SIZE
-
+    local step = new_radius * IVP_COMPACT_BOUNDINGBOX_STEP_SIZE
     local new_sphere = {
-        number = 0,
         radius = new_radius,
         center = new_center,
         compact_ledge = nil,
@@ -254,16 +162,16 @@ function meta:ClusterSpheresRecursively(terminals, depth)
     --PrintTable(new_sphere, 2)
 
     new_sphere.box_sizes = Vector(
-        math.floor( (ext_max.x - new_center.x) / work ) + 1,
-        math.floor( (ext_max.y - new_center.y) / work ) + 1,
-        math.floor( (ext_max.z - new_center.z) / work ) + 1)
+        math.floor( (ext_max.x - new_center.x) / step ) + 1,
+        math.floor( (ext_max.y - new_center.y) / step ) + 1,
+        math.floor( (ext_max.z - new_center.z) / step ) + 1)
 
     if #terminals == 2 then
-        new_sphere.child_1 = self:ClusterSpheresRecursively( { terminals[1] }, depth+1 )
-        new_sphere.child_2 = self:ClusterSpheresRecursively( { terminals[2] }, depth+1 )
+        new_sphere.child_1 = ClusterSpheresRecursively( { terminals[1] }, count, depth+1 )
+        new_sphere.child_2 = ClusterSpheresRecursively( { terminals[2] }, count, depth+1 )
         assert(new_sphere.child_1 ~= nil)
         assert(new_sphere.child_2 ~= nil)
-        self.num_nodes = self.num_nodes + 1
+        count[1] = count[1] + 1
         return new_sphere
     end
 
@@ -324,8 +232,8 @@ function meta:ClusterSpheresRecursively(terminals, depth)
 
         end
 
-        local left_min, left_max = self:GetTerminalListBoundingBox(left)
-        local right_min, right_max = self:GetTerminalListBoundingBox(right)
+        local left_min, left_max = AABBForSpheres(left)
+        local right_min, right_max = AABBForSpheres(right)
         local left_ext = util.v_abs(left_max - left_min)
         local right_ext = util.v_abs(right_max - right_min)
         local left_vol = left_ext.x * left_ext.y * left_ext.z
@@ -346,65 +254,71 @@ function meta:ClusterSpheresRecursively(terminals, depth)
         end
     end
 
-    new_sphere.child_1 = self:ClusterSpheresRecursively( left_terminals[chosen], depth+1 )
-    new_sphere.child_2 = self:ClusterSpheresRecursively( right_terminals[chosen], depth+1 )
+    new_sphere.child_1 = ClusterSpheresRecursively( left_terminals[chosen], count, depth+1 )
+    new_sphere.child_2 = ClusterSpheresRecursively( right_terminals[chosen], count, depth+1 )
 
     assert(new_sphere.child_1 ~= nil)
     assert(new_sphere.child_2 ~= nil)
 
-    self.num_nodes = self.num_nodes + 1
+    count[1] = count[1] + 1
 
     return new_sphere
 
 end
 
-function meta:ClusterSpheresTopDown()
+local function ClusterSpheresTopDown(spheres_cluster)
 
     local terminals = {}
-    local next_sphere = self.spheres_cluster[1].next
+    local next_sphere = spheres_cluster[1].next
     while next_sphere ~= 1 do
-        terminals[#terminals+1] = self.spheres_cluster[next_sphere].sphere
-        next_sphere = self.spheres_cluster[next_sphere].next
+        terminals[#terminals+1] = spheres_cluster[next_sphere].sphere
+        next_sphere = spheres_cluster[next_sphere].next
     end
 
-    --[[for _, term in ipairs(terminals) do
-        print("TERMINAL SPHERE: ", term.center, term.radius)
-    end]]
+    local count = {0}
+    local sphere = ClusterSpheresRecursively(terminals, count)
 
-    self.num_nodes = self.num_terminal_spheres
-    self.spheres_cluster[self.spheres_cluster[1].next].sphere = self:ClusterSpheresRecursively(terminals)
+    spheres_cluster[spheres_cluster[1].next].sphere = sphere
+    return count[1]
 
 end
 
-function meta:LayoutCompactSurface()
+local function LayoutCompactSurface(ledges, spheres_cluster, num_nodes)
 
-    self.surface = CompactSurface()
-    self.surface.tmp_ledges = {}
+    local surf = {
+        mass_center = Vector(),
+        rotation_inertia = Vector(0.1, 0.1, 0.1),
+        upper_limit_radius = 0,
+        max_factor_surface_deviation = 0,
+        size = 0,
+        offset_ledgetree_root = 0,
+        ledges = ledges,
+        nodes = {},
+        points = {},
+    }
 
     local cs_header_size = COMPACT_SURFACE_SIZE
     local cs_estimated_ledgelist = 0
-    local cs_ledge_tree_size = self.num_nodes * COMPACT_LEDGE_NODE_SIZE
+    local cs_ledge_tree_size = num_nodes * COMPACT_LEDGE_NODE_SIZE
     local num_triangles = 0
     local num_ledges = 0
     local num_points = 0
     local ptr = 0
     local lookup = {}
-
-    self.ptr_lookup = lookup
     
-    lookup[self.surface] = 0
+    lookup[surf] = 0
     ptr = ptr + cs_header_size
 
     local s = SysTime()
 
     local old_num_points = 0
     local point_hash = PointHash()
-    for _, sphere in ipairs(self.terminal_spheres) do
-        local source = sphere.compact_ledge
-        local source_points = source:TakePoints()
+    for _, source in ipairs(ledges) do
+
+        local source_points = TakePointsFromLedge(source)
         for k, point in ipairs(source_points) do
+
             local p, idx = point_hash:FindPoint(point)
-            --if p ~= nil then print("FOUND", p.v, point.v) end
             if p == nil then
                 point.compact_index = point_hash:Len()
                 point_hash:AddPoint(point)
@@ -413,23 +327,26 @@ function meta:LayoutCompactSurface()
                 point.compact_index = idx-1
             end
             old_num_points = old_num_points + 1
-            --print(point.compact_index)
+
         end
 
         for _, v in ipairs(source.tmp_triangles) do
+
             for i=1, 3 do
                 local edge = v.edges[i]
-                local ipoint = edge.start_point_index
+                local ipoint = edge.idx_start
                 local p_in = source_points[ipoint+1]
                 local remap = p_in.compact_index
-                edge:SetStartPointIndex( remap )
+                assert(remap >= 0 and remap < 0x1p16)
+                edge.idx_start = remap
                 --print( ipoint, remap )
             end
+
         end
 
         num_triangles = num_triangles + source.n_triangles
         num_ledges = num_ledges + 1
-        self.surface.tmp_ledges[#self.surface.tmp_ledges+1] = source
+
     end
 
     --print("  Build point-list took: " .. (SysTime() - s) * 1000 .. "ms " .. old_num_points .. " -> " .. num_points )
@@ -443,24 +360,29 @@ function meta:LayoutCompactSurface()
         num_ledges * COMPACT_LEDGE_SIZE +
         num_points * COMPACT_POINT_SIZE
 
-    for _, sphere in ipairs(self.terminal_spheres) do
-        local source = sphere.compact_ledge
-        local ledge_size = source:GetSize()
+    for _, source in ipairs(ledges) do
+
+        local ledge_size = GetCompactLedgeSize(source)
+        local offset = cs_point_addr - ptr
+        assert(band(offset, 0xF) == 0)
         --print("LEDGE SIZE: " .. ledge_size)
-        source:SetOffsetLedgePoints( cs_point_addr - ptr )
+        source.ofs_points = offset
         source.tmp_addr = ptr
         lookup[source] = ptr
         ptr = ptr + COMPACT_LEDGE_SIZE
         for _, v in ipairs(source.tmp_triangles) do
+
             lookup[v] = ptr
             ptr = ptr + 4
             for i=1, 3 do
                 lookup[v.edges[i]] = ptr
                 ptr = ptr + COMPACT_EDGE_SIZE
             end
+
         end
         --ptr = ptr + ledge_size
         cs_estimated_ledgelist = cs_estimated_ledgelist + ledge_size
+
     end
 
     assert(#point_hash.points == num_points)
@@ -471,28 +393,32 @@ function meta:LayoutCompactSurface()
 
     local cs_real_size = cs_header_size + cs_ledgelist_size + cs_ledge_tree_size
 
-    self.surface:SetByteSize(cs_real_size)
-    self.surface.offset_ledgetree_root = cs_header_size + cs_ledgelist_size
-    self.surface.tmp_points = point_hash.points
-    self.surface.tmp_nodes = {}
-    self.surface.size = cs_real_size
+    surf.size = cs_real_size
+    surf.offset_ledgetree_root = cs_header_size + cs_ledgelist_size
+    surf.points = point_hash.points
 
-    for k, point in ipairs(self.surface.tmp_points) do
+    for k, point in ipairs(surf.points) do
         lookup[point] = cs_point_addr + (k-1) * COMPACT_POINT_SIZE
     end
 
-    self.point_addr = cs_point_addr
+    for i=1, num_nodes do
 
-    for i=1, self.num_nodes do
-        local node = CompactLedgeTreeNode()
-        node.tmp_addr = ptr
+        local node = {
+            offset_right_node = 0,
+            offset_compact_ledge = 0,
+            center = Vector(),
+            radius = 0,
+            box_sizes = Vector(),
+            tmp_addr = ptr,
+        }
         lookup[node] = ptr
         ptr = ptr + COMPACT_LEDGE_NODE_SIZE
-        self.surface.tmp_nodes[#self.surface.tmp_nodes+1] = node
+        surf.nodes[i] = node
+
     end
 
     local i_node = 1
-    local nodes = self.surface.tmp_nodes
+    local nodes = surf.nodes
     local function build_tree(node)
 
         local current_node = nodes[i_node]
@@ -506,10 +432,10 @@ function meta:LayoutCompactSurface()
             
             assert(node.child_2 ~= nil)
             if node.compact_ledge ~= nil then
-                print("COMPACT LEDGE HAS CHILDREN?")
+                assert(false, "COMPACT LEDGE HAS CHILDREN?")
                 current_node.tmp_compact_ledge = node.compact_ledge
                 current_node.offset_compact_ledge = lookup[node.compact_ledge] - lookup[current_node]
-                node.compact_ledge.ledgetree_node_offset = lookup[current_node] - lookup[node.compact_ledge]
+                node.compact_ledge.ofs_treenode = lookup[current_node] - lookup[node.compact_ledge]
                 node.compact_ledge.has_children_flag = true
             else
                 current_node.offset_compact_ledge = 0
@@ -535,96 +461,79 @@ function meta:LayoutCompactSurface()
     end
 
     local s = SysTime()
-    local root = self.spheres_cluster[ self.spheres_cluster[1].next ].sphere
+    local root = spheres_cluster[ spheres_cluster[1].next ].sphere
     build_tree(root)
+
+    local center = root.center
+    local radius = root.radius
+    surf.mass_center = center
+    surf.upper_limit_radius = radius
     --print("  Build node-tree took: " .. (SysTime() - s) * 1000 .. "ms")
 
     --print("EMIT NODES: " .. (i_node-1))
 
-end
-
--- Just hacking this for now
-function meta:InsertRadius()
-
-    local root = self.spheres_cluster[ self.spheres_cluster[1].next ].sphere
-    local center = root.center
-    local radius = root.radius
-
-    self.surface.mass_center = center
-    self.surface.upper_limit_radius = radius
-
-end
-
-local function soft_assert(cnd, str)
-    if not cnd then print("ASSERT: " .. str) end
-end
-
-function meta:Validate(strict)
-
-    local lookup = self.ptr_lookup
-    local pointaddr = self.point_addr
+    -- VALIDATE
+    local pointaddr = cs_point_addr
     local size_tri = COMPACT_TRIANGLE_SIZE
     local size_ledge = COMPACT_LEDGE_SIZE
     local size_edge = COMPACT_EDGE_SIZE
-    for ledgenum, ledge in ipairs(self.surface.tmp_ledges) do
+    local strict = cvar_strict_vphys_compile:GetBool()
+    for ledgenum, ledge in ipairs(surf.ledges) do
+
         local ledgeptr = lookup[ledge]
         assert( bit.band(ledgeptr, 0xF) == 0, "Invalid ledge address " .. ledgenum .. " " .. ledgeptr )
-        assert( ledgeptr + ledge.c_point_offset == pointaddr, "Ledge does not index into point-array" )
+        assert( ledgeptr + ledge.ofs_points == pointaddr, "Ledge does not index into point-array" )
         assert( ledge.n_triangles == #ledge.tmp_triangles, "Triangle count incorrect" )
 
         if not strict then continue end
         for k, tri in ipairs(ledge.tmp_triangles) do
-            local idx_toledge = (lookup[tri] - tri.tri_index * size_tri) - size_ledge
+
+            local idx_toledge = (lookup[tri] - tri.idx_tri * size_tri) - size_ledge
             local idx_off = idx_toledge - ledgeptr
-            assert( tri.tri_index == k-1, "Triangle with invalid index: " .. tri.tri_index .. " ~= " .. (k-1) .. " on ledge# " .. ledgenum )
             assert( idx_off == 0, "Triangle does not index properly: " .. k .. " on ledge# " .. ledgenum .. " (" .. idx_off .. ")" )
-            assert( tri.pierce_index == ledge.tmp_triangles[tri.pierce_index+1].tri_index, "Triangle pierce index invalid" )
+            assert( tri.idx_tri == k-1, "Triangle with invalid index: " .. tri.idx_tri .. " ~= " .. (k-1) .. " on ledge# " .. ledgenum )
+            assert( tri.idx_pierce == ledge.tmp_triangles[tri.idx_pierce+1].idx_tri, "Triangle pierce index invalid" )
 
             for _, edge in ipairs(tri.edges) do
-                local idx_off = lookup[edge] + edge.opposite_index * size_edge - lookup[edge.opposite]
+                local idx_off = lookup[edge] + edge.idx_opposite * size_edge - lookup[edge.opposite]
                 assert( bit.band( lookup[edge], 0xFFFFFFF0 ) == lookup[tri], "Edge does not index to its triangle" )
                 assert( idx_off == 0, "Edge does not index to opposite: " .. idx_off )
             end
+
         end
+
     end
 
-    assert(self.surface.offset_ledgetree_root == lookup[self.surface.tmp_nodes[1]], "Root is not first node.")
+    assert(surf.offset_ledgetree_root == lookup[surf.nodes[1]], "Root is not first node.")
 
-    if not strict then return end
-    for nodenum, node in ipairs(self.surface.tmp_nodes) do
+    if not strict then return surf end
+    for nodenum, node in ipairs(surf.nodes) do
+
         if node.offset_compact_ledge ~= 0 then
             assert(lookup[node] + node.offset_compact_ledge == lookup[node.tmp_compact_ledge], "Node does not point to child")
         end
+
     end
+
+    return surf
 
 end
 
-local cvar_strict_vphys_compile = CreateConVar(
-    "ivp_compile_strict", "0", bit.bor(FCVAR_REPLICATED, FCVAR_ARCHIVE))
-
-function meta:Compile()
+function BuildCompactSurface(ledges)
 
     local s = SysTime()
-    self:LedgesToBoxesAndSpheres()
+    local spheres_cluster = LedgesToSpheres(ledges)
     --print(" Ledges to box spheres took: " .. (SysTime() - s) * 1000 .. "ms")
 
     local s = SysTime()
-    self:ClusterSpheresTopDown()
+    local nodes_added = ClusterSpheresTopDown(spheres_cluster)
+    local num_nodes = nodes_added + #ledges+1
     --print(" Cluster spheres top-down took: " .. (SysTime() - s) * 1000 .. "ms")
 
     local s = SysTime()
-    self:LayoutCompactSurface()
+    local surf = LayoutCompactSurface(ledges, spheres_cluster, num_nodes)
     --print(" Layout compact surface took: " .. (SysTime() - s) * 1000 .. "ms")
 
-    self:InsertRadius()
-    self:Validate( cvar_strict_vphys_compile:GetBool() )
-
-    return self.surface
-
-end
-
-function CompactLedgeSoup()
-
-    return setmetatable({}, meta):Init()
+    return surf
 
 end

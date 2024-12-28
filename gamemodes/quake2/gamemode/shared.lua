@@ -36,7 +36,6 @@ AddCSLuaFile("utils/quickhull/vertexlist.lua")
 
 quickHull = include("utils/quickhull/quickhull.lua")
 
-Load("gmod/ivp/types.lua")
 Load("gmod/ivp/compact_ledge.lua")
 Load("gmod/ivp/compact_ledge_soup.lua")
 Load("gmod/ivp/tetra_soup.lua")

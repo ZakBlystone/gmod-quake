@@ -9,25 +9,47 @@ COLLIDE_POLY = 0
 COLLIDE_MOPP = 1
 
 PHY = {}
-
 PHY.PhysCollideHeader_t = Struct({
 	CHAR.vphysicsid[4],
 	INT16.version,
 	INT16.modelType,
 })
-
 PHY.CompactSurfaceHeader_t = Struct({
 	INT32.surfaceSize,
 	VECTOR.dragAxisAreas,
 	INT32.axisMapSize,
 })
-
-PHY.IVPCompactSurface_t = ivp.IVPCompactSurface_t
-PHY.IVPCompactPolyPoint_t = ivp.IVPCompactPolyPoint_t
-PHY.IVPCompactEdge_t = ivp.IVPCompactEdge_t
-PHY.IVPCompactTriangle_t = ivp.IVPCompactTriangle_t
-PHY.IVPCompactLedge_t = ivp.IVPCompactLedge_t
-PHY.IVPCompactLedgeTreeNode_t = ivp.IVPCompactLedgeTreeNode_t
+PHY.IVPCompactSurface_t = Struct({
+	VECTOR.mass_center,
+	VECTOR.rotation_intertia,
+	FLOAT.upper_limit_radius,
+	INT32.size_and_max_surface_deviation,
+	INT32.offset_ledgetree_root,
+	INT32.dummy[3]
+})
+PHY.IVPCompactPolyPoint_t = VECTOR4
+PHY.IVPCompactEdge_t = Struct({
+	UINT32.indices, --start_point_index:16, opposite_index:15, is_virtual:1
+})
+PHY.IVPCompactTriangle_t = Struct({
+	UINT32.indices, --tri_index:12, pierce_index:12, material_index:7, is_virtual:1
+	PHY.IVPCompactEdge_t.c_three_edges[3],
+})
+PHY.IVPCompactLedge_t = Struct({
+	INT32.c_point_offset,
+	INT32.ledgetree_node_offset,
+	UINT32.data,  --has_chilren_flag:2, is_compact_flag:2, dummy:4, size_div_16:24
+	INT16.n_triangles,
+	INT16.unknown,
+})
+PHY.IVPCompactLedgeTreeNode_t = Struct({
+	INT32.offset_right_node,
+	INT32.offset_compact_ledge,
+	VECTOR.center,
+	FLOAT.radius,
+	UINT8.box_sizes[3],
+	UINT8.free_0,
+})
 
 --[[
 	dragAreaEpsilon = 0.25f; // 0.5in x 0.5in square
@@ -128,7 +150,7 @@ function LoadCompactLedge( f, ptr, load_points )
 	assert(not ledge.has_children_flag, 
 	"Ledges are expected to not have children")
 
-	f:Seek(ptr + COMPACT_LEDGE_SIZE)
+	f:Seek(ptr + ivp.COMPACT_LEDGE_SIZE)
 	--print("TRIS: " .. ledge.n_triangles, ledge.n_triangles * 3)
 	local tri_base = f:Tell()
 	for i=1, ledge.n_triangles do
@@ -156,13 +178,13 @@ function LoadCompactLedge( f, ptr, load_points )
 			end
 			--print("EDGE: " .. edge.start .. " -> " .. edge.opposite)
 
-			edge.opposite = edge.addr + edge.opposite * COMPACT_EDGE_SIZE
+			edge.opposite = edge.addr + edge.opposite * ivp.COMPACT_EDGE_SIZE
 
 			--print("\t", i, j, edge.opposite, edge.addr)
 
 			edge.is_virtual = band( edge.indices, 0x80000000 ) ~= 0
 			edge.indices = nil
-			edge_base = edge_base + COMPACT_EDGE_SIZE
+			edge_base = edge_base + ivp.COMPACT_EDGE_SIZE
 			ledge.edge_lookup[edge.addr] = edge
 			
 		end
@@ -230,7 +252,7 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 				out_node.leaf = WalkTo( ptr + node.offset_compact_ledge, false )
 			end
 			if node.offset_right_node ~= 0 then
-				out_node.left = WalkTo( ptr + COMPACT_LEDGE_NODE_SIZE, true )
+				out_node.left = WalkTo( ptr + ivp.COMPACT_LEDGE_NODE_SIZE, true )
 				out_node.right = WalkTo( ptr + node.offset_right_node, true )
 			end
 			return out_node
@@ -250,14 +272,14 @@ local function LoadPhysCollideCompactSurface( f, header, index )
 	out_surface.root = root
 	out_surface.points = {}
 
-	local point_addr = base + COMPACT_SURFACE_SIZE +
-	num_ledges * COMPACT_LEDGE_SIZE +
-	num_tris * COMPACT_TRIANGLE_SIZE
+	local point_addr = base + ivp.COMPACT_SURFACE_SIZE +
+	num_ledges * ivp.COMPACT_LEDGE_SIZE +
+	num_tris * ivp.COMPACT_TRIANGLE_SIZE
 
 	local point_bytes = (surf.byte_size - (point_addr - base)) - 
-	num_nodes * COMPACT_LEDGE_NODE_SIZE
+	num_nodes * ivp.COMPACT_LEDGE_NODE_SIZE
 
-	local num_points = point_bytes / COMPACT_POINT_SIZE
+	local num_points = point_bytes / ivp.COMPACT_POINT_SIZE
 
 	f:Seek(point_addr)
 

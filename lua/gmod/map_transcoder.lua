@@ -1483,8 +1483,8 @@ end
             local ledge = vphys.CompactLedgeFromConvexPlanes(planes, QUAKE2_SCALE)
             if ledge == nil then continue end
 
-            ledge:SetMaterialIndex(1)
-            ledge:SetClientData(idx-1)
+            ledge.idx_material = 1
+            ledge.client_data = idx - 1
             ledge.surface_plane = surface_plane
             ledge.contents = b.contents
             ledges[#ledges+1] = ledge
@@ -1510,18 +1510,15 @@ end
     coroutine.yield("Build VPhysics Surface")
 
     s = SysTime()
-    local surf = ivp.CompactLedgeSoup()
-    for _, ledge in ipairs(brush_ledges) do surf:AddLedge(ledge) end
-    local compiled_surface = surf:Compile()
+    local compiled_surface = ivp.BuildCompactSurface(brush_ledges)
     print( "Surface Gen Took: " .. (SysTime() - s) * 1000 .. "ms" )
 
     local water_surfaces = {}
     for _, ledge in ipairs(water_ledges) do
-        local water_surf = ivp.CompactLedgeSoup()
-        water_surf:AddLedge(ledge)
+        local water_surf = ivp.BuildCompactSurface({ledge})
         assert(ledge.surface_plane ~= nil)
         assert(ledge.contents ~= nil)
-        water_surfaces[#water_surfaces+1] = { water_surf:Compile(), ledge.surface_plane, ledge.contents }
+        water_surfaces[#water_surfaces+1] = { water_surf, ledge.surface_plane, ledge.contents }
     end
 
     local model_surfaces = {}
@@ -1529,11 +1526,8 @@ end
         coroutine.yield("Build BModel VPhysics Surface : " .. i .. " / " .. #src_map.models)
         local model_brushes = GrabBrushes(src_map.models[i])
         local model_ledges = BrushesToLedges( model_brushes, 0xFFFFFFFF )
-
-        local model_surf = ivp.CompactLedgeSoup()
-        for _, ledge in ipairs(model_ledges) do model_surf:AddLedge(ledge) end
-        local compiled_surface = model_surf:Compile()
-        model_surfaces[#model_surfaces+1] = compiled_surface
+        local model_surf = ivp.BuildCompactSurface(model_ledges)
+        model_surfaces[#model_surfaces+1] = model_surf
     end
 
 
@@ -1603,9 +1597,10 @@ materialtable {
     uint32( compiled_surface.size ) -- 4 (12)
     point3f( zero_vector ) --12 (24)
     uint32(0) -- 4 (28)
-    compiled_surface:Write(br_stream)
+    ivp.WriteCompactSurface( br_stream, compiled_surface )
 
     for _, surf in ipairs(water_surfaces) do
+        --print("WSURF: " .. surf[1].size)
         int32( surf[1].size + 28 ) --4
         raw("VPHY") --4
         int16(0x100) --2
@@ -1613,7 +1608,7 @@ materialtable {
         uint32( surf[1].size ) -- 4 (12)
         point3f( zero_vector ) --12 (24)
         uint32(0) -- 4 (28)
-        surf[1]:Write(br_stream)
+        ivp.WriteCompactSurface( br_stream, surf[1] )
     end
 
     raw(_keydata)
@@ -1652,7 +1647,7 @@ solid {
         uint32( model_surfaces[i].size ) -- 4 (12)
         point3f( zero_vector ) --12 (24)
         uint32(0) -- 4 (28)
-        model_surfaces[i]:Write(br_stream)
+        ivp.WriteCompactSurface( br_stream, model_surfaces[i] )
         raw(kd)
 
     end
