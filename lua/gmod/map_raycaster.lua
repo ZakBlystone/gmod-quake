@@ -16,6 +16,7 @@ local bor = bit.bor
 
 function meta:Init()
 
+    local min, max = math.min, math.max
     local bsp = self.bsp
     local rplanes = {}
     local rbrushsides = {}
@@ -47,11 +48,46 @@ function meta:Init()
         end
     end
 
+    local tex = function(face, v)
+
+        local ti = bsp.texinfo[face.tex_info+1]
+		local ua = ti.u_axis
+		local va = ti.v_axis
+		local uo = ti.u_offset
+		local vo = ti.v_offset
+		return (v:Dot(ua) + uo), (v:Dot(va) + vo)
+
+	end
+
     for _,face in ipairs(bsp.faces) do
+
         local pid = bit.band(face.plane, 0xFFFFFFFE)
         rplanefaces[pid] = rplanefaces[pid] or {}
         local t = rplanefaces[pid]
         t[#t+1] = face
+
+        local minu, minv = 9999,9999
+        local maxu, maxv = -9999,-9999
+
+        for j=face.first_edge+1, face.first_edge+face.num_edges do
+            local e = bsp.faceedges[j]
+            local edge = e > 0 and bsp.edges[e+1][1] or bsp.edges[-e+1][2]
+            local v0 = bsp.verts[edge+1]
+            local tu, tv = tex(face, v0)
+            minu, maxu = min(minu, tu), max(maxu, tu)
+            minv, maxv = min(minv, tv), max(maxv, tv)
+        end
+
+        local lminu = math.floor(minu / 16)
+        local lminv = math.floor(minv / 16)
+        local lmaxu = math.ceil(maxu / 16)
+        local lmaxv = math.ceil(maxv / 16)
+
+        face.lminu = lminu * 16
+        face.lminv = lminv * 16
+        face.lw = (lmaxu - lminu) * 16
+        face.lh = (lmaxv - lminv) * 16
+
     end
 
     self.rplanes = rplanes
@@ -98,13 +134,6 @@ function meta:FindBrushSide(leaf, px, py, pz)
 end
 
 local empty = {}
-function meta:FindSideFace(side, px, py, pz, planenum)
-
-    local faces = self.rplanefaces[bit.band(planenum, 0xFFFFFFFE)] or empty
-    return faces[1]
-
-end
-
 local node_stack = {}
 local node_stack_num = 0
 for i=1, 1000 do node_stack[i] = {} end
@@ -182,7 +211,7 @@ function meta:Trace(tdata)
                 if tdata.side then
                     tdata.texinfo = bsp.texinfo[ tdata.side.texinfo + 1 ]
                     tdata.plane = planes[ tdata.side.plane + 1 ]
-                    --tdata.face = self:FindSideFace(tdata.side, tdata.x, tdata.y, tdata.z, tdata.side.plane)
+                    tdata.faces = self.rplanefaces[ bit.band(tdata.side.plane, 0xFFFFFFFE) ] or empty
                 end
                 return
 
@@ -213,16 +242,21 @@ local function resolve_uv(x, y, z, texinfo, wal)
 
     local u = x * uaxis[1] + y * uaxis[2] + z * uaxis[3] + uoffset
     local v = x * vaxis[1] + y * vaxis[2] + z * vaxis[3] + voffset
-    return math.floor(u % wal.width), math.floor(v % wal.height)
+    return math.floor(u % wal.width), math.floor(v % wal.height), u, v
 
 end
 
-local function resolve_color(tr)
+local function boost(x)
+    return math.pow(x/255, 1/quake2.GAMMA_CORRECTION) * 255
+end
+
+local function resolve_color(tr, lightmaps)
 
     if tr.hit then
 
         local pal = quake2.PCX_GetPalette()
         if not tr.texinfo then return 255,0,255,255 end
+        local fullbrt = bit.band(tr.texinfo.flags, quake2.SURF_SKY + quake2.SURF_WARP) ~= 0
         local x, y, z = tr.x, tr.y, tr.z
         local wal = wal_cache[tr.texinfo.name]
         if not wal then
@@ -235,11 +269,39 @@ local function resolve_color(tr)
             wal_cache[tr.texinfo.name] = wal
         end
 
-        local u0,v0 = resolve_uv(x, y, z, tr.texinfo, wal)
+        local u0,v0,ru,rv = resolve_uv(x, y, z, tr.texinfo, wal)
         local wd = wal.data[ 1 + u0 + v0 * wal.width ]
         if not wd then return 255,0,255,255 end
         local pel = pal[ wd + 1 ]
         local r,g,b,a = util.UnpackPix(pel)
+
+        local face = nil
+        for i=1, #tr.faces do
+            local f = tr.faces[i]
+            if ru > f.lminu and ru < (f.lminu + f.lw) then
+                if rv > f.lminv and rv < (f.lminv + f.lh) then
+                    face = f
+                    break
+                end
+            end
+        end
+
+        if face and not fullbrt then
+            local off = face.light_offset / 3
+            local lw = math.floor(face.lw / 16)
+            local lh = math.floor(face.lh / 16)
+            local lu = (ru - face.lminu) / face.lw
+            local lv = (rv - face.lminv) / face.lh
+            local x = math.floor(lw * lu)
+            local y = math.floor(lh * lv)
+            local base = (off + x + y * (lw+1)) * 3
+            local pr,pg,pb = string.byte(lightmaps, 1+base, 4+base)
+            r,g,b,a = r*pr/255,g*pg/255,b*pb/255,255
+            r = boost(r)
+            g = boost(g)
+            b = boost(b)
+        end
+
         return r,g,b,a
 
     end
@@ -324,6 +386,7 @@ end
 
 function meta:RenderMapIcon(ox,oy,w,h,pixels)
 
+    local lightmaps = self.bsp.lightmaps
     local tr = {
         start = Vector(0,0,0),
         dir = Vector(1,0,0),
@@ -388,7 +451,7 @@ function meta:RenderMapIcon(ox,oy,w,h,pixels)
                 vnormalize(tr.dir)
                 rc:Trace(tr)
 
-                local r,g,b,a = resolve_color(tr)
+                local r,g,b,a = resolve_color(tr, lightmaps)
                 vsetunpacked(vec,x+ox,y+oy,0)
                 mesh_pos( vec )
                 mesh_color(r,g,b,255)
@@ -401,6 +464,8 @@ function meta:RenderMapIcon(ox,oy,w,h,pixels)
         end)
 
         mesh.End()
+
+        if not b then print(e) end
 
     else
 
@@ -420,7 +485,7 @@ function meta:RenderMapIcon(ox,oy,w,h,pixels)
                 vnormalize(tr.dir)
                 rc:Trace(tr)
 
-                local r,g,b,a = resolve_color(tr)
+                local r,g,b,a = resolve_color(tr, lightmaps)
                 pixels[#pixels+1] = util.PackPix(r,g,b,a)
 
             end
@@ -438,7 +503,7 @@ function MapRaycaster(bsp_data)
 end
 
 --[[RAYCASTER_TEST_MAP = nil
-RAYCASTER_TEST_MAP = RAYCASTER_TEST_MAP or quake2.BSP_Load("maps/base1.bsp")
+RAYCASTER_TEST_MAP = RAYCASTER_TEST_MAP or quake2.BSP_Load("maps/city3.bsp")
 local rc = MapRaycaster(RAYCASTER_TEST_MAP)
 rc:SetupCamera()
 
