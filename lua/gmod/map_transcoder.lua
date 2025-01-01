@@ -1458,7 +1458,7 @@ end
             assert(idx ~= nil)
             if bit.band(b.contents, contents_mask) == 0 then continue end
 
-            if k % 50 == 0 then
+            if k % 100 == 0 then
                 coroutine.yield("Convert Brushes To Physics: " .. k .. " / " .. #brushes)
             end
             num_pass_brushes = num_pass_brushes + 1
@@ -1523,7 +1523,7 @@ end
 
     local model_surfaces = {}
     for i=2, #src_map.models do
-        coroutine.yield("Build BModel VPhysics Surface : " .. i .. " / " .. #src_map.models)
+        --coroutine.yield("Build BModel VPhysics Surface : " .. i .. " / " .. #src_map.models)
         local model_brushes = GrabBrushes(src_map.models[i])
         local model_ledges = BrushesToLedges( model_brushes, 0xFFFFFFFF )
         local model_surf = ivp.BuildCompactSurface(model_ledges)
@@ -1708,6 +1708,8 @@ solid {
         end
     end
 
-    return binwrite.finish()
+    local data = binwrite.finish()
+    file.Write("quake2/generated_map.dat", data)
+    return data
 
 end

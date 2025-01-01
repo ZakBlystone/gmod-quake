@@ -57,11 +57,10 @@ hook.Add("PostDrawOpaqueRenderables", "polytopes", function()
 
     end
 
-    if G_REPORT.tetra then
+    if G_REPORT.points then
 
-        local tetra = G_REPORT.tetra
         local points = {}
-        for k,v in ipairs(tetra.points) do
+        for k,v in ipairs(G_REPORT.points) do
             points[k] = Pos2HL(v.v) / quake2.QUAKE2_SCALE
         end
 
@@ -80,9 +79,9 @@ hook.Add("PostDrawOpaqueRenderables", "polytopes", function()
 
         local tri = G_REPORT.tri
         local points = {
-            tri.edges[1].start_point.v,
-            tri.edges[1].next.start_point.v,
-            tri.edges[1].prev.start_point.v,
+            tri.edges[1].start.v,
+            tri.edges[1].next.start.v,
+            tri.edges[1].prev.start.v,
         }
         for k,v in ipairs(points) do
             points[k] = Pos2HL(v) / quake2.QUAKE2_SCALE
@@ -170,11 +169,8 @@ end
 
 function BuildCompactLedge( template )
 
-    local tetras = ivp.TetraSoup( template )
-    tetras:MakeTriangles()
-    tetras:CheckTriangles()
-
-    return ivp.PackCompactLedge( tetras.triangles )
+    local triangles = ivp.CreateTrianglesFromTemplate( template )
+    return ivp.PackCompactLedge( triangles )
 
 end
 

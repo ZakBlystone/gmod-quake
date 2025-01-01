@@ -7,18 +7,15 @@ local function hash_key(a, b) return bor(lshift(a, 16),b) end
 local function GetOffsetFromLinelist( lines, point1, point2 )
 
     for k, v in ipairs(lines) do
-        if point1 == v[1] and point2 == v[2] then 
-            return k, 0
-        end
-        if point1 == v[2] and point2 == v[1] then 
-            return k, 1
-        end
+        if point1 == v[1] and point2 == v[2] then return k, 0 end
+        if point1 == v[2] and point2 == v[1] then return k, 1 end
     end
     return 0, 0
 
 end
 
--- Each entry in 'planes' (normal, points) contains normal and list of points that define that plane
+-- Each entry in 'planes' (normal, points) contains normal and 
+-- list of points that define that plane
 function PlanesToTemplate( points, planes )
 
     local template = {
@@ -110,7 +107,10 @@ function PlanesToTemplate( points, planes )
         offset_points[count+1] = offset_points[1]
 
         for i=1, count do
-            local k, reverse = GetOffsetFromLinelist(template.lines, offset_points[i], offset_points[i+1])
+            local k, reverse = GetOffsetFromLinelist(
+                template.lines, 
+                offset_points[i], 
+                offset_points[i+1])
             surf.lines[i] = k
             surf.reverse_line[i] = 1-reverse
         end

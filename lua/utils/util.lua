@@ -378,31 +378,6 @@ function TransformAABB(mins, maxs, mtx)
 
 end
 
-function ll_insert(first, elem)
-	elem.next = first
-	if first ~= nil then
-		first.prev = elem
-	end
-	elem.prev = nil
-	first = elem
-	return first
-end
-
-function ll_remove(first, elem)
-	local e, h = elem, elem.prev
-	if h ~= nil then
-		h.next = e.next
-	else
-		first = e.next
-	end
-	h = e.next
-	if h ~= nil then
-		h.prev = e.prev
-	end
-	e.next = nil
-	return first
-end
-
 local min = math.min
 function v_min(vec, test, pad)
     pad = pad or 0

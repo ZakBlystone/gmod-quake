@@ -37,11 +37,8 @@ AddCSLuaFile("utils/quickhull/vertexlist.lua")
 quickHull = include("utils/quickhull/quickhull.lua")
 
 Load("gmod/ivp/compact_ledge.lua")
-Load("gmod/ivp/compact_ledge_soup.lua")
-Load("gmod/ivp/tetra_soup.lua")
-Load("gmod/ivp/point_hash.lua")
-Load("gmod/ivp/point_soup.lua")
-Load("gmod/ivp/triangle_gen.lua")
+Load("gmod/ivp/convex_template.lua")
+Load("gmod/ivp/triangle_builder.lua")
 
 Load("gmod/gma.lua")
 Load("gmod/pak.lua")
