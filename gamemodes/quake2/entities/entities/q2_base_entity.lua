@@ -706,7 +706,10 @@ function ENT:OnTakeDamage(dmg)
         dmg:SetDamage(dmg:GetDamage() * cvar_dmg_player_mult:GetFloat())
     end
 
-    if self.takedamage == DAMAGE_NO then print("DAMAGE BLOCKED: " .. tostring(self:GetClass())) return end
+    if self.takedamage == DAMAGE_NO then 
+        --print("DAMAGE BLOCKED: " .. tostring(self:GetClass())) 
+        return 
+    end
 
     self:DamageEffects( dmg )
 

@@ -108,13 +108,13 @@ function ENT:UseSpeaker()
 
         --toggle looping sound here
         if self:GetSkinNum() ~= 0 then
-            print("STOP LOOP: " .. self:GetSkinNum())
+            --print("STOP LOOP: " .. self:GetSkinNum())
             self:SetSkinNum(0)
         else
             if self.sounds ~= nil then 
                 self:SetSkinNum(self.sounds)
                 self:ClearFlagSV(SVF_NOCLIENT)
-                print("START LOOP: " .. self.sounds)
+                --print("START LOOP: " .. self.sounds)
             else
                 print("NO SOUND INDEX")
             end

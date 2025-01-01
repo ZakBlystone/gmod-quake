@@ -1,5 +1,7 @@
 module("quake2", package.seeall)
 
+cvar_debug_usetargets = CreateConVar("q2_debug_usetargets", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+
 function EntDebugMarker( ENT, text, color )
 
     print("DEF DEBUG MARKER: " .. tostring(ENT))
@@ -173,7 +175,9 @@ if SERVER then
             end
 
             if not found then
-                print( "No use target for: " .. tostring(ent) .. " -> " .. tostring(ent.target) )
+                if cvar_debug_usetargets:GetBool() then
+                    print( "No use target for: " .. tostring(ent) .. " -> " .. tostring(ent.target) )
+                end
             end
 
         else

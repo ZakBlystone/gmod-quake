@@ -501,7 +501,7 @@ function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
     model = setmetatable(model, meta)
 	model_cache[path] = model
     
-    print("Loaded " .. path .. " in " .. (SysTime() - s) * 1000 .. "ms")
+    --print("Loaded " .. path .. " in " .. (SysTime() - s) * 1000 .. "ms")
 
     return model
 

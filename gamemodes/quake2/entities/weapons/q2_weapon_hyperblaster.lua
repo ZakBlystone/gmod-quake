@@ -91,7 +91,7 @@ function SWEP:FireWeapon()
 
         if self:GetCFrame() == 11 and self:GetAmmo() > 0 then
             self:SetCFrame( 5 )
-            print("HB LOOP")
+            --print("HB LOOP")
         end
 
         self:AdvanceFrame()

@@ -669,7 +669,9 @@ function ai_find_target(self)
 
         self.enemy = client
 
-        print("FOUND TARGET (SEEN): " .. tostring(client))
+        if cvar_ai_debug:GetBool() then
+            print("FOUND TARGET (SEEN): " .. tostring(client))
+        end
 
         if self.enemy:GetName() ~= "player_noise" then
 
@@ -715,7 +717,9 @@ function ai_find_target(self)
         SetFlagAI( self, AI_SOUND_TARGET )
         self.enemy = client
 
-        print("FOUND TARGET (HEARD): " .. tostring(client))
+        if cvar_ai_debug:GetBool() then
+            print("FOUND TARGET (HEARD): " .. tostring(client))
+        end
 
     end
 
@@ -1146,7 +1150,9 @@ function ai_run(self, dist)
     local new = false
     local marker = nil
     if not HasFlagAI(self, AI_LOST_SIGHT) then
-        MsgC(Color(158,255,67), "LOST SIGHT OF " .. tostring(self.enemy) .. "\n")
+        if cvar_ai_debug:GetBool() then 
+            MsgC(Color(158,255,67), "LOST SIGHT OF " .. tostring(self.enemy) .. "\n")
+        end
         SetFlagAI( self, AI_LOST_SIGHT )
         SetFlagAI( self, AI_PURSUIT_LAST_SEEN )
         ClearFlagAI( self, AI_PURSUE_NEXT )
@@ -1166,12 +1172,16 @@ function ai_run(self, dist)
         elseif HasFlagAI(self, AI_PURSUIT_LAST_SEEN) then
             ClearFlagAI(self, AI_PURSUIT_LAST_SEEN)
             marker = ptrail_pick_first(self)
-            MsgC(Color(73,158,70), "TRAIL PICK FIRST : " .. tostring(self.enemy) .. "\n")
-            if marker then debugoverlay.Cross(marker.pos, 16, 5, Color(255,180,200), true) end
+            if cvar_ai_debug:GetBool() then 
+                MsgC(Color(73,158,70), "TRAIL PICK FIRST : " .. tostring(self.enemy) .. "\n")
+                if marker then debugoverlay.Cross(marker.pos, 16, 5, Color(255,180,200), true) end
+            end
         else
             marker = ptrail_pick_next(self)
-            MsgC(Color(41,163,37), "TRAIL PICK NEXT : "  .. tostring(self.enemy) .. "\n")
-            if marker then debugoverlay.Cross(marker.pos, 16, 5, Color(255,180,200), true) end
+            if cvar_ai_debug:GetBool() then 
+                MsgC(Color(41,163,37), "TRAIL PICK NEXT : "  .. tostring(self.enemy) .. "\n")
+                if marker then debugoverlay.Cross(marker.pos, 16, 5, Color(255,180,200), true) end
+            end
         end
 
         if marker then
@@ -1214,9 +1224,11 @@ function ai_run(self, dist)
             self:SetAngles(Angle(angles.p, self.ideal_yaw, angles.r))
             angles = self:GetAngles()
 
-            print(tostring(v) .. " : " .. tostring(angles))
+            if cvar_ai_debug:GetBool() then 
+                print(tostring(v) .. " : " .. tostring(angles))
+                debugoverlay.Axis(self.origin, angles, 32, 0.1, true)
+            end
 
-            debugoverlay.Axis(self.origin, angles, 32, 0.1, true)
             local v_forward, v_right = angles:Forward(), angles:Right()
 
             v:SetUnpacked(d2, -16, 0)
