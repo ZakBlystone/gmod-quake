@@ -478,7 +478,7 @@ local function CL_RenderExplosions()
         if ex.type == ex_free then continue end
 
         if ex.light ~= 0 then
-            local dlight = DynamicLight(ex.index + 1024)
+            local dlight = alloc_dlight()
             if dlight then
                 local time = ex.light / 100
                 local r,g,b = ex.lightcolor:Unpack()

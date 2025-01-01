@@ -221,7 +221,7 @@ function ENT:MakronHyperblaster()
 
     local dir = angle:Forward()
     monster_fire_blaster(self, start, dir, 15, 1000, 
-		MZ2_MAKRON_BLASTER_1, 
+		flash_number, 
 		EF_BLASTER)
 
 end

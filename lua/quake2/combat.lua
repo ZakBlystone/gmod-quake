@@ -5,6 +5,7 @@ meansOfDeath = MOD_UNKNOWN
 cvar_dmg_emulate_bullets = CreateConVar("q2_dmg_emulate_bullets", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_dmg_allow_dead = CreateConVar("q2_dmg_allow_dead", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 cvar_dmg_player_mult = CreateClientConVar("q2_dmg_player_mult", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED)
+cvar_dmg_player_god = CreateClientConVar("q2_dmg_player_god", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED)
 
 local dest_samples = {
     Vector(0,0,0),
@@ -192,6 +193,8 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
     if target.client and (target:Alive() == false and cvar_dmg_allow_dead:GetBool() == false) then
         return
     end
+
+    if target.client and cvar_dmg_player_god:GetBool() then return end
 
     --if damage > 50 then damage = 50 end
 

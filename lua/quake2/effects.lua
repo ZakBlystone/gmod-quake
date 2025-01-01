@@ -1,5 +1,32 @@
 module("quake2", package.seeall)
 
+local dlight_next = 0
+function alloc_dlight()
+
+    dlight_next = (dlight_next+1) % 1024
+    local idx = dlight_next + 4096
+    return DynamicLight(idx)
+
+end
+
+local dlight_org = Vector()
+local function make_dlight(r, g, b)
+
+    local dlight = alloc_dlight()
+    if not dlight then return end
+    dlight.pos = dlight_org
+    dlight.r = 255 * r
+    dlight.g = 255 * g
+    dlight.b = 255 * b
+    dlight.brightness = 5
+    dlight.decay = 1000
+    dlight.size = 256
+    dlight.dietime = CurTime() + 1
+
+    return dlight
+
+end
+
 local functors = {
     {
         frames = {
@@ -18,7 +45,7 @@ local functors = {
             MZ2_INFANTRY_MACHINEGUN_13,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
             ent:DoSound( Sound("quake2/infantry/infatck1.wav") )
@@ -36,7 +63,7 @@ local functors = {
             MZ2_SOLDIER_MACHINEGUN_8,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
             ent:DoSound( Sound("quake2/soldier/solatck3.wav") )
@@ -54,7 +81,7 @@ local functors = {
             MZ2_GUNNER_MACHINEGUN_8,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
             ent:DoSound( Sound("quake2/gunner/gunatck2.wav") )
@@ -72,7 +99,7 @@ local functors = {
             MZ2_TURRET_MACHINEGUN,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
             ent:DoSound( Sound("quake2/infantry/infatck1.wav") )
@@ -89,7 +116,7 @@ local functors = {
             MZ2_CARRIER_MACHINEGUN_L2,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
             ent:DoSound( Sound("quake2/infantry/infatck1.wav") )
@@ -108,7 +135,7 @@ local functors = {
             MZ2_TURRET_BLASTER,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             ent:DoSound( Sound("quake2/soldier/solatck2.wav") )
         end,
     },
@@ -118,7 +145,7 @@ local functors = {
             MZ2_FLYER_BLASTER_2,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             ent:DoSound( Sound("quake2/flyer/flyatck3.wav") )
         end,
     },
@@ -127,7 +154,7 @@ local functors = {
             MZ2_MEDIC_BLASTER_1,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             ent:DoSound( Sound("quake2/medic/medatck1.wav") )
         end,
     },
@@ -136,7 +163,7 @@ local functors = {
             MZ2_HOVER_BLASTER_1,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             ent:DoSound( Sound("quake2/hover/hovatck1.wav") )
         end,
     },
@@ -145,7 +172,7 @@ local functors = {
             MZ2_FLOAT_BLASTER_1,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             ent:DoSound( Sound("quake2/floater/fltatck1.wav") )
         end,
     },
@@ -161,7 +188,7 @@ local functors = {
             MZ2_SOLDIER_SHOTGUN_8,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_SmokeAndFlash(origin)
             ent:DoSound( Sound("quake2/soldier/solatck1.wav") )
         end,
@@ -173,7 +200,7 @@ local functors = {
             MZ2_TANK_BLASTER_3,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             ent:DoSound( Sound("quake2/tank/tnkatck3.wav") )
         end
     },
@@ -200,7 +227,7 @@ local functors = {
             MZ2_TANK_MACHINEGUN_19,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             local k = "abcde"
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
@@ -213,7 +240,7 @@ local functors = {
             MZ2_TURRET_ROCKET,
         },
         func = function(ent, dl, origin)
-            -- 1, 0.5, 0.2
+            make_dlight(1,0.5,0.2)
             ent:DoSound( Sound("quake2/chick/chkatck2.wav") )
         end,
     },
@@ -224,7 +251,7 @@ local functors = {
             MZ2_TANK_ROCKET_3,
         },
         func = function(ent, dl, origin)
-            -- 1, 0.5, 0.2
+            make_dlight(1,0.5,0.2)
             ent:DoSound( Sound("quake2/tank/tnkatck1.wav") )
         end,
     },
@@ -240,7 +267,7 @@ local functors = {
             MZ2_CARRIER_ROCKET_1,
         },
         func = function(ent, dl, origin)
-            -- 1, 0.5, 0.2
+            make_dlight(1,0.5,0.2)
             ent:DoSound( Sound("quake2/tank/rocket.wav") )
         end,
     },
@@ -252,7 +279,7 @@ local functors = {
             MZ2_GUNNER_GRENADE_4,
         },
         func = function(ent, dl, origin)
-            -- 1, 0.5, 0
+            make_dlight(1,0.5,0.2)
             ent:DoSound( Sound("quake2/gunner/gunatck3.wav") )
         end,
     },
@@ -260,10 +287,12 @@ local functors = {
         frames = {
             MZ2_GLADIATOR_RAILGUN_1,
             MZ2_CARRIER_RAILGUN,
+            MZ2_MAKRON_RAILGUN_1,
             MZ2_WIDOW_RAIL,
         },
         func = function(ent, dl, origin)
             -- 0.5, 0.5, 1.0
+            make_dlight(0.5,0.5,1.0)
         end,
     },
     {
@@ -272,6 +301,7 @@ local functors = {
         },
         func = function(ent, dl, origin)
             -- 0.5, 1.0, 0.5
+            make_dlight(0.5,1.0,0.5)
         end,
     },
     {
@@ -295,7 +325,7 @@ local functors = {
             MZ2_MAKRON_BLASTER_17,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             ent:DoSound( Sound("quake2/makron/blaster.wav") )
         end,
     },
@@ -309,7 +339,7 @@ local functors = {
             MZ2_JORG_MACHINEGUN_L6,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
             ent:DoSound( Sound("quake2/boss3/xfire.wav") )
@@ -325,7 +355,7 @@ local functors = {
             MZ2_JORG_MACHINEGUN_R6,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
         end,
@@ -335,7 +365,7 @@ local functors = {
             MZ2_JORG_BFG_1,
         },
         func = function(ent, dl, origin)
-            -- 0.5, 1, 0.5
+            make_dlight(0.5,1,0.5)
         end,
     },
     {
@@ -349,7 +379,7 @@ local functors = {
             MZ2_CARRIER_MACHINEGUN_R2,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0
+            make_dlight(1,1,0)
             CL_ParticleEffect(origin, vec3_origin, 0, 40)
             CL_SmokeAndFlash(origin)
         end,
@@ -397,7 +427,7 @@ local functors = {
             MZ2_WIDOW_RUN_8,
         },
         func = function(ent, dl, origin)
-            -- 0, 1, 0
+            make_dlight(0,1,0)
             ent:DoSound( Sound("quake2/tank/tnkatck3.wav") )
         end,
     },
@@ -406,7 +436,7 @@ local functors = {
             MZ2_WIDOW_DISRUPTOR,
         },
         func = function(ent, dl, origin)
-            -- -1, -1, -1
+            make_dlight(-1,-1,-1)
             ent:DoSound( Sound("quake2/weapons/disint2.wav") )
         end,
     },
@@ -431,7 +461,8 @@ local functors = {
             MZ2_WIDOW2_BEAM_SWEEP_11,
         },
         func = function(ent, dl, origin)
-            -- 1, 1, 0 (dl.radius = 300 + randk() & 100)
+            make_dlight(1,1,0)
+            -- (dl.radius = 300 + randk() & 100)
             -- dl.die = cl.time + 200
         end,
     }
@@ -485,12 +516,13 @@ function CL_AddMuzzleFlash2()
     local ent = Entity(idx)
     if not IsValid(ent) then print("Flash on invalid entity: " .. idx) return end
 
+    local ed = level_get_edict_data(idx)
     local flash_number = MSG_ReadByte()
 
     --print("recv flash: " .. tostring(flash_number) .. " : " .. tostring(ent))
 
-    local angles = ent:GetAngles()
-    local pos = ent:GetPos()
+    local angles = ed.new_angles
+    local pos = ed.new_origin
 
     local forward = angles:Forward()
     local right = angles:Right()
@@ -503,7 +535,7 @@ function CL_AddMuzzleFlash2()
     origin.y = origin.y + forward.y * flash.x + right.y * flash.y
     origin.z = origin.z + forward.z * flash.x + right.z * flash.y + flash.z
 
-    -- TODO DLIGHT
+    dlight_org = origin
 
     local functor = functor_lookup[flash_number]
     if functor then 
