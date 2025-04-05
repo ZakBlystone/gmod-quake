@@ -672,44 +672,34 @@ function SWEP:OnClientEvent( name, old, new )
 
 end
 
-function SWEP:CalcViewBob( pos, ang )
+function SWEP:UpdateVMCycle()
 
-	-- implement custom view-bob code here
-	-- return the modified angle to take effect
+	local extrap = 0
+	local vm = self:GetOwner():GetViewModel()
+	local interp = self:FrameInterp()
+
+	if self.lerp_mode == LERPMODE_EXTRAPOLATE then
+		extrap = interp
+	end
+
+	local cycle = self:RemapFrame(self.old_frame + extrap)
+	vm:SetCycle(cycle)
+	--print("CYCLE: " .. tostring(cycle))
+
+end
+
+function SWEP:ComputeVMOffset(pos, ang)
+
+	local offset = self.ViewOffset
+	local x,y,z = offset:Unpack()
+	return pos + ang:Forward() * x + ang:Right() * y + ang:Up() * z
 
 end
 
 function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
 
-	if CLIENT then
-		local extrap = 0
-		local vm = self:GetOwner():GetViewModel()
-		local interp = self:FrameInterp()
-
-		if self.lerp_mode == LERPMODE_EXTRAPOLATE then
-			extrap = interp
-		end
-
-		local cycle = self:RemapFrame(self.old_frame + extrap)
-		vm:SetCycle(cycle)
-		--print("CYCLE: " .. tostring(cycle))
-	end
-	
-	local offset = self.ViewOffset
-
-	local bobPos, bobAng = self:CalcViewBob(oldPos, oldAng)
-	if bobPos and bobAng then
-		pos = bobPos
-		ang = bobAng
-	end
-
-	pos = pos + ang:Forward() * offset.x + ang:Right() * offset.y + ang:Up() * offset.z
-	--pos = pos + ang:Forward() * 4 + ang:Right() * 1 + ang:Up() * 1
-	--pos = pos + ang:Forward() * 14 + ang:Right() * 2 + ang:Up() * -1.5
-
-	--pos = pos + ang:Forward() * 50
-	--ang:RotateAroundAxis(ang:Up(), 110)
-
+	self:UpdateVMCycle()
+	pos = self:ComputeVMOffset(pos, ang)
 	return pos, ang
 
 end

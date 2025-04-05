@@ -15,3 +15,27 @@ end
 function GM:HUDDrawPickupHistory()
 
 end
+
+function GM:CalcView(ply, origin, angles, fov, znear, zfar)
+
+    local view = {
+        origin = origin,
+        angles = angles,
+        fov = fov,
+        znear = znear,
+        zfar = zfar,
+    }
+
+    return view
+
+end
+
+function GM:CalcViewModelView(wep, vm, oldPos, oldAng, pos, ang)
+
+    if wep.CalcViewModelView then
+        pos, ang = wep:CalcViewModelView(vm, oldPos, oldAng, pos, ang)
+    end
+
+    return pos, ang
+
+end
