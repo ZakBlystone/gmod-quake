@@ -346,9 +346,9 @@ function MD2_LoadFrame( model, idx )
 
 end
 
-function MD2_Load( path, model_scale, skip_tris, precache_all_frames )
+function MD2_Load( path, model_scale, skip_tris, precache_all_frames, force_recache )
 
-    if model_cache[path] then return model_cache[path] end
+    if model_cache[path] and not force_recache then return model_cache[path] end
     if cvar_precache_md2:GetBool() then precache_all_frames = true end
 
     local int16 = binread.int16

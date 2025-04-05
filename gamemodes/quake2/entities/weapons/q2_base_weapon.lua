@@ -5,17 +5,29 @@ if SERVER then
 end
 
 local cvar_debug_weapon_anims = nil
+cvar_weapon_drawhands = nil
 
 if CLIENT then
 	cvar_debug_weapon_anims = CreateConVar(
 		"q2_debug_weapon_anims", "0", FCVAR_ARCHIVE)
+
+	cvar_weapon_drawhands = CreateConVar(
+		"q2_cl_weapon_drawhands", "1", FCVAR_ARCHIVE)
+
+	cvars.AddChangeCallback("q2_cl_weapon_drawhands", function()
+		for _,v in ipairs(LocalPlayer():GetWeapons()) do
+			if v.SetupQ2Assets then
+				v:SetupQ2Assets(true)
+			end
+		end
+	end, "cb_q2_cl_weapon_drawhands")
 end
 
 SWEP.PrintName = "Q2 Base Weapon"
 SWEP.Slot = 0
 
 --"models/weapons/mmod/c_pistol.mdl"
-SWEP.ViewModel = "models/weapons/c_quake2.mdl" --"models/quake2/hitbox_monster.mdl"
+SWEP.ViewModel = "models/weapons/c_quake2.mdl"
 SWEP.WorldModel	= "models/weapons/w_pistol.mdl"
 SWEP.ViewModelFOV = 70 --54
 
@@ -113,9 +125,17 @@ end
 function SWEP:QGetPos() return self:GetPos() end
 function SWEP:QGetAngles() return self:GetAngles() end
 
-function SWEP:SetupQ2Assets()
+function SWEP:SetupQ2Assets(force_recache)
 
-	self.md2 = MD2_Load(self.Model, 1.0, self.HideVMTris)
+	local hide_tris = nil
+	if cvar_weapon_drawhands:GetBool() then
+		hide_tris = self.HideVMTris
+		self.UseHands = true
+	else
+		self.UseHands = false
+	end
+
+	self.md2 = MD2_Load(self.Model, 1.0, hide_tris, nil, force_recache)
 	if self.QWorldModel then
 		self.wmd2 = MD2_Load(self.QWorldModel, 1.0)
 	end
@@ -652,6 +672,13 @@ function SWEP:OnClientEvent( name, old, new )
 
 end
 
+function SWEP:CalcViewBob( pos, ang )
+
+	-- implement custom view-bob code here
+	-- return the modified angle to take effect
+
+end
+
 function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
 
 	if CLIENT then
@@ -669,6 +696,12 @@ function SWEP:CalcViewModelView( vm, oldPos, oldAng, pos, ang )
 	end
 	
 	local offset = self.ViewOffset
+
+	local bobPos, bobAng = self:CalcViewBob(oldPos, oldAng)
+	if bobPos and bobAng then
+		pos = bobPos
+		ang = bobAng
+	end
 
 	pos = pos + ang:Forward() * offset.x + ang:Right() * offset.y + ang:Up() * offset.z
 	--pos = pos + ang:Forward() * 4 + ang:Right() * 1 + ang:Up() * 1
