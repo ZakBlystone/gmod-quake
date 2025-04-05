@@ -16,6 +16,7 @@ function GM:HUDDrawPickupHistory()
 
 end
 
+--[[
 function GM:CalcView(ply, origin, angles, fov, znear, zfar)
 
     local view = {
@@ -39,3 +40,4 @@ function GM:CalcViewModelView(wep, vm, oldPos, oldAng, pos, ang)
     return pos, ang
 
 end
+]]
