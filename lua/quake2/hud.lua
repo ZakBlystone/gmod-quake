@@ -798,13 +798,19 @@ local stipple = CreateMaterial("q2_stipple"..CurTime(), "UnLitGeneric", {
     ["$vertexalpha"] = "1",
 })
 
+local cvar_hud_enabled = CreateConVar("q2_cl_hud", "1", FCVAR_ARCHIVE, "Draw Q2 HUD")
+
 hook.Add("HUDPaint", "q2_draw_hud", function()
 
     if SCR_IsPlayingCinematic() then return end
+	
+	if cvar_hud_enabled:GetBool() then
 
-    surface.SetDrawColor(255,255,255,255)
-    surface.SetMaterial( rt_hud_main:GetUnlitMaterial() )
-    surface.DrawTexturedRect(0,0,ScrW(),ScrH())
+		surface.SetDrawColor(255,255,255,255)
+		surface.SetMaterial( rt_hud_main:GetUnlitMaterial() )
+		surface.DrawTexturedRect(0,0,ScrW(),ScrH())
+	
+	end
 
     if M_MenuIsOpen() then
 
