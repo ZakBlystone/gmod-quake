@@ -366,13 +366,29 @@ function T_Damage(target, inflictor, attacker, dir, point, normal, damage, knock
 
         --local tr = gi.trace(point, nil, nil, point + dir * 100, attacker, MASK_SHOT)
         if bit.band(dtype, DMG_BULLET) ~= 0 then
-            local tr = util.TraceLine({
-                start = point,
-                endpos = point + dir * 30,
-                filter = {attacker, inflictor},
-                mask = MASK_SHOT,
-            })
-            target:DispatchTraceAttack(d, tr)
+
+            if target.client then
+                attacker:FireBullets({
+                    Dir = dir,
+                    Src = point,
+                    HullSize = 4,
+                    Spread = Vector(0,0,0),
+                    Attacker = attacker,
+                    Damage = take,
+                    Force = take,
+                    Distance = 80,
+                    Num = 1,
+                    Tracer = 0,
+                })
+            else
+                local tr = util.TraceLine({
+                    start = point,
+                    endpos = point + dir * 30,
+                    filter = {attacker, inflictor},
+                    mask = MASK_SHOT,
+                })
+                target:DispatchTraceAttack(d, tr)
+            end
         else
             target:TakeDamageInfo(d)
         end
