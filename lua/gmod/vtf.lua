@@ -157,7 +157,7 @@ function VTF_Write( inputs, width, height, params )
     --params.mips = false
 
     if not params.mips then
-        flags = bit.bor(flags, TEXTUREFLAGS_NOMIP)
+        flags = bit.bor(flags, TEXTUREFLAGS_NOMIP, TEXTUREFLAGS_NOLOD)
     end
 
     if animation then
