@@ -67,6 +67,8 @@ end
 
 function GM:Think()
 
+    if FrameTime() == 0 then return BaseClass.Think( self ) end
+
     level_think()
 
     return BaseClass.Think( self )
